@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cables</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/shell.css">
+  <script type="module" src="tauri.mjs"></script>
+</head>
+<body class="cables-ui">
+  <div class="app">
+    <header class="app-header">
+      <div class="app-title">
+        <button class="cables-icon-button" type="button" id="back" hidden>←</button>
+        <h1 class="cables-title" id="title" tabindex="-1">Items</h1>
+        <button class="cables-icon-button" type="button" data-open="settings" data-focus="settings" aria-label="Settings">⚙</button>
+      </div>
+      <cables-sync-indicator></cables-sync-indicator>
+    </header>
+    <main aria-labelledby="title"></main>
+    <footer class="dock">
+      <nav aria-label="Main navigation">
+        <button class="cables-button" type="button" data-tab="items">Items</button>
+        <button class="cables-button cables-button--primary" type="button" data-open="capture" data-focus="capture">Capture</button>
+        <button class="cables-button" type="button" data-tab="boxes">Boxes</button>
+      </nav>
+      <div id="screen-actions" class="cables-flow" hidden></div>
+    </footer>
+  </div>
+</body>
+</html>

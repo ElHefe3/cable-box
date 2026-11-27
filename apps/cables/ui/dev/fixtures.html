@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cables fixture preview</title>
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <style>
+    body { margin: 0; }
+    main { max-inline-size: 32rem; margin-inline: auto; padding: var(--space-4); }
+    header { display: grid; gap: var(--space-2); }
+    h1 { margin: 0; font-size: var(--text-xl); line-height: var(--leading-heading); }
+    header a { justify-self: start; text-decoration: none; }
+    .fixture-picker { display: grid; gap: var(--space-1); margin-block: var(--space-4); }
+    .fixture-picker label { font-weight: var(--weight-strong); }
+    .fixture-picker select { padding-inline: var(--space-3); }
+    ul { display: grid; gap: var(--space-2); padding: 0; margin: 0; list-style: none; }
+    .cables-row { justify-content: start; border-color: var(--color-line); }
+    .cables-row img { inline-size: 3.5rem; block-size: 3.5rem; object-fit: cover; border-radius: var(--radius-control); }
+  </style>
+</head>
+<body class="cables-ui">
+  <main>
+    <header>
+      <h1>Cables fixture preview</h1>
+      <a class="cables-button" id="capture" href="../">Open Cables app</a>
+    </header>
+    <div class="fixture-picker">
+      <label for="fixture">Fixture</label>
+      <select class="cables-button" id="fixture"></select>
+    </div>
+    <p class="cables-muted" id="offline" hidden>Simulated offline connection</p>
+    <ul id="items" aria-label="Sample items"></ul>
+    <p class="cables-muted" id="empty" hidden>No sample items</p>
+    <template id="sample">
+      <li class="cables-row">
+        <img alt="" width="56" height="56">
+        <div class="cables-row__body">
+          <strong></strong>
+          <div class="cables-flow">
+            <span class="cables-chip"><span aria-hidden="true"></span><span></span></span>
+            <span class="cables-muted"></span>
+          </div>
+        </div>
+      </li>
+    </template>
+  </main>
+  <script type="module" src="./fixtures.mjs"></script>
+</body>
+</html>

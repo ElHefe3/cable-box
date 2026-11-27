@@ -1,0 +1,249 @@
+/* Semantic component classes for the Cables UI. */
+.cables-ui {
+  background: var(--color-canvas);
+  color: var(--color-text);
+  font: var(--weight-regular) var(--text-base) / var(--leading-body) var(--font-body);
+  overflow-wrap: anywhere;
+}
+
+:where(.cables-button, .cables-icon-button, .cables-row, .cables-field input) {
+  box-sizing: border-box;
+  min-inline-size: var(--target-min);
+  min-block-size: var(--target-min);
+  max-inline-size: 100%;
+  border: 1px solid var(--color-control);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+:where(.cables-button, .cables-icon-button, .cables-row, .cables-field input):focus-visible {
+  outline: var(--focus-width) solid var(--color-focus);
+  outline-offset: var(--focus-offset);
+}
+
+:where(button.cables-button, button.cables-icon-button, button.cables-row):enabled {
+  cursor: pointer;
+}
+
+:where(.cables-button, .cables-icon-button, .cables-row):enabled:active {
+  background: var(--color-raised);
+}
+
+:where(.cables-button, .cables-icon-button, .cables-row, .cables-field input):disabled {
+  background: var(--color-raised);
+  color: var(--color-muted);
+  border-color: var(--color-line);
+}
+
+.cables-button,
+.cables-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  font-weight: var(--weight-strong);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cables-button--primary:enabled {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.cables-button--primary:enabled:active {
+  background: var(--color-accent-pressed);
+  border-color: var(--color-accent-pressed);
+}
+
+.cables-icon-button {
+  padding-inline: var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.cables-card,
+.cables-sheet,
+.cables-toast,
+.cables-empty {
+  box-sizing: border-box;
+  border: 1px solid var(--color-line);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.cables-card,
+.cables-sheet,
+.cables-empty {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.cables-card {
+  border-radius: var(--radius-panel);
+  box-shadow: var(--elevation-raised);
+}
+
+.cables-title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-heading);
+}
+
+.cables-copy,
+.cables-muted {
+  margin: 0;
+}
+
+.cables-muted {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.cables-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  inline-size: 100%;
+  padding: var(--space-3);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cables-row__body {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.cables-flow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.cables-chip {
+  display: inline-flex;
+  align-items: baseline;
+  justify-self: start;
+  gap: var(--space-1);
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-raised);
+  color: var(--color-text);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-strong);
+}
+
+.cables-chip > span {
+  min-inline-size: 0;
+}
+
+.cables-chip--info {
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
+}
+
+.cables-chip--warning {
+  background: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.cables-chip--danger {
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
+}
+
+.cables-chip--success {
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
+}
+
+.cables-field {
+  display: grid;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.cables-field label {
+  font-weight: var(--weight-strong);
+}
+
+.cables-field input {
+  inline-size: 100%;
+  padding: var(--space-2) var(--space-3);
+}
+
+.cables-field input::placeholder {
+  color: var(--color-muted);
+  opacity: 1;
+}
+
+.cables-field input[aria-invalid="true"] {
+  border-color: var(--color-danger-text);
+}
+
+.cables-field__error {
+  margin: 0;
+  color: var(--color-danger-text);
+  font-size: var(--text-sm);
+}
+
+.cables-sheet {
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  box-shadow: var(--elevation-overlay);
+  padding-block-end: max(var(--space-4), env(safe-area-inset-bottom, 0px));
+}
+
+.cables-sheet__header,
+.cables-toast {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cables-sheet__header > *,
+.cables-toast > * {
+  min-inline-size: 0;
+}
+
+.cables-toast > .cables-button,
+.cables-sheet__header > .cables-icon-button {
+  min-inline-size: var(--target-min);
+}
+
+.cables-sheet__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.cables-sheet__actions > .cables-button {
+  flex: 1 1 8em;
+}
+
+.cables-toast {
+  padding: var(--space-3);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--elevation-overlay);
+}
+
+.cables-empty {
+  justify-items: center;
+  border-radius: var(--radius-panel);
+  padding-block: var(--space-5);
+  text-align: center;
+}

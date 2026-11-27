@@ -1,0 +1,272 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { createDevServer } from "./serve.mjs";
+
+async function until(check) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    const result = await check();
+    if (result) return result;
+    await delay(50);
+  }
+  throw new Error("Timed out waiting for browser state");
+}
+
+test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) => {
+  const server = createDevServer().listen(0, "127.0.0.1");
+  await once(server, "listening");
+  t.after(() => server.close());
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const scratch = fileURLToPath(new URL("../../../../docs/design/tmp/", import.meta.url));
+  await mkdir(scratch, { recursive: true });
+  const profile = await mkdtemp(resolve(scratch, "shell-chrome-"));
+  const chrome = spawn(process.env.CHROME_PATH ?? "C:/Program Files/Google/Chrome/Application/chrome.exe", [
+    "--headless", "--no-sandbox", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+    "--disable-background-networking", "--disable-component-update", "--disable-sync",
+    "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
+  ], { windowsHide: true, stdio: "ignore" });
+  let launchError;
+  const closed = new Promise((resolve) => chrome.once("close", resolve));
+  chrome.on("error", (error) => { launchError = error; });
+  let socket;
+  t.after(async () => {
+    socket?.close();
+    chrome.kill();
+    await Promise.race([closed, delay(2000)]);
+    await rm(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  });
+  const port = await until(async () => {
+    if (launchError) throw launchError;
+    try {
+      return (await readFile(resolve(profile, "DevToolsActivePort"), "utf8")).split(/\r?\n/)[0];
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  });
+  const [tab] = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+  socket = new WebSocket(tab.webSocketDebuggerUrl);
+  await once(socket, "open");
+  let id = 0;
+  const commands = new Map();
+  const exceptions = [];
+  socket.addEventListener("close", () => {
+    for (const { reject } of commands.values()) reject(new Error("Chrome disconnected"));
+  });
+  socket.addEventListener("message", ({ data }) => {
+    const message = JSON.parse(data);
+    if (message.method === "Runtime.exceptionThrown") exceptions.push(message.params.exceptionDetails);
+    if (message.id) {
+      const { resolve, reject } = commands.get(message.id);
+      commands.delete(message.id);
+      if (message.error) reject(new Error(message.error.message));
+      else resolve(message.result);
+    }
+  });
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    commands.set(++id, { resolve, reject });
+    socket.send(JSON.stringify({ id, method, params }));
+  });
+  const evaluate = async (expression) => {
+    const { result, exceptionDetails } = await send("Runtime.evaluate", {
+      expression, returnByValue: true, awaitPromise: true,
+    });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+    return result.value;
+  };
+  const click = (selector) => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`);
+  const view = (title) => until(() => evaluate(`document.querySelector("h1")?.textContent === ${JSON.stringify(title)}`));
+  const navigate = (path, base = origin) => send("Page.navigate", { url: base + path });
+  const back = async (title) => {
+    const { currentIndex, entries } = await send("Page.getNavigationHistory");
+    await send("Page.navigateToHistoryEntry", { entryId: entries[currentIndex - 1].id });
+    await view(title);
+  };
+  const contains = (selector, message) => until(() => evaluate(
+    `document.querySelector(${JSON.stringify(selector)})?.textContent.includes(${JSON.stringify(message)})`,
+  ));
+  const selectPhoto = async () => {
+    const { root } = await send("DOM.getDocument");
+    const { nodeId } = await send("DOM.querySelector", { nodeId: root.nodeId, selector: "#pick" });
+    await send("DOM.setFileInputFiles", {
+      nodeId, files: [fileURLToPath(new URL("./cable.svg", import.meta.url))],
+    });
+  };
+  const screenshot = async (name, evidence = "foundation") => {
+    const layout = await evaluate(`({
+      width: innerWidth, height: innerHeight, documentWidth: document.documentElement.scrollWidth,
+      mainWidth: document.querySelector("main").scrollWidth,
+      theme: getComputedStyle(document.documentElement).colorScheme,
+      minTarget: Math.min(...Array.from(document.querySelectorAll("button"), (button) => {
+        const { width, height } = button.getBoundingClientRect();
+        return width && height ? Math.min(width, height) : Infinity;
+      }))
+    })`);
+    assert.deepEqual([layout.width, layout.height, layout.documentWidth, layout.mainWidth, layout.theme],
+      [viewport.width, viewport.height, viewport.width, viewport.width, viewport.theme], name);
+    assert.ok(layout.minTarget >= 48, `${name} has an undersized touch target`);
+    const selection = process.env.CABLES_SCREENSHOTS;
+    if (selection !== "1" && selection !== evidence) return;
+    const folder = fileURLToPath(new URL(`../../../../docs/design/screens/${evidence}/`, import.meta.url));
+    await mkdir(folder, { recursive: true });
+    await until(() => evaluate("Array.from(document.images).every((img) => img.complete && img.naturalWidth > 0)"));
+    const { data } = await send("Page.captureScreenshot", { format: "png" });
+    const image = Buffer.from(data, "base64");
+    assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [viewport.width, viewport.height]);
+    await writeFile(resolve(folder, `${name}-${viewport.width}x${viewport.height}-${viewport.theme}.png`), image);
+  };
+  let viewport;
+  await send("Runtime.enable");
+  await send("Page.enable");
+  await send("DOM.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
+
+  await navigate("/?fixture=all");
+  await contains("main", "USB-C cable");
+  assert.equal(await evaluate("typeof window.__TAURI__"), "undefined");
+  await view("Items");
+  await contains("cables-sync-indicator", "3 uploads pending");
+  await evaluate(`document.querySelector("main").scrollTop = 120`);
+  const scroll = await evaluate(`document.querySelector("main").scrollTop`);
+  assert.ok(scroll > 0);
+  await evaluate(`const row = document.querySelector('[data-open="review"]'); row.focus({ preventScroll: true }); row.click()`);
+  await view("Review cable");
+  await click('[data-tab="boxes"]');
+  await view("Boxes");
+  await click('[data-open="box"]');
+  await view("Box details");
+  await click('[data-tab="items"]');
+  await view("Review cable");
+  await click('[data-open="capture"]');
+  await view("Capture");
+  await click("cables-sync-indicator button");
+  await view("Uploads and identification");
+  await click("#back");
+  await view("Capture");
+  await back("Review cable");
+  await back("Items");
+  assert.equal(await evaluate("document.activeElement.dataset.open"), "review");
+  assert.equal(await evaluate(`document.querySelector("main").scrollTop`), scroll);
+  await click('[data-tab="boxes"]');
+  await view("Box details");
+  await back("Boxes");
+  await back("Items");
+
+  await navigate("/?fixture=empty");
+  await view("Items");
+  await contains("main", "No items yet");
+  await click('[data-open="capture"]');
+  await view("Capture");
+  await selectPhoto();
+  await contains("#capture-message", "Saved on this phone");
+  assert.equal(await evaluate(`document.querySelector("#pick").value`), "");
+  await click("cables-sync-indicator button");
+  await contains("#outbox", "Waiting to upload");
+  await click("#flush");
+  await contains("#upload-message", "Set the server URL in Settings");
+  await click('[data-open="settings"]');
+  await view("Settings");
+  await evaluate(`const url = document.querySelector("#url"); url.value = "https://example.invalid"; url.dispatchEvent(new Event("change"))`);
+  await contains("#log", "mock://cables");
+  await back("Uploads and identification");
+  await click("#flush");
+  await contains("#upload-message", "1 uploaded");
+  await contains("#outbox", "Uploaded");
+  await contains("cables-sync-indicator", "Connected");
+  await navigate("/?fixture=offline");
+  await contains("cables-sync-indicator", "Offline");
+  await click("cables-sync-indicator button");
+  await click("#flush");
+  await contains("#outbox", "Simulated offline connection");
+  await contains("cables-sync-indicator", "1 upload pending");
+  await click("#flush");
+  await contains("#outbox", "2 attempts");
+
+  for (const [width, height] of [[360, 800], [412, 915]]) {
+    for (const theme of ["light", "dark"]) {
+      viewport = { width, height, theme };
+      await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+      await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
+      await navigate("/?fixture=all");
+      await view("Items");
+      await contains("main", "USB-C cable");
+      const tour = async (routes) => {
+        for (const [name, title, children = []] of routes) {
+          await click(`main [data-open="${name}"], header [data-open="${name}"], nav [data-open="${name}"]`);
+          await view(title);
+          await screenshot(name);
+          await tour(children);
+          const parent = await evaluate(`location.hash`);
+          await click("#back");
+          await until(() => evaluate(`location.hash !== ${JSON.stringify(parent)}`));
+        }
+      };
+      await screenshot("items");
+      await tour([
+        ["capture", "Capture"],
+        ["uploads", "Uploads and identification"],
+        ["settings", "Settings", [["pair", "Pair this phone"]]],
+        ["review", "Review cable", [["manual", "Cable details"], ["photo", "Cable photo"]]],
+        ["item", "Item details"],
+      ]);
+      await click('[data-tab="boxes"]');
+      await view("Boxes");
+      await screenshot("boxes");
+      await tour([
+        ["create-box", "Create box"],
+        ["scan", "Scan box QR"],
+        ["box", "Box details", [
+          ["label", "Box QR label", [["print", "Print preview"]]],
+          ["manage-box", "Manage box items", [
+            ["add-items", "Add items"],
+            ["move-item", "Move to box"],
+            ["remove-item", "Remove from box"],
+          ]],
+        ]],
+      ]);
+      await back("Items");
+    }
+  }
+
+  const nativeServer = createDevServer({ useMockAdapter: false }).listen(0, "127.0.0.1");
+  await once(nativeServer, "listening");
+  t.after(() => nativeServer.close());
+  const nativeOrigin = `http://127.0.0.1:${nativeServer.address().port}`;
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `
+    window.__TAURI__ = { core: { async invoke(command) {
+      if (command === "app_info") return { data_dir: "sample://cables", outbox_count: 2 };
+      if (command === "list_outbox") {
+        const photo = { content_type: "image/svg+xml", size: 0, sha256: "0".repeat(64), last_error: null };
+        return [
+          { ...photo, id: "queued-sample", name: "queued.svg", created_at: 1795770000,
+            state: "queued", attempts: 0, server_id: null },
+          { ...photo, id: "uploaded-sample", name: "uploaded.svg", created_at: 1795770001,
+            state: "uploaded", attempts: 1, server_id: "server-sample" }
+        ];
+      }
+      throw new Error("Unexpected native command: " + command);
+    } } };
+  ` });
+
+  for (const [width, height] of [[360, 800], [412, 915]]) {
+    for (const theme of ["light", "dark"]) {
+      viewport = { width, height, theme };
+      await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+      await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
+      await navigate("/", nativeOrigin);
+      await contains("main", "Waiting to upload");
+      await contains("main", "Uploaded");
+      const ids = await evaluate('Array.from(document.querySelectorAll("main [data-id]"), (row) => row.dataset.id)');
+      assert.deepEqual(ids, ["uploaded-sample", "queued-sample"]);
+      await contains("cables-sync-indicator", "1 upload pending");
+      await screenshot("local-items", "adapter");
+      await click('[data-tab="boxes"]');
+      await contains("main", "Box inventory unavailable");
+    }
+  }
+  assert.deepEqual(exceptions, []);
+});

@@ -1,0 +1,108 @@
+/* Shared Cables tokens. Import before components.css. */
+:root {
+  --font-body: system-ui, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5rem;
+  --text-display: 2.5rem;
+  --weight-regular: 400;
+  --weight-strong: 650;
+  --leading-body: 1.5;
+  --leading-heading: 1.2;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --target-min: 48px;
+  --radius-control: 0.625rem;
+  --radius-panel: 1rem;
+  --radius-sheet: 1.5rem;
+  --radius-pill: 999px;
+  --focus-width: 2px;
+  --focus-offset: 3px;
+}
+
+/* Explicit theme scopes let the guide render both palettes on one page. */
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+  --color-canvas: #f0f4f1;
+  --color-surface: #ffffff;
+  --color-raised: #e3ede7;
+  --color-text: #172820;
+  --color-muted: #4c6156;
+  --color-line: #b7c9bf;
+  --color-control: #647d70;
+  --color-accent: #17614b;
+  --color-accent-pressed: #104b3a;
+  --color-on-accent: #ffffff;
+  --color-focus: #12676a;
+  --color-info-bg: #dcebf3;
+  --color-info-text: #23495f;
+  --color-warning-bg: #f7ead0;
+  --color-warning-text: #67481a;
+  --color-danger-bg: #f9e4e3;
+  --color-danger-text: #8b302f;
+  --color-success-bg: #dff0e5;
+  --color-success-text: #20573d;
+  --elevation-raised: 0 2px 6px rgb(23 40 32 / 9%);
+  --elevation-overlay: 0 8px 24px rgb(23 40 32 / 17%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --color-canvas: #101a16;
+    --color-surface: #17251e;
+    --color-raised: #22342b;
+    --color-text: #edf6ef;
+    --color-muted: #adc3b6;
+    --color-line: #3f564b;
+    --color-control: #839e8f;
+    --color-accent: #91e0bb;
+    --color-accent-pressed: #b5efcf;
+    --color-on-accent: #103a2b;
+    --color-focus: #8ee1df;
+    --color-info-bg: #203b4b;
+    --color-info-text: #b9e4fb;
+    --color-warning-bg: #3e3220;
+    --color-warning-text: #ffe0a4;
+    --color-danger-bg: #492928;
+    --color-danger-text: #ffcbc7;
+    --color-success-bg: #233e30;
+    --color-success-text: #b0eac6;
+    --elevation-raised: 0 2px 6px rgb(0 0 0 / 28%);
+    --elevation-overlay: 0 8px 24px rgb(0 0 0 / 48%);
+  }
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #101a16;
+  --color-surface: #17251e;
+  --color-raised: #22342b;
+  --color-text: #edf6ef;
+  --color-muted: #adc3b6;
+  --color-line: #3f564b;
+  --color-control: #839e8f;
+  --color-accent: #91e0bb;
+  --color-accent-pressed: #b5efcf;
+  --color-on-accent: #103a2b;
+  --color-focus: #8ee1df;
+  --color-info-bg: #203b4b;
+  --color-info-text: #b9e4fb;
+  --color-warning-bg: #3e3220;
+  --color-warning-text: #ffe0a4;
+  --color-danger-bg: #492928;
+  --color-danger-text: #ffcbc7;
+  --color-success-bg: #233e30;
+  --color-success-text: #b0eac6;
+  --elevation-raised: 0 2px 6px rgb(0 0 0 / 28%);
+  --elevation-overlay: 0 8px 24px rgb(0 0 0 / 48%);
+}

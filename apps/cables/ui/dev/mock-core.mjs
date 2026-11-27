@@ -1,0 +1,199 @@
+import { createTauriAdapter, itemFromOutbox } from "../api.mjs";
+
+const photoUrl = new URL("./cable.svg", import.meta.url).href;
+const fixtureDate = "2026-11-27T08:00:00Z";
+const boxId = "00000000-0000-4000-8000-000000000100";
+const boxAlphabet = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+const samples = [
+  ["queued", "Unknown cable", "queued", "undecided"],
+  ["uploading", "Unknown cable", "queued", "undecided"],
+  ["failed", "Unknown cable", "failed", "undecided"],
+  ["identifying", "Unknown cable", "uploaded", "undecided"],
+  ["needs_review", "USB-C cable", "uploaded", "undecided"],
+  ["confirmed", "HDMI cable", "uploaded", "keep"],
+];
+
+export const fixtureNames = ["all", ...samples.map(([status]) => status), "empty", "offline"];
+
+/** @returns {import("../api.mjs").CableApi} */
+export function createMockAdapter(requestedFixture = "all", {
+  now = Date.now,
+  wait = () => new Promise((resolve) => setTimeout(resolve, 350)),
+} = {}) {
+  const fixture = fixtureNames.includes(requestedFixture) ? requestedFixture : "all";
+  /** @type {Map<string, import("../api.mjs").IdentificationResult>} */
+  const results = new Map();
+  /** @type {import("../api.mjs").Item[]} */
+  const items = [];
+  /** @type {import("../api.mjs").Box[]} */
+  const boxes = fixture === "empty" || fixture === "offline" ? [] : [{
+    id: boxId, label: "Desk cables", code: "BOX-7K3M", item_ids: [], created_at: fixtureDate,
+  }];
+  /** @type {import("../api.mjs").OutboxPhoto[]} */
+  const records = samples.flatMap(([status, name, state, disposition], index) => {
+    if (fixture !== "all" && fixture !== status && !(fixture === "offline" && status === "queued")) {
+      return [];
+    }
+    const id = `00000000-0000-4000-8000-00000000000${index + 1}`;
+    const attempted = state !== "queued";
+    items.push({
+      id, name, status: state === "uploaded" ? status : "draft", disposition, created_at: fixtureDate,
+      photos: [{ id, url: photoUrl }],
+      box_id: disposition === "keep" ? boxId : null,
+    });
+    const jobId = `00000000-0000-4000-8000-00000000001${index + 1}`;
+    if (status === "identifying") {
+      results.set(id, { job_id: jobId, status: "claimed", connectors: [], recommendation: "undecided" });
+    } else if (status === "needs_review") {
+      results.set(id, {
+        job_id: jobId, status: "done", cable_type: "USB-C cable", connectors: ["USB-C", "USB-C"],
+        length: "About 1 m", condition_notes: "Split jacket near one connector",
+        recommendation: "recycle", reason: "The outer jacket appears split near one connector.",
+        confidence: 0.85,
+      });
+    } else if (status === "confirmed") {
+      results.set(id, {
+        job_id: jobId, status: "done", cable_type: "HDMI cable", connectors: ["HDMI", "HDMI"],
+        recommendation: "keep", reason: "Both connectors appear intact.", confidence: 0.93,
+      });
+    }
+    return [{
+      id, name: `sample-${index + 1}.svg`, state,
+      content_type: "image/svg+xml", size: 0, sha256: "0".repeat(64),
+      created_at: Date.parse(fixtureDate) / 1000,
+      attempts: attempted ? 1 : 0,
+      last_error: state === "failed" ? "Simulated upload failure" : null,
+      server_id: state === "uploaded" ? id : null,
+      ...(status === "uploading" ? { uploading: true } : {}),
+    }];
+  });
+  let flushTail = Promise.resolve();
+
+  async function invoke(command, args, options) {
+    switch (command) {
+      case "app_info":
+        return { data_dir: "mock://cables", outbox_count: records.length };
+      case "list_outbox":
+        return structuredClone(records);
+      case "save_photo": {
+        // Same shape as the real command: photos arrive as base64 text, as on Android.
+        if (typeof args?.dataBase64 !== "string") {
+          throw new Error("expected photo data as base64 text");
+        }
+        const bytes = Uint8Array.from(atob(args.dataBase64), (char) => char.charCodeAt(0));
+        const name = args.name ?? "photo";
+        const digest = await crypto.subtle.digest("SHA-256", bytes);
+        const sha256 = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+        const createdAt = now();
+        const id = crypto.randomUUID();
+        const outbox = {
+          id, name, sha256, state: "queued", size: bytes.byteLength,
+          content_type: args.contentType ?? "application/octet-stream",
+          created_at: Math.floor(createdAt / 1000), attempts: 0,
+          last_error: null, server_id: null,
+        };
+        records.unshift(outbox);
+        items.unshift({ ...itemFromOutbox(outbox), photos: [{ id, url: photoUrl }] });
+        return { ...outbox };
+      }
+      case "flush_outbox": {
+        if (typeof args?.token !== "string") throw new Error("expected a token string");
+        if (!/^https?:\/\//.test(args.baseUrl?.trim() ?? "")) {
+          throw new Error("server URL must start with http:// or https://");
+        }
+        const flush = flushTail.then(async () => {
+          const pending = records.filter(({ state }) => state !== "uploaded");
+          const report = { uploaded: 0, failed: 0, remaining: 0 };
+          for (const outbox of pending) {
+            outbox.uploading = true;
+            try {
+              await wait();
+            } finally {
+              delete outbox.uploading;
+            }
+            outbox.attempts += 1;
+            if (fixture === "offline") {
+              outbox.state = "failed";
+              outbox.last_error = "Simulated offline connection";
+              report.failed += 1;
+            } else {
+              const item = items.find(({ id }) => id === outbox.id);
+              if (item.status === "draft") item.status = "identifying";
+              outbox.state = "uploaded";
+              outbox.last_error = null;
+              outbox.server_id = outbox.id;
+              results.set(item.id, {
+                job_id: crypto.randomUUID(), status: "claimed", connectors: [], recommendation: "undecided",
+              });
+              report.uploaded += 1;
+            }
+          }
+          report.remaining = records.filter(({ state }) => state !== "uploaded").length;
+          return report;
+        });
+        flushTail = flush.catch(() => {});
+        return flush;
+      }
+      default:
+        throw new Error(`Unknown mock Tauri command: ${command}`);
+    }
+  }
+
+  function checkBox(boxId) {
+    if (boxId != null && !boxes.some(({ id }) => id === boxId)) throw new Error("Box not found.");
+  }
+
+  function boxSnapshot(box) {
+    return { ...box, item_ids: items.filter(({ box_id }) => box_id === box.id).map(({ id }) => id) };
+  }
+
+  let nextCode = 0;
+  return {
+    ...createTauriAdapter(invoke),
+    async listItems() {
+      return structuredClone(items);
+    },
+    async getIdentification(itemId) {
+      return structuredClone(results.get(itemId) ?? null);
+    },
+    async listBoxes() {
+      return boxes.map(boxSnapshot);
+    },
+    async createItem({ name, notes, cable_type, box_id } = {}) {
+      checkBox(box_id);
+      const item = {
+        id: crypto.randomUUID(), photos: [], status: "draft", disposition: "undecided",
+        created_at: new Date(now()).toISOString(), name, notes, cable_type, box_id,
+      };
+      items.unshift(item);
+      return structuredClone(item);
+    },
+    async updateItem(id, changes) {
+      const item = items.find((entry) => entry.id === id);
+      if (!item) throw new Error("Item not found.");
+      checkBox(changes.box_id);
+      for (const field of ["name", "notes", "cable_type", "box_id", "disposition", "status"]) {
+        if (Object.hasOwn(changes, field)) item[field] = changes[field];
+      }
+      return structuredClone(item);
+    },
+    async createBox({ label, description }) {
+      label = label.trim();
+      if (!label) throw new Error("Enter a box label.");
+      let code;
+      do {
+        if (nextCode >= boxAlphabet.length ** 4) throw new Error("No box codes available.");
+        let number = nextCode++;
+        let suffix = "";
+        for (let index = 0; index < 4; index++) {
+          suffix = boxAlphabet[number % boxAlphabet.length] + suffix;
+          number = Math.floor(number / boxAlphabet.length);
+        }
+        code = `BOX-${suffix}`;
+      } while (boxes.some((box) => box.code === code));
+      const box = { id: crypto.randomUUID(), label, description, code, item_ids: [], created_at: new Date(now()).toISOString() };
+      boxes.push(box);
+      return boxSnapshot(box);
+    },
+  };
+}
