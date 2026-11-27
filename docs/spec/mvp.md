@@ -33,6 +33,24 @@ Operations and trust
 14. As the owner, an agent such as Claude or GPT can work through the queue using MCP tools, many jobs per session.
 15. As the owner, a new version of the server is deployed from GitHub without opening my home network to the internet.
 
+## Primary user flow
+
+1. **Capture.** Tap Capture and take photos one after another. Each photo is saved to the phone's outbox at once and appears in Items as a draft (stories 1 and 2).
+2. **Upload.** When the server is reachable the photos upload, and each one becomes an identification job (story 3).
+3. **Identify.** An agent claims the job through the MCP server and returns what the cable is, a confidence, and a keep or recycle suggestion with a reason (stories 4 to 7).
+4. **Review.** The item moves to Needs review. The person taps Keep, Recycle or Leave undecided. Nothing changes until they tap (story 6).
+5. **Sort into boxes.** Cables worth keeping can go into a box, which is optional. The person picks an existing box or creates one (stories 8 and 11).
+6. **Label the box.** A box gets its code when it is created (see below). The person opens the box, chooses QR label and prints it (story 9).
+7. **Find it later.** Boxes, then Scan box QR, opens the box and its contents. If the label is damaged the person types the code instead (story 10).
+
+### When the box QR exists
+
+- **The code is created with the box.** The server assigns a short code such as `BOX-7K3M` when the box is created. It is unique, never changes, and is never reused ([ADR 0004](../adr/0004-box-qr-payload.md)).
+- **The QR image is not stored.** The app draws it on demand from the code (`cables://box/<CODE>`) whenever the person opens a box and chooses QR label. It is a pure function of the code, so reprinting always gives an identical result.
+- **It does not depend on the contents.** The QR holds only the code. The contents are looked up when the label is scanned, so the label stays correct as cables are added or removed.
+- **So it can be printed before the box is filled.** The person can create a box, print its label, stick it on, and fill the box afterwards.
+- **Open question:** whether the app should offer "Print label now?" straight after a box is created. It is not designed yet.
+
 ## Out of scope for the MVP
 
 iOS, other kinds of items, search across boxes, bulk upload, several people sharing a collection, selling items, offline-first sync between devices.
