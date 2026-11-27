@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en" data-layout="sticker">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Box label print template</title>
+  <style>
+    @page sticker { size: 50mm 30mm; margin: 0; }
+    @page sheet { size: A4 portrait; margin: 0; }
+
+    :root {
+      color-scheme: light;
+      font-family: system-ui, sans-serif;
+      color: #171717;
+      background: #fff;
+    }
+
+    body { margin: 0; }
+    .controls { padding: 1rem; }
+    h1 { margin: 0 0 .5rem; font-size: 1.5rem; }
+    .controls p { max-width: 62ch; }
+    nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+    nav a, button {
+      display: inline-flex;
+      align-items: center;
+      min-height: 48px;
+      box-sizing: border-box;
+      padding: 0 .8rem;
+      border: 1px solid;
+      border-radius: .3rem;
+      background: #fff;
+      color: #171717;
+      font: inherit;
+    }
+    nav [aria-current="page"], button { font-weight: 700; }
+    .preview { overflow: auto; padding: 1rem; }
+    .print-area { width: 50mm; page: sticker; }
+    [data-layout="sheet"] .print-area {
+      display: grid;
+      justify-content: center;
+      grid-template-columns: repeat(3, 50mm);
+      grid-auto-rows: 30mm;
+      gap: 4mm;
+      box-sizing: border-box;
+      width: 210mm;
+      padding: 14.5mm 0;
+      page: sheet;
+    }
+
+    .label {
+      display: grid;
+      grid-template-columns: 26mm minmax(0, 1fr);
+      align-items: center;
+      column-gap: 2mm;
+      box-sizing: border-box;
+      width: 50mm;
+      height: 30mm;
+      padding: 2mm;
+      color: #000;
+      background: #fff;
+      break-inside: avoid;
+    }
+    [data-layout="sheet"] .label {
+      outline: .2mm solid #757575;
+      outline-offset: -.1mm;
+    }
+    .qr { display: block; width: 26mm; height: 26mm; }
+    .box-name {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      margin: 0 0 1.3mm;
+      font-size: 10pt;
+      line-height: 1.1;
+      font-weight: 700;
+    }
+    .box-id {
+      margin: 0;
+      font: 700 9pt/1.15 ui-monospace, Consolas, monospace;
+      white-space: nowrap;
+    }
+
+    @media screen {
+      .preview { background: #eee; }
+      .print-area { background: #fff; box-shadow: 0 0 0 1px #999; }
+    }
+    @media print {
+      .controls { display: none; }
+      .preview { overflow: visible; padding: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="controls">
+    <h1>Box label</h1>
+    <nav aria-label="Print layout">
+      <a href="?layout=sticker" id="sticker-link">50 × 30 mm sticker</a>
+      <a href="?layout=sheet" id="sheet-link">A4 sheet</a>
+      <button type="button" id="print">Print label</button>
+    </nav>
+    <p id="stock"></p>
+    <p>Use 100% scale and turn off headers and footers. The QR image is a non-scannable sample.</p>
+  </header>
+  <main class="preview" aria-label="Label preview">
+    <div class="print-area">
+      <article class="label">
+        <svg class="qr" viewBox="0 0 41 41" role="img" aria-label="Non-scannable QR placeholder"
+             xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+          <rect width="41" height="41" fill="#fff"/>
+          <path fill="#000" d="M4 4h7v7H4z M30 4h7v7h-7z M4 30h7v7H4z"/>
+          <path fill="#fff" d="M5 5h5v5H5z M31 5h5v5h-5z M5 31h5v5H5z"/>
+          <path fill="#000" d="M6 6h3v3H6z M32 6h3v3h-3z M6 32h3v3H6z
+            M14 4h2v5h-2z M19 6h5v2h-5z M24 9h3v4h-3z M12 12h6v3h-6z
+            M4 15h6v3H4z M7 20h3v6H7z M4 25h2v2H4z
+            M13 18h2v6h-2z M17 17h4v4h-4z M23 16h5v2h-5z M30 14h7v4h-7z
+            M27 20h4v3h-4z M33 21h4v4h-4z M16 25h6v2h-6z M22 28h3v4h-3z
+            M12 28h3v7h-3z M17 30h3v7h-3z M22 35h5v2h-5z
+            M27 25h3v4h-3z M29 31h5v3h-5z M35 32h2v5h-2z M29 36h4v1h-4z"/>
+        </svg>
+        <div>
+          <h2 class="box-name">Desk cables</h2>
+          <p class="box-id">BOX-7K3M</p>
+        </div>
+      </article>
+    </div>
+  </main>
+  <script>
+    const isSheet = new URLSearchParams(location.search).get('layout') === 'sheet';
+    const layout = isSheet ? 'sheet' : 'sticker';
+    document.documentElement.dataset.layout = layout;
+    document.querySelector(`#${layout}-link`).setAttribute('aria-current', 'page');
+    document.querySelector('#stock').textContent = isSheet
+      ? 'Print 24 copies on one A4 sheet. Cut each sticker along its outline.'
+      : 'Print one sticker on 50 × 30 mm stock. Choose a 50 × 30 mm paper size in the print dialog.';
+
+    if (isSheet) {
+      const area = document.querySelector('.print-area');
+      const label = area.firstElementChild;
+      for (let copy = 1; copy < 24; copy++) {
+        area.append(label.cloneNode(true));
+      }
+    }
+
+    document.querySelector('#print').addEventListener('click', () => window.print());
+  </script>
+</body>
+</html>

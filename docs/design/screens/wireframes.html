@@ -1,0 +1,2754 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cables wireframes</title>
+  <link rel="stylesheet" href="../../../apps/cables/ui/css/tokens.css">
+  <link rel="stylesheet" href="../../../apps/cables/ui/css/components.css">
+  <link rel="stylesheet" href="wireframes.css">
+</head>
+<body class="cables-ui workbench">
+<main>
+<article class="phone" id="items-main" aria-labelledby="items-main-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title">
+<h2 id="items-main-title">Items</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected · 1 upload pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Items content">
+    <ul class="rows">
+<li><a class="cables-row" href="#item-draft"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>Unknown cable</strong><span class="cables-muted">Disposition · Undecided</span><span class="cables-flow"><span class="cables-chip">Draft</span><span class="cables-chip cables-chip--info"><span aria-hidden="true">↑</span><span>Waiting to upload</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#review-main"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>USB-C cable</strong><span class="cables-muted">Disposition · Undecided</span><span class="cables-flow"><span class="cables-chip cables-chip--warning"><span aria-hidden="true">◆</span><span>Needs review</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#item-kept"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>HDMI cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#item-identification-failed"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>Unknown cable</strong><span class="cables-muted">Disposition · Undecided</span><span class="cables-flow"><span class="cables-chip cables-chip--danger"><span aria-hidden="true">!</span><span>Identification failed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="items-loading" aria-labelledby="items-loading-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title">
+<h2 id="items-loading-title">Items</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-loading"><span aria-hidden="true">○</span> Checking connection</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Items content">
+    <div class="cables-empty">
+<h3 class="cables-title">Loading items</h3>
+<p class="cables-copy">Checking for photos and saved items.</p>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="items-empty" aria-labelledby="items-empty-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title">
+<h2 id="items-empty-title">Items</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Items content">
+    <div class="cables-empty">
+<h3 class="cables-title">No items yet</h3>
+<p class="cables-copy">Take a photo to add your first cable.</p>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="items-offline" aria-labelledby="items-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title">
+<h2 id="items-offline-title">Items</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline · 1 upload pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Items content">
+    <p class="cables-muted">Last updated · Today, 14:20</p>
+<ul class="rows">
+<li><a class="cables-row" href="#item-draft-offline"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>Unknown cable</strong><span class="cables-muted">Disposition · Undecided</span><span class="cables-flow"><span class="cables-chip">Draft</span><span class="cables-chip cables-chip--info"><span aria-hidden="true">↑</span><span>Waiting to upload</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#item-offline"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>HDMI cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-offline">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="items-error" aria-labelledby="items-error-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title">
+<h2 id="items-error-title">Items</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-error"><span aria-hidden="true">○</span> Server unavailable</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Items content">
+    <div class="cables-empty">
+<h3 class="cables-title">Couldn't load items</h3>
+<p class="cables-copy">Check the connection and try again.</p><a class="cables-button" href="#items-loading">Try again</a>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="capture-main" aria-labelledby="capture-main-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Close">×</a>
+<h2 id="capture-main-title">Capture</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected · 1 upload pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Capture content">
+    <figure class="viewfinder"><img class="photo" src="cable.svg" alt="Illustrated cable placeholder"><figcaption>Fit both cable ends in the frame</figcaption>
+</figure>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#capture-saving">Take photo</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="capture-loading" aria-labelledby="capture-loading-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Close">×</a>
+<h2 id="capture-loading-title">Capture</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Capture content">
+    <div class="cables-empty">
+<h3 class="cables-title">Opening camera</h3>
+<p class="cables-copy">Getting the camera ready.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><button class="cables-button" disabled>Take photo</button>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="capture-empty" aria-labelledby="capture-empty-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Close">×</a>
+<h2 id="capture-empty-title">Capture</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Capture content">
+    <div class="cables-empty">
+<h3 class="cables-title">Camera access needed</h3>
+<p class="cables-copy">Allow camera access to take your first photo.</p><a class="cables-button cables-button--primary" href="#capture-loading">Allow camera access</a>
+</div>
+  </div>
+  
+</article>
+
+<article class="phone" id="capture-offline" aria-labelledby="capture-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-offline" aria-label="Close">×</a>
+<h2 id="capture-offline-title">Capture</h2>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline · 2 uploads pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Capture content">
+    <figure class="viewfinder"><img class="photo" src="cable.svg" alt="Illustrated cable placeholder"><figcaption>Fit both cable ends in the frame</figcaption>
+</figure>
+<div class="cables-card">
+<h3 class="cables-title">Photos stay on this phone</h3>
+<p class="cables-copy">Uploads resume when the server is reachable.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#capture-saved-offline">Take photo</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="capture-error" aria-labelledby="capture-error-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Close">×</a>
+<h2 id="capture-error-title">Capture</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Capture content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-empty">
+<h3 class="cables-title">Couldn't save photo</h3>
+<p class="cables-copy">The shot is still open. Free up space and retry the save.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#capture-saving">Retry save</a><a class="cables-button" href="#capture-main">Retake photo</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="capture-saving" aria-labelledby="capture-saving-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Close">×</a>
+<h2 id="capture-saving-title">Capture</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Capture content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">Saving photo</h3>
+<p class="cables-copy">Keep the shot open while it saves.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><button class="cables-button" disabled>Take photo</button>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="capture-saved" aria-labelledby="capture-saved-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Close">×</a>
+<h2 id="capture-saved-title">Capture</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected · 2 uploads pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Capture content">
+    <figure class="viewfinder"><img class="photo" src="cable.svg" alt="Illustrated cable placeholder"><figcaption>Fit both cable ends in the frame</figcaption>
+</figure>
+  </div>
+  <footer class="dock">
+<p class="feedback" role="status">✓ Saved on this phone</p>
+<div class="actions"><a class="cables-button cables-button--primary" href="#capture-saving">Take photo</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="capture-saved-offline" aria-labelledby="capture-saved-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-offline" aria-label="Close">×</a>
+<h2 id="capture-saved-offline-title">Capture</h2>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline · 3 uploads pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Capture content">
+    <figure class="viewfinder"><img class="photo" src="cable.svg" alt="Illustrated cable placeholder"><figcaption>Fit both cable ends in the frame</figcaption>
+</figure>
+  </div>
+  <footer class="dock">
+<p class="feedback" role="status">✓ Saved on this phone</p>
+<div class="actions"><a class="cables-button cables-button--primary" href="#capture-saved-offline">Take photo</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="capture-from-box" aria-labelledby="capture-from-box-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-main" aria-label="Close">×</a>
+<h2 id="capture-from-box-title">Capture</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Capture content">
+    <figure class="viewfinder"><img class="photo" src="cable.svg" alt="Illustrated cable placeholder"><figcaption>Fit both cable ends in the frame</figcaption>
+</figure>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#capture-saved-box">Take photo</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="capture-saved-box" aria-labelledby="capture-saved-box-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-main" aria-label="Close">×</a>
+<h2 id="capture-saved-box-title">Capture</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected · 2 uploads pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Capture content">
+    <figure class="viewfinder"><img class="photo" src="cable.svg" alt="Illustrated cable placeholder"><figcaption>Fit both cable ends in the frame</figcaption>
+</figure>
+  </div>
+  <footer class="dock">
+<p class="feedback" role="status">✓ Saved on this phone</p>
+<div class="actions"><a class="cables-button cables-button--primary" href="#capture-saved-box">Take photo</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="outbox-main" aria-labelledby="outbox-main-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="outbox-main-title">Uploads and identification</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected · 2 uploads pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Uploads and identification content">
+    <h3 class="section-title">Photo uploads</h3>
+<ul class="rows">
+<li><a class="cables-row" href="#item-draft"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>Unknown cable</strong><span class="cables-muted">Disposition · Undecided</span><span class="cables-flow"><span class="cables-chip">Draft</span><span class="cables-chip cables-chip--info"><span aria-hidden="true">↑</span><span>Waiting to upload</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#outbox-uploading"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>Unknown cable</strong><span class="cables-muted">Disposition · Undecided</span><span class="cables-flow"><span class="cables-chip">Draft</span><span class="cables-chip cables-chip--info"><span aria-hidden="true">↑</span><span>Uploading</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#outbox-uploaded"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>Unknown cable</strong><span class="cables-muted">Disposition · Undecided</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Uploaded</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+<h3 class="section-title">Identification</h3>
+<ul class="rows">
+<li><a class="cables-row" href="#outbox-job-queued"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>Unknown cable</strong><span class="cables-muted">Disposition · Undecided</span><span class="cables-flow"><span class="cables-chip cables-chip--info"><span aria-hidden="true">…</span><span>Waiting for identification</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#outbox-identifying"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>Unknown cable</strong><span class="cables-muted">Disposition · Undecided</span><span class="cables-flow"><span class="cables-chip cables-chip--info"><span aria-hidden="true">…</span><span>Identifying</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#review-main"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>USB-C cable</strong><span class="cables-muted">Disposition · Undecided</span><span class="cables-flow"><span class="cables-chip cables-chip--warning"><span aria-hidden="true">◆</span><span>Needs review</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="outbox-loading" aria-labelledby="outbox-loading-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="outbox-loading-title">Uploads and identification</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-loading"><span aria-hidden="true">○</span> Checking connection</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Uploads and identification content">
+    <div class="cables-empty">
+<h3 class="cables-title">Checking uploads</h3>
+<p class="cables-copy">Reading the phone outbox and checking the server.</p>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="outbox-empty" aria-labelledby="outbox-empty-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="outbox-empty-title">Uploads and identification</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Uploads and identification content">
+    <div class="cables-empty">
+<h3 class="cables-title">No uploads or identification jobs</h3>
+<p class="cables-copy">A new photo will appear here after it saves on this phone.</p>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="outbox-offline" aria-labelledby="outbox-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-offline" aria-label="Back">‹</a>
+<h2 id="outbox-offline-title">Uploads and identification</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline · 1 upload pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Uploads and identification content">
+    <ul class="rows">
+<li><a class="cables-row" href="#item-draft-offline"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>Unknown cable</strong><span class="cables-muted">Disposition · Undecided</span><span class="cables-flow"><span class="cables-chip">Draft</span><span class="cables-chip cables-chip--info"><span aria-hidden="true">↑</span><span>Waiting to upload</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+<p class="cables-muted">Last updated · Today, 14:20</p>
+<div class="cables-card">
+<h3 class="cables-title">Identification updates paused</h3>
+<p class="cables-copy">Reconnect for current job status.</p>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-offline">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="outbox-error" aria-labelledby="outbox-error-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="outbox-error-title">Uploads and identification</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-error"><span aria-hidden="true">○</span> Server unavailable · 1 upload pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Uploads and identification content">
+    <ul class="rows">
+<li><a class="cables-row" href="#item-upload-failed"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>Unknown cable</strong><span class="cables-muted">Disposition · Undecided</span><span class="cables-flow"><span class="cables-chip">Draft</span><span class="cables-chip cables-chip--danger"><span aria-hidden="true">!</span><span>Upload failed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+<div class="cables-card">
+<h3 class="cables-title">Couldn't upload photo</h3>
+<p class="cables-copy">The photo is still on this phone. Retry when the server is reachable.</p>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Identification failed</h3>
+<p class="cables-copy">You can enter the cable details yourself.</p><a class="cables-button" href="#item-manual">Enter details</a>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#outbox-uploading">Retry upload</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="outbox-uploading" aria-labelledby="outbox-uploading-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="outbox-uploading-title">Uploads and identification</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected · 1 upload pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Uploads and identification content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">Uploading</h3>
+<p class="cables-copy">The photo is still on this phone while the transfer runs.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#outbox-main">View uploads</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="outbox-uploaded" aria-labelledby="outbox-uploaded-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="outbox-uploaded-title">Uploads and identification</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Uploads and identification content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">Uploaded</h3>
+<p class="cables-copy">The server has confirmed receipt. Job status is pending.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#outbox-main">View uploads</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="outbox-job-queued" aria-labelledby="outbox-job-queued-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="outbox-job-queued-title">Uploads and identification</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Uploads and identification content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">Waiting for identification</h3>
+<p class="cables-copy">The job is queued for an agent.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#outbox-main">View uploads</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="outbox-identifying" aria-labelledby="outbox-identifying-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="outbox-identifying-title">Uploads and identification</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Uploads and identification content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">Identifying</h3>
+<p class="cables-copy">An agent has claimed the job.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#outbox-main">View uploads</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="outbox-unpaired" aria-labelledby="outbox-unpaired-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="outbox-unpaired-title">Uploads and identification</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-unpaired"><span aria-hidden="true">○</span> Phone not paired · 1 upload pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Uploads and identification content">
+    <div class="cables-empty">
+<h3 class="cables-title">Pair this phone to upload</h3>
+<p class="cables-copy">Photos can still be saved on this phone.</p><a class="cables-button" href="#settings-empty">Open settings</a>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="review-main" aria-labelledby="review-main-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="review-main-title">Review cable</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Review cable content">
+    <div class="cables-card">
+<h3 class="cables-title">USB-C cable</h3><img class="photo" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-chip cables-chip--warning"><span aria-hidden="true">◆</span><span>Needs review</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Undecided</dd>
+</div>
+</dl>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Suggested: recycle</h3>
+<p class="cables-copy">The outer jacket appears split near one connector.</p>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Identification</h3>
+<dl class="facts">
+<div><dt>Cable type</dt><dd>USB cable</dd>
+</div>
+<div><dt>Connectors</dt><dd>USB-C ↔ USB-C</dd>
+</div>
+<div><dt>Visible length</dt><dd>About 1 m</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Confidence</dt><dd>Moderate</dd>
+</div>
+</dl>
+</div><a class="cables-button" href="#item-manual-review">Edit details</a>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#review-kept">Keep</a><a class="cables-button" href="#review-confirmed">Recycle</a><a class="cables-button" href="#review-undecided">Leave undecided</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="review-loading" aria-labelledby="review-loading-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="review-loading-title">Review cable</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-loading"><span aria-hidden="true">○</span> Checking connection</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Review cable content">
+    <div class="cables-empty">
+<h3 class="cables-title">Loading identification</h3>
+<p class="cables-copy">Checking for the latest result.</p>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="review-empty" aria-labelledby="review-empty-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="review-empty-title">Review cable</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Review cable content">
+    <div class="cables-card">
+<h3 class="cables-title">The agent couldn't identify this cable</h3>
+<p class="cables-copy">The photo is available. Add any details you know.</p><img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Undecided</dd>
+</div>
+</dl>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#item-manual-review">Enter details</a><a class="cables-button" href="#review-undecided">Leave undecided</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="review-offline" aria-labelledby="review-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="review-offline-title">Review cable</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Review cable content">
+    <p class="cables-muted">Last updated · Today, 14:20</p>
+<div class="cables-card">
+<h3 class="cables-title">USB-C cable</h3><img class="photo" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-chip cables-chip--warning"><span aria-hidden="true">◆</span><span>Needs review</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Undecided</dd>
+</div>
+</dl>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Suggested: recycle</h3>
+<p class="cables-copy">The outer jacket appears split near one connector.</p>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Identification</h3>
+<dl class="facts">
+<div><dt>Cable type</dt><dd>USB cable</dd>
+</div>
+<div><dt>Connectors</dt><dd>USB-C ↔ USB-C</dd>
+</div>
+<div><dt>Visible length</dt><dd>About 1 m</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Confidence</dt><dd>Moderate</dd>
+</div>
+</dl>
+</div><a class="cables-button" href="#item-manual-offline">Edit details</a>
+  </div>
+  <footer class="dock">
+<div class="actions">
+<p class="cables-muted">Connect to save changes</p><button class="cables-button" disabled>Keep</button><button class="cables-button" disabled>Recycle</button>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-offline">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="review-error" aria-labelledby="review-error-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="review-error-title">Review cable</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Review cable content">
+    <div class="cables-card">
+<h3 class="cables-title">USB-C cable</h3><img class="photo" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-chip cables-chip--warning"><span aria-hidden="true">◆</span><span>Needs review</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Undecided</dd>
+</div>
+</dl>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Suggested: recycle</h3>
+<p class="cables-copy">The outer jacket appears split near one connector.</p>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Identification</h3>
+<dl class="facts">
+<div><dt>Cable type</dt><dd>USB cable</dd>
+</div>
+<div><dt>Connectors</dt><dd>USB-C ↔ USB-C</dd>
+</div>
+<div><dt>Visible length</dt><dd>About 1 m</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Confidence</dt><dd>Moderate</dd>
+</div>
+</dl>
+</div>
+<div class="cables-empty">
+<h3 class="cables-title">Couldn't save your decision</h3>
+<p class="cables-copy">Disposition is still Undecided. Your Recycle choice is ready to retry.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#review-confirmed">Retry recycle</a><a class="cables-button" href="#review-main">Cancel</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="review-confirmed" aria-labelledby="review-confirmed-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="review-confirmed-title">Review cable</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Review cable content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">USB-C cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Recycle</dd>
+</div>
+</dl>
+</div><a class="cables-button" href="#item-main">View item</a>
+  </div>
+  <footer class="dock">
+<div class="cables-toast">
+<p class="cables-copy" role="status">Marked for recycling</p><a class="cables-button" href="#review-main">Undo</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="review-kept" aria-labelledby="review-kept-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="review-kept-title">Review cable</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Review cable content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">USB-C cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Keep</dd>
+</div>
+</dl>
+</div><a class="cables-button" href="#item-kept-usb">View item</a>
+  </div>
+  <footer class="dock">
+<div class="cables-toast">
+<p class="cables-copy" role="status">Marked as keep</p><a class="cables-button" href="#review-main">Undo</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="review-undecided" aria-labelledby="review-undecided-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="review-undecided-title">Review cable</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Review cable content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">USB-C cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Undecided</dd>
+</div>
+</dl>
+</div><a class="cables-button" href="#item-undecided">View item</a>
+  </div>
+  <footer class="dock">
+<div class="cables-toast">
+<p class="cables-copy" role="status">Left undecided</p><a class="cables-button" href="#review-main">Undo</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-main" aria-labelledby="item-main-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="item-main-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">USB-C cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Recycle</dd>
+</div>
+<div><dt>Cable type</dt><dd>USB-C cable</dd>
+</div>
+<div><dt>Connectors</dt><dd>USB-C ↔ USB-C</dd>
+</div>
+<div><dt>Visible length</dt><dd>About 1 m</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>No box</dd>
+</div>
+</dl>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#item-manual">Edit details</a><a class="cables-button" href="#box-move">Move to box</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-loading" aria-labelledby="item-loading-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="item-loading-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-loading"><span aria-hidden="true">○</span> Checking connection</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <div class="cables-empty">
+<h3 class="cables-title">Loading item</h3>
+<p class="cables-copy">Checking for the photo and the latest details.</p>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-empty" aria-labelledby="item-empty-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="item-empty-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">Unknown cable</h3><span class="cables-chip cables-chip--warning"><span aria-hidden="true">◆</span><span>Needs review</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Undecided</dd>
+</div>
+<div><dt>Cable type</dt><dd>Unknown</dd>
+</div>
+<div><dt>Connectors</dt><dd>Unknown</dd>
+</div>
+<div><dt>Visible length</dt><dd>Unknown</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>No box</dd>
+</div>
+</dl>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#item-manual">Enter details</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-offline" aria-labelledby="item-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-offline" aria-label="Back">‹</a>
+<h2 id="item-offline-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <p class="cables-muted">Last updated · Today, 14:20</p><img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">HDMI cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Keep</dd>
+</div>
+<div><dt>Cable type</dt><dd>HDMI cable</dd>
+</div>
+<div><dt>Connectors</dt><dd>HDMI ↔ HDMI</dd>
+</div>
+<div><dt>Visible length</dt><dd>About 1 m</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>Spare leads</dd>
+</div>
+</dl>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#item-manual-offline">Edit details</a><button class="cables-button" disabled>Move to box</button>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-offline">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-error" aria-labelledby="item-error-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="item-error-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-error"><span aria-hidden="true">○</span> Server unavailable</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <div class="cables-empty">
+<h3 class="cables-title">Couldn't load item</h3>
+<p class="cables-copy">Try again when the server is reachable.</p><a class="cables-button" href="#item-loading">Try again</a>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-draft" aria-labelledby="item-draft-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="item-draft-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected · 1 upload pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">Unknown cable</h3><span class="cables-chip">Draft</span><span class="cables-chip cables-chip--info"><span aria-hidden="true">↑</span><span>Waiting to upload</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Undecided</dd>
+</div>
+<div><dt>Cable type</dt><dd>Unknown</dd>
+</div>
+<div><dt>Connectors</dt><dd>Unknown</dd>
+</div>
+<div><dt>Visible length</dt><dd>Unknown</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>No box</dd>
+</div>
+</dl>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Saved on this phone</h3>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#item-manual">Enter details</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-draft-offline" aria-labelledby="item-draft-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-offline" aria-label="Back">‹</a>
+<h2 id="item-draft-offline-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline · 1 upload pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">Unknown cable</h3><span class="cables-chip">Draft</span><span class="cables-chip cables-chip--info"><span aria-hidden="true">↑</span><span>Waiting to upload</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Undecided</dd>
+</div>
+<div><dt>Cable type</dt><dd>Unknown</dd>
+</div>
+<div><dt>Connectors</dt><dd>Unknown</dd>
+</div>
+<div><dt>Visible length</dt><dd>Unknown</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>No box</dd>
+</div>
+</dl>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Saved on this phone</h3>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#item-manual-offline">Enter details</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-offline">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-upload-failed" aria-labelledby="item-upload-failed-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="item-upload-failed-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected · 1 upload pending</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">Unknown cable</h3><span class="cables-chip">Draft</span><span class="cables-chip cables-chip--danger"><span aria-hidden="true">!</span><span>Upload failed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Undecided</dd>
+</div>
+<div><dt>Cable type</dt><dd>Unknown</dd>
+</div>
+<div><dt>Connectors</dt><dd>Unknown</dd>
+</div>
+<div><dt>Visible length</dt><dd>Unknown</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>No box</dd>
+</div>
+</dl>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">The photo is still on this phone.</h3>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#outbox-uploading">Retry upload</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-identification-failed" aria-labelledby="item-identification-failed-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="item-identification-failed-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">Unknown cable</h3><span class="cables-chip cables-chip--danger"><span aria-hidden="true">!</span><span>Identification failed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Undecided</dd>
+</div>
+<div><dt>Cable type</dt><dd>Unknown</dd>
+</div>
+<div><dt>Connectors</dt><dd>Unknown</dd>
+</div>
+<div><dt>Visible length</dt><dd>Unknown</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>No box</dd>
+</div>
+</dl>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Add any details you can identify.</h3>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#item-manual">Enter details</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-kept" aria-labelledby="item-kept-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="item-kept-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">HDMI cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Keep</dd>
+</div>
+<div><dt>Cable type</dt><dd>HDMI cable</dd>
+</div>
+<div><dt>Connectors</dt><dd>HDMI ↔ HDMI</dd>
+</div>
+<div><dt>Visible length</dt><dd>About 1 m</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>Spare leads</dd>
+</div>
+</dl>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#item-manual">Edit details</a><a class="cables-button cables-button--primary" href="#box-move">Move to box</a><a class="cables-button" href="#box-main">Open box</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-from-box" aria-labelledby="item-from-box-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-main" aria-label="Back">‹</a>
+<h2 id="item-from-box-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">HDMI cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Keep</dd>
+</div>
+<div><dt>Cable type</dt><dd>HDMI cable</dd>
+</div>
+<div><dt>Connectors</dt><dd>HDMI ↔ HDMI</dd>
+</div>
+<div><dt>Visible length</dt><dd>About 1 m</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>Spare leads</dd>
+</div>
+</dl>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#item-manual">Edit details</a><a class="cables-button cables-button--primary" href="#box-move">Move to box</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-kept-usb" aria-labelledby="item-kept-usb-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="item-kept-usb-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">USB-C cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Keep</dd>
+</div>
+<div><dt>Cable type</dt><dd>USB-C cable</dd>
+</div>
+<div><dt>Connectors</dt><dd>USB-C ↔ USB-C</dd>
+</div>
+<div><dt>Visible length</dt><dd>About 1 m</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>No box</dd>
+</div>
+</dl>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#box-move">Move to box</a><a class="cables-button" href="#item-manual">Edit details</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-undecided" aria-labelledby="item-undecided-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="item-undecided-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">USB-C cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Undecided</dd>
+</div>
+<div><dt>Cable type</dt><dd>USB-C cable</dd>
+</div>
+<div><dt>Connectors</dt><dd>USB-C ↔ USB-C</dd>
+</div>
+<div><dt>Visible length</dt><dd>About 1 m</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>No box</dd>
+</div>
+</dl>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#item-manual">Edit details</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-manual" aria-labelledby="item-manual-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#item-discard" aria-label="Back">‹</a>
+<h2 id="item-manual-title">Edit cable details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Edit cable details content">
+    <div class="cables-field"><label for="entry-manual-name">Cable name</label><input id="entry-manual-name" type="text" value="" placeholder="Unknown cable">
+</div>
+<div class="cables-field"><label for="entry-manual-type">Cable type</label><input id="entry-manual-type" type="text" value="" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-ends">Connectors</label><input id="entry-manual-ends" type="text" value="USB-C to" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-length">Visible length</label><input id="entry-manual-length" type="text" value="" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-standard">Likely standard</label><input id="entry-manual-standard" type="text" value="" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-notes">Notes</label><input id="entry-manual-notes" type="text" value="" placeholder="Add a note">
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#item-edited">Save details</a><a class="cables-button" href="#item-discard">Cancel</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="item-manual-review" aria-labelledby="item-manual-review-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#item-discard" aria-label="Back">‹</a>
+<h2 id="item-manual-review-title">Edit cable details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Edit cable details content">
+    <div class="cables-field"><label for="entry-manual-review-name">Cable name</label><input id="entry-manual-review-name" type="text" value="USB-C cable" placeholder="Unknown cable">
+</div>
+<div class="cables-field"><label for="entry-manual-review-type">Cable type</label><input id="entry-manual-review-type" type="text" value="USB cable" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-review-ends">Connectors</label><input id="entry-manual-review-ends" type="text" value="USB-C to USB-C" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-review-length">Visible length</label><input id="entry-manual-review-length" type="text" value="" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-review-standard">Likely standard</label><input id="entry-manual-review-standard" type="text" value="" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-review-notes">Notes</label><input id="entry-manual-review-notes" type="text" value="" placeholder="Add a note">
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#review-main">Save details</a><a class="cables-button" href="#item-discard">Cancel</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="item-manual-offline" aria-labelledby="item-manual-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#item-discard" aria-label="Back">‹</a>
+<h2 id="item-manual-offline-title">Edit cable details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Edit cable details content">
+    <div class="cables-card">
+<h3 class="cables-title">Connect to save changes</h3>
+<p class="cables-copy">Your edits stay here while this screen is open.</p>
+</div>
+<div class="cables-field"><label for="entry-manual-offline-name">Cable name</label><input id="entry-manual-offline-name" type="text" value="" placeholder="Unknown cable">
+</div>
+<div class="cables-field"><label for="entry-manual-offline-type">Cable type</label><input id="entry-manual-offline-type" type="text" value="" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-offline-ends">Connectors</label><input id="entry-manual-offline-ends" type="text" value="USB-C to" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-offline-length">Visible length</label><input id="entry-manual-offline-length" type="text" value="" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-offline-standard">Likely standard</label><input id="entry-manual-offline-standard" type="text" value="" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-offline-notes">Notes</label><input id="entry-manual-offline-notes" type="text" value="" placeholder="Add a note">
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><button class="cables-button" disabled>Save details</button><a class="cables-button" href="#item-discard">Cancel</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="item-manual-error" aria-labelledby="item-manual-error-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#item-discard" aria-label="Back">‹</a>
+<h2 id="item-manual-error-title">Edit cable details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Edit cable details content">
+    <div class="cables-card">
+<h3 class="cables-title">Couldn't save details</h3>
+<p class="cables-copy">Your edits are still here. Try again.</p>
+</div>
+<div class="cables-field"><label for="entry-manual-error-name">Cable name</label><input id="entry-manual-error-name" type="text" value="" placeholder="Unknown cable">
+</div>
+<div class="cables-field"><label for="entry-manual-error-type">Cable type</label><input id="entry-manual-error-type" type="text" value="" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-error-ends">Connectors</label><input id="entry-manual-error-ends" type="text" value="USB-C to" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-error-length">Visible length</label><input id="entry-manual-error-length" type="text" value="" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-error-standard">Likely standard</label><input id="entry-manual-error-standard" type="text" value="" placeholder="Unknown">
+</div>
+<div class="cables-field"><label for="entry-manual-error-notes">Notes</label><input id="entry-manual-error-notes" type="text" value="" placeholder="Add a note">
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#item-edited">Retry save</a><a class="cables-button" href="#item-discard">Cancel</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="item-discard" aria-labelledby="item-discard-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#item-manual" aria-label="Back">‹</a>
+<h2 id="item-discard-title">Unsaved edits</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Unsaved edits content">
+    <div class="cables-sheet">
+<h3 class="cables-title">Discard changes?</h3>
+<p class="cables-copy">Your cable details have unsaved edits.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#item-manual">Keep editing</a><a class="cables-button" href="#item-main">Discard edits</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="item-edited" aria-labelledby="item-edited-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="item-edited-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">Unknown cable</h3><span class="cables-chip cables-chip--warning"><span aria-hidden="true">◆</span><span>Needs review</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Undecided</dd>
+</div>
+<div><dt>Cable type</dt><dd>Unknown</dd>
+</div>
+<div><dt>Connectors</dt><dd>USB-C to unknown</dd>
+</div>
+<div><dt>Visible length</dt><dd>Unknown</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>No box</dd>
+</div>
+</dl>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Details saved</h3>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#items-main">Back to items</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="boxes-main" aria-labelledby="boxes-main-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="boxes-main-title">Boxes</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Boxes content">
+    <ul class="rows">
+<li><a class="cables-row" href="#box-main"><span class="cables-row__body"><strong>Spare leads</strong><span class="cables-muted">2 items</span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#box-empty"><span class="cables-row__body"><strong>Desk cables</strong><span class="cables-muted">0 items</span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#scan-main">Scan QR</a><a class="cables-button cables-button--primary" href="#boxes-create">Create box</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="boxes-loading" aria-labelledby="boxes-loading-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="boxes-loading-title">Boxes</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-loading"><span aria-hidden="true">○</span> Checking connection</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Boxes content">
+    <div class="cables-empty">
+<h3 class="cables-title">Loading boxes</h3>
+<p class="cables-copy">Checking for saved boxes.</p>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="boxes-empty" aria-labelledby="boxes-empty-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="boxes-empty-title">Boxes</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Boxes content">
+    <div class="cables-empty">
+<h3 class="cables-title">No boxes yet</h3>
+<p class="cables-copy">Create a box to group cables.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#scan-main">Scan QR</a><a class="cables-button cables-button--primary" href="#boxes-create">Create box</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="boxes-offline" aria-labelledby="boxes-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="boxes-offline-title">Boxes</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Boxes content">
+    <p class="cables-muted">Last updated · Today, 14:20</p>
+<ul class="rows">
+<li><a class="cables-row" href="#box-offline"><span class="cables-row__body"><strong>Spare leads</strong><span class="cables-muted">2 items</span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+<div class="cables-card">
+<h3 class="cables-title">Connect to save changes</h3>
+<p class="cables-copy">You can still browse boxes saved on this phone.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#scan-offline">Scan QR</a><button class="cables-button" disabled>Create box</button>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-offline">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="boxes-error" aria-labelledby="boxes-error-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="boxes-error-title">Boxes</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-error"><span aria-hidden="true">○</span> Server unavailable</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Boxes content">
+    <div class="cables-empty">
+<h3 class="cables-title">Couldn't load boxes</h3>
+<p class="cables-copy">Check the connection and try again.</p><a class="cables-button" href="#boxes-loading">Try again</a>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="boxes-create" aria-labelledby="boxes-create-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Close">×</a>
+<h2 id="boxes-create-title">Create box</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Create box content">
+    <div class="cables-sheet">
+<h3 class="cables-title">New box</h3>
+<div class="cables-field"><label for="create-label">Box label</label><input id="create-label" type="text" value="Desk cables" placeholder="">
+</div>
+<div class="cables-field"><label for="create-description">Description</label><input id="create-description" type="text" value="" placeholder="Optional">
+</div>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#boxes-main">Cancel</a><a class="cables-button cables-button--primary" href="#box-empty">Save box</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="boxes-create-error" aria-labelledby="boxes-create-error-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Close">×</a>
+<h2 id="boxes-create-error-title">Create box</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Create box content">
+    <div class="cables-sheet">
+<h3 class="cables-title">New box</h3>
+<div class="cables-field"><label for="create-error-label">Box label</label><input id="create-error-label" type="text" value="" placeholder="" aria-invalid="true" aria-describedby="create-error-label-error">
+<p class="cables-field__error" id="create-error-label-error">Enter a box label.</p>
+</div>
+<div class="cables-field"><label for="create-error-description">Description</label><input id="create-error-description" type="text" value="" placeholder="Optional">
+</div>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#boxes-main">Cancel</a><a class="cables-button cables-button--primary" href="#box-empty">Save box</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="box-main" aria-labelledby="box-main-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Back">‹</a>
+<h2 id="box-main-title">Spare leads</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Spare leads content">
+    <div class="cables-card">
+<h3 class="cables-title">Box contents</h3>
+<p class="cables-copy">2 items · Spares for adapters</p>
+</div>
+<ul class="rows">
+<li><a class="cables-row" href="#item-from-box"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>HDMI cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#item-usba"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>USB-A cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#box-manage">Manage items</a><a class="cables-button cables-button--primary" href="#label-main">QR label</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-from-box">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="box-loading" aria-labelledby="box-loading-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Back">‹</a>
+<h2 id="box-loading-title">Box details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-loading"><span aria-hidden="true">○</span> Checking connection</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Box details content">
+    <div class="cables-empty">
+<h3 class="cables-title">Loading box</h3>
+<p class="cables-copy">Looking up the box and its contents.</p>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="box-empty" aria-labelledby="box-empty-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Back">‹</a>
+<h2 id="box-empty-title">Desk cables</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Desk cables content">
+    <div class="cables-empty">
+<h3 class="cables-title">No cables in this box</h3>
+<p class="cables-copy">Add cables to find them again later.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#box-add-desk">Add items</a><a class="cables-button" href="#label-desk">QR label</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="box-offline" aria-labelledby="box-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-offline" aria-label="Back">‹</a>
+<h2 id="box-offline-title">Spare leads</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Spare leads content">
+    <p class="cables-muted">Last updated · Today, 14:20</p>
+<div class="cables-card">
+<h3 class="cables-title">Box contents</h3>
+<p class="cables-copy">2 items · Spares for adapters</p>
+</div>
+<ul class="rows">
+<li><a class="cables-row" href="#item-offline"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>HDMI cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#item-offline"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>USB-A cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#label-offline">QR label</a><button class="cables-button" disabled>Manage items</button>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-offline">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="box-error" aria-labelledby="box-error-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Back">‹</a>
+<h2 id="box-error-title">Box details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Box details content">
+    <div class="cables-empty">
+<h3 class="cables-title">Couldn't open box</h3>
+<p class="cables-copy">This box may have been removed. Choose a box from the list or try again.</p>
+<div class="actions"><a class="cables-button" href="#boxes-main">Back to boxes</a><a class="cables-button" href="#box-loading">Try again</a>
+</div>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="box-unavailable-offline" aria-labelledby="box-unavailable-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-offline" aria-label="Back">‹</a>
+<h2 id="box-unavailable-offline-title">Box details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Box details content">
+    <div class="cables-empty">
+<h3 class="cables-title">Box unavailable offline</h3>
+<p class="cables-copy">This box isn't saved on this phone. Try again once connected.</p><a class="cables-button" href="#box-loading">Try again</a>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-offline">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="box-from-scan" aria-labelledby="box-from-scan-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Back">‹</a>
+<h2 id="box-from-scan-title">Spare leads</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Spare leads content">
+    <div class="cables-card">
+<h3 class="cables-title">Box contents</h3>
+<p class="cables-copy">2 items · Spares for adapters</p>
+</div>
+<ul class="rows">
+<li><a class="cables-row" href="#item-from-box"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>HDMI cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#item-usba"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>USB-A cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#box-manage">Manage items</a><a class="cables-button cables-button--primary" href="#label-main">QR label</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="box-manage" aria-labelledby="box-manage-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-main" aria-label="Back">‹</a>
+<h2 id="box-manage-title">Manage box items</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Manage box items content">
+    <ul class="rows">
+<li><a class="cables-row" href="#box-add"><span class="cables-row__body"><strong>Add items</strong><span class="cables-muted">Choose a cable for Spare leads</span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#box-remove"><span class="cables-row__body"><strong>Remove USB-A cable</strong><span class="cables-muted">Remove it from Spare leads</span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+  </div>
+  
+</article>
+
+<article class="phone" id="item-usba" aria-labelledby="item-usba-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-main" aria-label="Back">‹</a>
+<h2 id="item-usba-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">USB-A cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Keep</dd>
+</div>
+<div><dt>Connectors</dt><dd>USB-A to unknown</dd>
+</div>
+<div><dt>Box</dt><dd>Spare leads</dd>
+</div>
+</dl>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#box-move-usba">Move to box</a><a class="cables-button" href="#box-remove">Remove from box</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="box-add-desk" aria-labelledby="box-add-desk-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-empty" aria-label="Close">×</a>
+<h2 id="box-add-desk-title">Add items</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Add items content">
+    <div class="cables-sheet">
+<h3 class="cables-title">Add to Desk cables</h3>
+<p class="cables-copy">Choose a cable without a box.</p>
+<ul class="rows">
+<li><a class="cables-row" href="#box-add-desk-confirm"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>USB-C cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+</div>
+  </div>
+  
+</article>
+
+<article class="phone" id="box-add-desk-confirm" aria-labelledby="box-add-desk-confirm-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-add-desk" aria-label="Close">×</a>
+<h2 id="box-add-desk-confirm-title">Add to box</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Add to box content">
+    <div class="cables-sheet">
+<h3 class="cables-title">Add USB-C cable?</h3>
+<p class="cables-copy">Move this cable to Desk cables.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#box-add-desk">Cancel</a><a class="cables-button cables-button--primary" href="#box-desk-added">Add to box</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="box-desk-added" aria-labelledby="box-desk-added-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Back">‹</a>
+<h2 id="box-desk-added-title">Desk cables</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Desk cables content">
+    <div class="cables-card">
+<h3 class="cables-title">Box contents</h3>
+<p class="cables-copy">1 item</p>
+</div>
+<ul class="rows">
+<li><a class="cables-row" href="#item-desk-usbc"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>USB-C cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+  </div>
+  <footer class="dock">
+<div class="cables-toast">
+<p class="cables-copy" role="status">Cable added to box</p><a class="cables-button" href="#box-empty">Undo</a>
+</div>
+<div class="actions"><a class="cables-button" href="#label-desk">QR label</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-desk-usbc" aria-labelledby="item-desk-usbc-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-desk-added" aria-label="Back">‹</a>
+<h2 id="item-desk-usbc-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">USB-C cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Keep</dd>
+</div>
+<div><dt>Cable type</dt><dd>USB-C cable</dd>
+</div>
+<div><dt>Connectors</dt><dd>USB-C ↔ USB-C</dd>
+</div>
+<div><dt>Visible length</dt><dd>About 1 m</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>Desk cables</dd>
+</div>
+</dl>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#item-manual">Edit details</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="box-add" aria-labelledby="box-add-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-manage" aria-label="Close">×</a>
+<h2 id="box-add-title">Add items</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Add items content">
+    <div class="cables-sheet">
+<h3 class="cables-title">Add to Spare leads</h3>
+<p class="cables-copy">Choose a cable without a box.</p>
+<ul class="rows">
+<li><a class="cables-row" href="#box-add-confirm"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>USB-C cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+</div>
+  </div>
+  
+</article>
+
+<article class="phone" id="box-add-confirm" aria-labelledby="box-add-confirm-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-add" aria-label="Close">×</a>
+<h2 id="box-add-confirm-title">Add to box</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Add to box content">
+    <div class="cables-sheet">
+<h3 class="cables-title">Add USB-C cable?</h3>
+<p class="cables-copy">Move this cable to Spare leads.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#box-add">Cancel</a><a class="cables-button cables-button--primary" href="#box-added">Add to box</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="box-added" aria-labelledby="box-added-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Back">‹</a>
+<h2 id="box-added-title">Spare leads</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Spare leads content">
+    <div class="cables-card">
+<h3 class="cables-title">Box contents</h3>
+<p class="cables-copy">3 items · Spares for adapters</p>
+</div>
+<ul class="rows">
+<li><a class="cables-row" href="#item-from-box"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>HDMI cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+<li><a class="cables-row" href="#item-usba"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>USB-A cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+<ul class="rows">
+<li><a class="cables-row" href="#item-spares-usbc"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>USB-C cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+  </div>
+  <footer class="dock">
+<div class="cables-toast">
+<p class="cables-copy" role="status">Cable added to box</p><a class="cables-button" href="#box-main">Undo</a>
+</div>
+<div class="actions"><a class="cables-button" href="#box-manage">Manage items</a><a class="cables-button cables-button--primary" href="#label-main">QR label</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-spares-usbc" aria-labelledby="item-spares-usbc-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-added" aria-label="Back">‹</a>
+<h2 id="item-spares-usbc-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">USB-C cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Keep</dd>
+</div>
+<div><dt>Cable type</dt><dd>USB-C cable</dd>
+</div>
+<div><dt>Connectors</dt><dd>USB-C ↔ USB-C</dd>
+</div>
+<div><dt>Visible length</dt><dd>About 1 m</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>Spare leads</dd>
+</div>
+</dl>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#item-manual">Edit details</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="box-move" aria-labelledby="box-move-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#item-kept" aria-label="Close">×</a>
+<h2 id="box-move-title">Move to box</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Move to box content">
+    <div class="cables-sheet">
+<h3 class="cables-title">Choose a box</h3>
+<p class="cables-copy">Move this cable to a different box.</p>
+<ul class="rows">
+<li><a class="cables-row" href="#box-move-confirm"><span class="cables-row__body"><strong>Desk cables</strong><span class="cables-muted">0 items</span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+</div>
+  </div>
+  
+</article>
+
+<article class="phone" id="box-move-confirm" aria-labelledby="box-move-confirm-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-move" aria-label="Close">×</a>
+<h2 id="box-move-confirm-title">Move to box</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Move to box content">
+    <div class="cables-sheet">
+<h3 class="cables-title">Move cable to Desk cables?</h3>
+<p class="cables-copy">The cable will be listed in Desk cables.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#box-move">Cancel</a><a class="cables-button cables-button--primary" href="#box-moved">Move to box</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="box-moved" aria-labelledby="box-moved-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Back">‹</a>
+<h2 id="box-moved-title">Desk cables</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Desk cables content">
+    <div class="cables-card">
+<h3 class="cables-title">Box contents</h3>
+<p class="cables-copy">1 item</p>
+</div>
+<ul class="rows">
+<li><a class="cables-row" href="#item-desk-hdmi"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>HDMI cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+  </div>
+  <footer class="dock">
+<div class="cables-toast">
+<p class="cables-copy" role="status">Cable moved to Desk cables</p><a class="cables-button" href="#item-kept">Undo</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-desk-hdmi" aria-labelledby="item-desk-hdmi-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-moved" aria-label="Back">‹</a>
+<h2 id="item-desk-hdmi-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">HDMI cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Keep</dd>
+</div>
+<div><dt>Cable type</dt><dd>HDMI cable</dd>
+</div>
+<div><dt>Connectors</dt><dd>HDMI ↔ HDMI</dd>
+</div>
+<div><dt>Visible length</dt><dd>About 1 m</dd>
+</div>
+<div><dt>Likely standard</dt><dd>Unknown</dd>
+</div>
+<div><dt>Box</dt><dd>Desk cables</dd>
+</div>
+</dl>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#item-manual">Edit details</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="box-move-usba" aria-labelledby="box-move-usba-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#item-usba" aria-label="Close">×</a>
+<h2 id="box-move-usba-title">Move to box</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Move to box content">
+    <div class="cables-sheet">
+<h3 class="cables-title">Move USB-A cable to Desk cables?</h3>
+<p class="cables-copy">The cable will be listed in Desk cables.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#item-usba">Cancel</a><a class="cables-button cables-button--primary" href="#box-moved-usba">Move to box</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="box-moved-usba" aria-labelledby="box-moved-usba-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Back">‹</a>
+<h2 id="box-moved-usba-title">Desk cables</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Desk cables content">
+    <div class="cables-card">
+<h3 class="cables-title">Box contents</h3>
+<p class="cables-copy">1 item</p>
+</div>
+<ul class="rows">
+<li><a class="cables-row" href="#item-desk-usba"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>USB-A cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+  </div>
+  <footer class="dock">
+<div class="cables-toast">
+<p class="cables-copy" role="status">Cable moved to Desk cables</p><a class="cables-button" href="#item-usba">Undo</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="item-desk-usba" aria-labelledby="item-desk-usba-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-moved-usba" aria-label="Back">‹</a>
+<h2 id="item-desk-usba-title">Item details</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Item details content">
+    <img class="photo" src="cable.svg" alt="Illustrated cable placeholder">
+<div class="cables-card">
+<h3 class="cables-title">USB-A cable</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span>
+<dl class="facts">
+<div><dt>Disposition</dt><dd>Keep</dd>
+</div>
+<div><dt>Box</dt><dd>Desk cables</dd>
+</div>
+</dl>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#item-manual">Edit details</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="box-remove" aria-labelledby="box-remove-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-manage" aria-label="Close">×</a>
+<h2 id="box-remove-title">Remove from box</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Remove from box content">
+    <div class="cables-sheet">
+<h3 class="cables-title">Remove USB-A cable?</h3>
+<p class="cables-copy">The cable returns to No box. Its disposition stays Keep.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#box-manage">Cancel</a><a class="cables-button cables-button--primary" href="#box-removed">Remove from box</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="box-removed" aria-labelledby="box-removed-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Back">‹</a>
+<h2 id="box-removed-title">Spare leads</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Spare leads content">
+    <div class="cables-card">
+<h3 class="cables-title">Box contents</h3>
+<p class="cables-copy">1 item · Spares for adapters</p>
+</div>
+<ul class="rows">
+<li><a class="cables-row" href="#item-from-box"><img class="thumb" src="cable.svg" alt="Illustrated cable placeholder"><span class="cables-row__body"><strong>HDMI cable</strong><span class="cables-muted">Disposition · Keep</span><span class="cables-flow"><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Reviewed</span></span></span></span><span aria-hidden="true">›</span></a>
+</li>
+</ul>
+  </div>
+  <footer class="dock">
+<div class="cables-toast">
+<p class="cables-copy" role="status">Cable removed from box</p><a class="cables-button" href="#box-main">Undo</a>
+</div>
+<div class="actions"><a class="cables-button" href="#box-manage">Manage items</a><a class="cables-button cables-button--primary" href="#label-main">QR label</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="label-main" aria-labelledby="label-main-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-main" aria-label="Back">‹</a>
+<h2 id="label-main-title">Box QR label</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Box QR label content">
+    <figure class="label-card"><img class="qr" src="qr.svg" alt="Illustrated QR placeholder"><figcaption><strong>Spare leads</strong><span>BOX–EXAMPLE–07</span></figcaption>
+</figure>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#label-print">Print label</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="label-desk" aria-labelledby="label-desk-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-empty" aria-label="Back">‹</a>
+<h2 id="label-desk-title">Box QR label</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Box QR label content">
+    <figure class="label-card"><img class="qr" src="qr.svg" alt="Illustrated QR placeholder"><figcaption><strong>Desk cables</strong><span>BOX–EXAMPLE–08</span></figcaption>
+</figure>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#label-desk-print">Print label</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="label-desk-print" aria-labelledby="label-desk-print-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#label-desk" aria-label="Back">‹</a>
+<h2 id="label-desk-print-title">Box QR label</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Box QR label content">
+    <figure class="label-card"><img class="qr" src="qr.svg" alt="Illustrated QR placeholder"><figcaption><strong>Desk cables</strong><span>BOX–EXAMPLE–08</span></figcaption>
+</figure>
+<div class="cables-card">
+<h3 class="cables-title">Print preview</h3>
+<p class="cables-copy">Choose a printer in Android's print dialog.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#label-desk">Back to label</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="label-loading" aria-labelledby="label-loading-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-main" aria-label="Back">‹</a>
+<h2 id="label-loading-title">Box QR label</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Box QR label content">
+    <div class="cables-empty">
+<h3 class="cables-title">Loading QR label</h3>
+<p class="cables-copy">Getting the box label ready.</p>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="label-empty" aria-labelledby="label-empty-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-main" aria-label="Back">‹</a>
+<h2 id="label-empty-title">Box QR label</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Box QR label content">
+    <div class="cables-empty">
+<h3 class="cables-title">No saved label</h3>
+<p class="cables-copy">Load a label for this saved box.</p><a class="cables-button cables-button--primary" href="#label-loading">Load label</a>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="label-offline" aria-labelledby="label-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-offline" aria-label="Back">‹</a>
+<h2 id="label-offline-title">Box QR label</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Box QR label content">
+    <p class="cables-muted">Last updated · Today, 14:20</p>
+<figure class="label-card"><img class="qr" src="qr.svg" alt="Illustrated QR placeholder"><figcaption><strong>Spare leads</strong><span>BOX–EXAMPLE–07</span></figcaption>
+</figure>
+<div class="cables-card">
+<h3 class="cables-title">Saved QR label</h3>
+<p class="cables-copy">This label is available on this phone.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#label-print-offline">Print label</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-offline">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="label-error" aria-labelledby="label-error-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-main" aria-label="Back">‹</a>
+<h2 id="label-error-title">Box QR label</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Box QR label content">
+    <div class="cables-empty">
+<h3 class="cables-title">Couldn't load QR label</h3>
+<p class="cables-copy">Try loading the label again.</p><a class="cables-button" href="#label-loading">Try again</a>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="label-print" aria-labelledby="label-print-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-main" aria-label="Back">‹</a>
+<h2 id="label-print-title">Box QR label</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Box QR label content">
+    <figure class="label-card"><img class="qr" src="qr.svg" alt="Illustrated QR placeholder"><figcaption><strong>Spare leads</strong><span>BOX–EXAMPLE–07</span></figcaption>
+</figure>
+<div class="cables-card">
+<h3 class="cables-title">Print preview</h3>
+<p class="cables-copy">Choose a printer in Android's print dialog.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#label-main">Back to label</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="label-print-offline" aria-labelledby="label-print-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#box-main" aria-label="Back">‹</a>
+<h2 id="label-print-offline-title">Box QR label</h2><a class="cables-button" href="#settings-main" aria-label="Settings">⚙</a>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Box QR label content">
+    <figure class="label-card"><img class="qr" src="qr.svg" alt="Illustrated QR placeholder"><figcaption><strong>Spare leads</strong><span>BOX–EXAMPLE–07</span></figcaption>
+</figure>
+<div class="cables-card">
+<h3 class="cables-title">Print preview</h3>
+<p class="cables-copy">Choose an available printer in Android's print dialog.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#label-offline">Back to label</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main">Items</a><a class="cables-button cables-button--primary" href="#capture-offline">Capture</a><a class="cables-button" href="#boxes-main" aria-current="page">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="scan-main" aria-labelledby="scan-main-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Close">×</a>
+<h2 id="scan-main-title">Scan box QR</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Scan box QR content">
+    <figure class="viewfinder scanner">
+<div class="scan-frame">
+</div><figcaption>Align the box QR</figcaption>
+</figure>
+  </div>
+  
+</article>
+
+<article class="phone" id="scan-loading" aria-labelledby="scan-loading-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Close">×</a>
+<h2 id="scan-loading-title">Scan box QR</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Scan box QR content">
+    <div class="cables-empty">
+<h3 class="cables-title">Opening scanner</h3>
+<p class="cables-copy">Getting the camera ready.</p>
+</div>
+  </div>
+  
+</article>
+
+<article class="phone" id="scan-empty" aria-labelledby="scan-empty-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Close">×</a>
+<h2 id="scan-empty-title">Scan box QR</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Scan box QR content">
+    <figure class="viewfinder scanner">
+<div class="scan-frame">
+</div><figcaption>Align the box QR</figcaption>
+</figure>
+<div class="cables-card">
+<h3 class="cables-title">No box QR detected</h3>
+<p class="cables-copy">Move closer or add light, then hold the phone steady.</p>
+</div>
+  </div>
+  
+</article>
+
+<article class="phone" id="scan-offline" aria-labelledby="scan-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-offline" aria-label="Close">×</a>
+<h2 id="scan-offline-title">Scan box QR</h2>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Scan box QR content">
+    <figure class="viewfinder scanner">
+<div class="scan-frame">
+</div><figcaption>Align the box QR</figcaption>
+</figure>
+<div class="cables-card">
+<h3 class="cables-title">Offline scan</h3>
+<p class="cables-copy">You can open boxes already saved on this phone.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button" href="#box-offline">Preview cached result</a><a class="cables-button" href="#box-unavailable-offline">Preview uncached result</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="scan-error" aria-labelledby="scan-error-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Close">×</a>
+<h2 id="scan-error-title">Scan box QR</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Scan box QR content">
+    <div class="cables-empty">
+<h3 class="cables-title">Couldn't open box QR</h3>
+<p class="cables-copy">Use a label from this app. Pairing codes open from Settings.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#scan-main">Scan again</a><a class="cables-button" href="#boxes-main">Back to boxes</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="scan-detected" aria-labelledby="scan-detected-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#boxes-main" aria-label="Close">×</a>
+<h2 id="scan-detected-title">Scan box QR</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Scan box QR content">
+    <figure class="viewfinder scanner">
+<div class="scan-frame found"><img class="qr-detected" src="qr.svg" alt="Illustrated QR placeholder">
+</div><figcaption>Box QR detected</figcaption>
+</figure>
+<div class="cables-card">
+<h3 class="cables-title">Opening box</h3>
+<p class="cables-copy">Looking up Spare leads.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#box-from-scan">View scanned box</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="settings-main" aria-labelledby="settings-main-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="settings-main-title">Settings</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Settings content">
+    <div class="cables-card">
+<h3 class="cables-title">This phone</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Paired</span></span>
+<dl class="facts">
+<div><dt>Device</dt><dd>Sample phone</dd>
+</div>
+<div><dt>Last checked</dt><dd>Today, 14:20</dd>
+</div>
+</dl>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Manage paired devices</h3>
+<p class="cables-copy">To revoke a lost phone, open Paired devices on the server admin page.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#settings-pair">Pair this phone</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="settings-loading" aria-labelledby="settings-loading-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="settings-loading-title">Settings</h2>
+</div>
+    <a class="sync" href="#outbox-loading"><span aria-hidden="true">○</span> Checking connection</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Settings content">
+    <div class="cables-empty">
+<h3 class="cables-title">Checking pairing</h3>
+<p class="cables-copy">Checking this phone's saved pairing and server connection.</p>
+</div>
+  </div>
+  <footer class="dock">
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="settings-empty" aria-labelledby="settings-empty-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="settings-empty-title">Settings</h2>
+</div>
+    <a class="sync" href="#outbox-unpaired"><span aria-hidden="true">○</span> Phone not paired</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Settings content">
+    <div class="cables-empty">
+<h3 class="cables-title">Phone isn't paired</h3>
+<p class="cables-copy">Open the server admin page and show a new one-time pairing QR.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#settings-pair">Pair this phone</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="settings-offline" aria-labelledby="settings-offline-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-offline" aria-label="Back">‹</a>
+<h2 id="settings-offline-title">Settings</h2>
+</div>
+    <a class="sync" href="#outbox-offline"><span aria-hidden="true">○</span> Offline</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Settings content">
+    <p class="cables-muted">Last updated · Today, 14:20</p>
+<div class="cables-card">
+<h3 class="cables-title">This phone</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Paired</span></span>
+<dl class="facts">
+<div><dt>Device</dt><dd>Sample phone</dd>
+</div>
+<div><dt>Last checked</dt><dd>Today, 14:20</dd>
+</div>
+</dl>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Pairing needs a connection</h3>
+<p class="cables-copy">Connect to the server to pair this phone.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><button class="cables-button" disabled>Pair this phone</button>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-offline">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="settings-error" aria-labelledby="settings-error-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="settings-error-title">Settings</h2>
+</div>
+    <a class="sync" href="#outbox-unpaired"><span aria-hidden="true">○</span> Pairing required</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Settings content">
+    <div class="cables-empty">
+<h3 class="cables-title">Pairing expired or revoked</h3>
+<p class="cables-copy">Open the server admin page and generate a new pairing QR. Photos waiting on the phone are kept.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#settings-pair">Pair again</a>
+</div>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+
+<article class="phone" id="settings-pair" aria-labelledby="settings-pair-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#settings-empty" aria-label="Close">×</a>
+<h2 id="settings-pair-title">Pair this phone</h2>
+</div>
+    <a class="sync" href="#outbox-unpaired"><span aria-hidden="true">○</span> Phone not paired</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Pair this phone content">
+    <figure class="viewfinder scanner">
+<div class="scan-frame">
+</div><figcaption>Align the one-time pairing QR</figcaption>
+</figure>
+<div class="cables-card">
+<h3 class="cables-title">One-time pairing QR</h3>
+<p class="cables-copy">Open the server admin page to generate the code.</p>
+</div>
+  </div>
+  
+</article>
+
+<article class="phone" id="settings-pairing" aria-labelledby="settings-pairing-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#settings-empty" aria-label="Close">×</a>
+<h2 id="settings-pairing-title">Pair this phone</h2>
+</div>
+    <a class="sync" href="#outbox-loading"><span aria-hidden="true">○</span> Checking connection</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Pair this phone content">
+    <div class="cables-empty">
+<h3 class="cables-title">Pairing phone</h3>
+<p class="cables-copy">Waiting for the server to confirm the request.</p>
+</div>
+  </div>
+  
+</article>
+
+<article class="phone" id="settings-pair-error" aria-labelledby="settings-pair-error-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#settings-empty" aria-label="Close">×</a>
+<h2 id="settings-pair-error-title">Pair this phone</h2>
+</div>
+    <a class="sync" href="#outbox-unpaired"><span aria-hidden="true">○</span> Phone not paired</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Pair this phone content">
+    <div class="cables-empty">
+<h3 class="cables-title">Couldn't use pairing code</h3>
+<p class="cables-copy">The code may have expired. Generate a new one and scan it.</p>
+</div>
+  </div>
+  <footer class="dock">
+<div class="actions"><a class="cables-button cables-button--primary" href="#settings-pair">Scan a new code</a>
+</div>
+</footer>
+</article>
+
+<article class="phone" id="settings-paired" aria-labelledby="settings-paired-title" tabindex="-1">
+  <header class="app-header">
+    <div class="app-title"><a class="cables-button" href="#items-main" aria-label="Back">‹</a>
+<h2 id="settings-paired-title">Settings</h2>
+</div>
+    <a class="sync" href="#outbox-main"><span aria-hidden="true">●</span> Connected</a>
+  </header>
+  <div class="screen-body" tabindex="0" role="region" aria-label="Settings content">
+    <div class="cables-card">
+<h3 class="cables-title">This phone</h3><span class="cables-chip cables-chip--success"><span aria-hidden="true">✓</span><span>Paired</span></span>
+<dl class="facts">
+<div><dt>Device</dt><dd>Sample phone</dd>
+</div>
+<div><dt>Last checked</dt><dd>Today, 14:20</dd>
+</div>
+</dl>
+</div>
+<div class="cables-card">
+<h3 class="cables-title">Manage paired devices</h3>
+<p class="cables-copy">To revoke a lost phone, open Paired devices on the server admin page.</p>
+</div>
+  </div>
+  <footer class="dock">
+<p class="feedback" role="status">✓ Phone paired</p>
+<nav class="tabs" aria-label="App tabs"><a class="cables-button" href="#items-main" aria-current="page">Items</a><a class="cables-button cables-button--primary" href="#capture-main">Capture</a><a class="cables-button" href="#boxes-main">Boxes</a>
+</nav>
+</footer>
+</article>
+</main>
+<aside class="bench" aria-label="Wireframe controls">
+  <a class="cables-button" href="index.html">Wireframe index and flows</a>
+  <p class="cables-muted">Static examples. Use these links to compare states. Browser Back returns to the previous example.</p>
+  <nav class="state-menu menu-items" aria-label="Items list examples">
+<h2>Items list examples</h2>
+<div class="cables-flow"><a class="cables-button" href="#items-main">Main</a><a class="cables-button" href="#items-loading">Loading</a><a class="cables-button" href="#items-empty">Empty</a><a class="cables-button" href="#items-offline">Offline</a><a class="cables-button" href="#items-error">Error</a>
+</div>
+</nav>
+<nav class="state-menu menu-capture" aria-label="Capture examples">
+<h2>Capture examples</h2>
+<div class="cables-flow"><a class="cables-button" href="#capture-main">Main</a><a class="cables-button" href="#capture-loading">Loading</a><a class="cables-button" href="#capture-empty">Empty</a><a class="cables-button" href="#capture-offline">Offline</a><a class="cables-button" href="#capture-error">Error</a><a class="cables-button" href="#capture-saving">Saving</a><a class="cables-button" href="#capture-saved">Saved</a><a class="cables-button" href="#capture-saved-offline">Saved offline</a><a class="cables-button" href="#capture-from-box">Opened from a box</a><a class="cables-button" href="#capture-saved-box">Saved from a box</a>
+</div>
+</nav>
+<nav class="state-menu menu-outbox" aria-label="Outbox and identification status examples">
+<h2>Outbox and identification status examples</h2>
+<div class="cables-flow"><a class="cables-button" href="#outbox-main">Main</a><a class="cables-button" href="#outbox-loading">Loading</a><a class="cables-button" href="#outbox-empty">Empty</a><a class="cables-button" href="#outbox-offline">Offline</a><a class="cables-button" href="#outbox-error">Error</a><a class="cables-button" href="#outbox-uploading">Uploading</a><a class="cables-button" href="#outbox-uploaded">Uploaded</a><a class="cables-button" href="#outbox-job-queued">Waiting for identification</a><a class="cables-button" href="#outbox-identifying">Identifying</a><a class="cables-button" href="#outbox-unpaired">Unpaired</a>
+</div>
+</nav>
+<nav class="state-menu menu-review" aria-label="Review and confirm examples">
+<h2>Review and confirm examples</h2>
+<div class="cables-flow"><a class="cables-button" href="#review-main">Main</a><a class="cables-button" href="#review-loading">Loading</a><a class="cables-button" href="#review-empty">Empty</a><a class="cables-button" href="#review-offline">Offline</a><a class="cables-button" href="#review-error">Error</a><a class="cables-button" href="#review-confirmed">Recycled with Undo</a><a class="cables-button" href="#review-kept">Kept with Undo</a><a class="cables-button" href="#review-undecided">Left undecided with Undo</a>
+</div>
+</nav>
+<nav class="state-menu menu-item" aria-label="Item detail and manual entry examples">
+<h2>Item detail and manual entry examples</h2>
+<div class="cables-flow"><a class="cables-button" href="#item-main">Main</a><a class="cables-button" href="#item-loading">Loading</a><a class="cables-button" href="#item-empty">Empty</a><a class="cables-button" href="#item-offline">Offline</a><a class="cables-button" href="#item-error">Error</a><a class="cables-button" href="#item-draft">Draft</a><a class="cables-button" href="#item-draft-offline">Draft offline</a><a class="cables-button" href="#item-upload-failed">Upload failed</a><a class="cables-button" href="#item-identification-failed">Identification failed</a><a class="cables-button" href="#item-kept">Kept</a><a class="cables-button" href="#item-from-box">From box</a><a class="cables-button" href="#item-kept-usb">Kept usb</a><a class="cables-button" href="#item-undecided">Undecided</a><a class="cables-button" href="#item-manual">Manual</a><a class="cables-button" href="#item-manual-review">Manual review</a><a class="cables-button" href="#item-manual-offline">Manual offline</a><a class="cables-button" href="#item-manual-error">Manual error</a><a class="cables-button" href="#item-discard">Discard</a><a class="cables-button" href="#item-edited">Edited</a><a class="cables-button" href="#item-usba">Usba</a><a class="cables-button" href="#item-desk-usbc">Desk usbc</a><a class="cables-button" href="#item-spares-usbc">Spares usbc</a><a class="cables-button" href="#item-desk-hdmi">Desk hdmi</a><a class="cables-button" href="#item-desk-usba">Desk usba</a>
+</div>
+</nav>
+<nav class="state-menu menu-boxes" aria-label="Boxes list examples">
+<h2>Boxes list examples</h2>
+<div class="cables-flow"><a class="cables-button" href="#boxes-main">Main</a><a class="cables-button" href="#boxes-loading">Loading</a><a class="cables-button" href="#boxes-empty">Empty</a><a class="cables-button" href="#boxes-offline">Offline</a><a class="cables-button" href="#boxes-error">Error</a><a class="cables-button" href="#boxes-create">Create</a><a class="cables-button" href="#boxes-create-error">Create error</a>
+</div>
+</nav>
+<nav class="state-menu menu-box" aria-label="Box detail examples">
+<h2>Box detail examples</h2>
+<div class="cables-flow"><a class="cables-button" href="#box-main">Main</a><a class="cables-button" href="#box-loading">Loading</a><a class="cables-button" href="#box-empty">Empty</a><a class="cables-button" href="#box-offline">Offline</a><a class="cables-button" href="#box-error">Error</a><a class="cables-button" href="#box-unavailable-offline">Unavailable offline</a><a class="cables-button" href="#box-from-scan">Opened from QR</a><a class="cables-button" href="#box-manage">Manage</a><a class="cables-button" href="#box-add-desk">Add desk</a><a class="cables-button" href="#box-add-desk-confirm">Add desk confirm</a><a class="cables-button" href="#box-desk-added">Desk added</a><a class="cables-button" href="#box-add">Add</a><a class="cables-button" href="#box-add-confirm">Add confirm</a><a class="cables-button" href="#box-added">Added</a><a class="cables-button" href="#box-move">Move</a><a class="cables-button" href="#box-move-confirm">Move confirm</a><a class="cables-button" href="#box-moved">Moved</a><a class="cables-button" href="#box-move-usba">Move usba</a><a class="cables-button" href="#box-moved-usba">Moved usba</a><a class="cables-button" href="#box-remove">Remove</a><a class="cables-button" href="#box-removed">Removed</a>
+</div>
+</nav>
+<nav class="state-menu menu-label" aria-label="Box QR and label examples">
+<h2>Box QR and label examples</h2>
+<div class="cables-flow"><a class="cables-button" href="#label-main">Main</a><a class="cables-button" href="#label-desk">Desk</a><a class="cables-button" href="#label-desk-print">Desk print</a><a class="cables-button" href="#label-loading">Loading</a><a class="cables-button" href="#label-empty">Empty</a><a class="cables-button" href="#label-offline">Offline</a><a class="cables-button" href="#label-error">Error</a><a class="cables-button" href="#label-print">Print preview</a><a class="cables-button" href="#label-print-offline">Print preview offline</a>
+</div>
+</nav>
+<nav class="state-menu menu-scan" aria-label="QR scan examples">
+<h2>QR scan examples</h2>
+<div class="cables-flow"><a class="cables-button" href="#scan-main">Main</a><a class="cables-button" href="#scan-loading">Loading</a><a class="cables-button" href="#scan-empty">Empty</a><a class="cables-button" href="#scan-offline">Offline</a><a class="cables-button" href="#scan-error">Error</a><a class="cables-button" href="#scan-detected">QR detected</a>
+</div>
+</nav>
+<nav class="state-menu menu-settings" aria-label="Settings and pairing examples">
+<h2>Settings and pairing examples</h2>
+<div class="cables-flow"><a class="cables-button" href="#settings-main">Main</a><a class="cables-button" href="#settings-loading">Loading</a><a class="cables-button" href="#settings-empty">Empty</a><a class="cables-button" href="#settings-offline">Offline</a><a class="cables-button" href="#settings-error">Error</a><a class="cables-button" href="#settings-pair">Pairing scanner</a><a class="cables-button" href="#settings-pairing">Pairing in progress</a><a class="cables-button" href="#settings-pair-error">Pairing rejected</a><a class="cables-button" href="#settings-paired">Pairing confirmed</a>
+</div>
+</nav>
+</aside>
+</body>
+</html>

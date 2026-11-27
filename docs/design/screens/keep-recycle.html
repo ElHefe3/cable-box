@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Keep or recycle wireframes</title>
+  <link rel="stylesheet" href="../../../apps/cables/ui/css/tokens.css">
+  <link rel="stylesheet" href="../../../apps/cables/ui/css/components.css">
+  <link rel="stylesheet" href="wireframes.css">
+  <style>
+    .decision.phone { display: grid; }
+    .decision h1 { flex: 1; margin: 0; font-size: var(--text-xl); line-height: var(--leading-heading); }
+    .decision .cables-card { gap: var(--space-2); }
+    .decision .photo { block-size: 6rem; object-fit: contain; background: #dbe7df; }
+    .decision .photo-full { block-size: auto; }
+    .decision .photo-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+    .decision .photo-actions .photo { flex: 1 1 9rem; inline-size: 0; }
+    .decision summary { box-sizing: border-box; width: fit-content; cursor: pointer; }
+    .decision .sync { text-decoration: none; }
+    .decision .item-status { justify-content: space-between; }
+    .decision .disposition { margin: 0; }
+    .decision .disposition dd { display: inline; margin: 0; font-weight: var(--weight-strong); }
+    .decision .disposition dt { display: inline; }
+    .decision .toast-undo { flex: 1 1 6em; }
+    .decision .cables-toast p { flex: 3 1 11em; }
+    .decision .actions > .review-exit { flex-basis: 100%; }
+    .scenario-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+  </style>
+</head>
+<body class="cables-ui">
+<main>
+  <article class="phone decision" aria-labelledby="screen-title">
+    <header class="app-header" id="review-header"></header>
+    <div class="screen-body" id="review-body" tabindex="0" role="region" aria-label="Cable review content"></div>
+    <footer class="dock" id="review-dock"></footer>
+  </article>
+  <nav class="bench" aria-label="Wireframe scenarios">
+    <h2 class="cables-title">Example states</h2>
+    <p class="cables-muted">These links simulate review actions with invented data.</p>
+    <p class="scenario-list">
+      <a class="cables-button" href="#review-main">Recycle suggestion</a>
+      <a class="cables-button" href="#review-keep">Keep suggestion</a>
+      <a class="cables-button" href="#review-prior">Previously kept</a>
+      <a class="cables-button" href="#review-human">Needs human input</a>
+      <a class="cables-button" href="#review-unknown">Unknown result</a>
+      <a class="cables-button" href="#review-offline">Offline</a>
+    </p>
+  </nav>
+</main>
+<script>
+  const usb = {
+    name: "USB-C cable",
+    facts: ["USB cable", "USB-C to USB-C", "About 1 m", "Unknown", "Possible split in the jacket"],
+    confidence: "Moderate",
+    suggestion: "recycle",
+    reason: "The outer jacket appears split near one connector."
+  };
+  const examples = {
+    main: usb,
+    keep: {
+      ...usb,
+      facts: ["USB cable", "USB-C to USB-C", "About 1 m", "Unknown", "No visible damage"],
+      confidence: "High",
+      suggestion: "keep",
+      reason: "Both connectors appear intact, and no damage is visible."
+    },
+    prior: { ...usb, disposition: "Keep" },
+    human: {
+      name: "Unknown cable",
+      facts: ["Unknown", "USB-C at one end", "About 1 m", "Unknown", "Unknown"],
+      confidence: "Low",
+      prompt: "Check the other connector",
+      reason: "The plug is out of frame. Check its shape and add it in Edit details."
+    },
+    unknown: {
+      name: "Unknown cable",
+      facts: Array(5).fill("Unknown"),
+      confidence: "Not provided",
+      prompt: "The AI couldn’t identify this cable",
+      reason: "Enter any details you know."
+    },
+    corrected: {
+      ...usb,
+      facts: ["USB cable", "USB-C to USB-C", "About 1 m", "Unknown", "Jacket intact; the line is a shadow"],
+      suggestion: null,
+      reason: "Details changed. Choose a disposition.",
+      manual: true
+    },
+    offline: { ...usb, offline: true }
+  };
+  const fields = ["Cable type", "Connectors", "Visible length", "Likely standard", "Condition notes"];
+  const results = {
+    keep: ["Keep", "Marked to keep"],
+    recycle: ["Recycle", "Marked for recycling"],
+    reject: [null, "Suggestion rejected"],
+    undecided: [null, "Left undecided"]
+  };
+  const backToList = "wireframes.html#items-main";
+  const button = (label, href, extra = "") =>
+    `<a class="cables-button ${extra}" href="${href}">${label}</a>`;
+  const tabsFor = (offline) => `<nav class="tabs" aria-label="App tabs">
+    ${button("Items", backToList)}
+    ${button("Capture", offline ? "wireframes.html#capture-offline" : "wireframes.html#capture-main", "cables-button--primary")}
+    ${button("Boxes", "wireframes.html#boxes-main")}
+  </nav>`;
+
+  function render() {
+    const route = /^#review-([a-z]+)(?:-([a-z]+))?$/.exec(location.hash);
+    let [, key, state] = route || ["", "main", ""];
+    if (key === "edit") [key, state] = ["main", "edit"];
+    const item = Object.hasOwn(examples, key) ? examples[key] : examples.main;
+    const tabs = tabsFor(item.offline);
+    const base = `#review-${key}`;
+    const prior = item.disposition || "Undecided";
+    const confirmed = Object.hasOwn(results, state) ? results[state] : null;
+    const disposition = confirmed?.[0] || prior;
+    const parent = state === "photo" || state === "edit" ? base : backToList;
+    const heading = state === "photo" ? "Cable photo" : state === "edit" ? "Edit cable details" : "Review cable";
+
+    document.querySelector("#review-header").innerHTML = `
+      <div class="app-title">
+        <a class="cables-button" aria-label="Back" href="${parent}">‹</a>
+        <h1 id="screen-title" tabindex="-1">${heading}</h1>
+        <a class="cables-button" aria-label="Settings" href="wireframes.html#settings-main">⚙</a>
+      </div>
+      <a class="sync" href="wireframes.html#outbox-${item.offline ? "offline" : "main"}">
+        <span aria-hidden="true">${item.offline ? "○" : "●"}</span> ${item.offline ? "Offline" : "Connected"}
+      </a>`;
+
+    const body = document.querySelector("#review-body");
+    const dock = document.querySelector("#review-dock");
+    const photo = `<img class="photo ${state === "photo" ? "photo-full" : ""}" src="cable.svg" alt="Illustrated cable placeholder">`;
+    if (state === "photo") {
+      body.innerHTML = photo;
+      dock.innerHTML = `<div class="actions">${button("Back to review", base)}</div>${tabs}`;
+    } else if (state === "edit") {
+      const edited = key === "main" ? examples.corrected : item;
+      body.innerHTML = `<p class="cables-muted">Disposition · ${prior}</p>` +
+        fields.map((field, index) => `<div class="cables-field">
+          <label for="fact-${index}">${field}</label>
+          <input id="fact-${index}" value="${edited.facts[index] === "Unknown" ? "" : edited.facts[index]}" placeholder="Unknown" readonly>
+        </div>`).join("");
+      const saveDetails = item.offline
+        ? '<p class="cables-muted">Connect to save changes</p><button class="cables-button" disabled>Save details</button>'
+        : button("Save details", key === "main" ? "#review-corrected" : base, "cables-button--primary");
+      dock.innerHTML = `<div class="actions">${saveDetails}${button("Cancel", base)}</div>`;
+    } else {
+      const status = confirmed ? "Reviewed" : "Needs review";
+      const style = confirmed ? "success" : "warning";
+      const suggestion = item.suggestion ? `Suggested: ${item.suggestion}` : "No suggestion";
+      body.innerHTML = `
+        ${state === "undone" ? '<p class="feedback" role="status">Decision undone</p>' : ""}
+        ${item.offline ? '<p class="cables-muted">Last updated · Today, 14:20</p>' : ""}
+        <section class="cables-card">
+          <h2 class="cables-title">${item.name}</h2>
+          <div class="cables-flow item-status">
+            <span class="cables-chip cables-chip--${style}">
+              <span aria-hidden="true">${confirmed ? "✓" : "◆"}</span><span>${status}</span>
+            </span>
+            <dl class="disposition"><dt>Disposition · </dt><dd>${disposition}</dd></dl>
+          </div>
+          ${confirmed ? photo : `<div class="photo-actions">
+            ${photo}
+            ${button("View photo", base + "-photo")}
+          </div>`}
+        </section>
+        ${item.prompt ? `<section class="cables-card">
+          <h2 class="cables-title">${item.prompt}</h2>
+          <p class="cables-copy">${item.reason}</p>
+          <p class="cables-muted">No suggestion</p>
+        </section>` : `<section class="cables-card">
+          <h2 class="cables-title">${suggestion}</h2>
+          <p class="cables-copy">${item.reason}</p>
+        </section>`}
+        <section class="cables-card">
+          <h2 class="cables-title">${item.manual ? "Your identification" : "AI identification"}</h2>
+          <dl class="facts">
+            ${item.manual ? "" : `<div><dt>AI identification confidence</dt><dd>${item.confidence}</dd></div>`}
+            ${fields.map((field, index) => `<div><dt>${field}</dt><dd>${item.facts[index]}</dd></div>`).join("")}
+          </dl>
+          ${confirmed ? "" : button(key === "unknown" ? "Enter details" : "Edit details", base + "-edit")}
+          ${item.manual ? `<details>
+            <summary class="cables-button">Original AI result</summary>
+            <p class="cables-copy">Moderate confidence · Possible split in the jacket</p>
+            <p class="cables-muted">Original suggestion: recycle</p>
+          </details>` : ""}
+        </section>`;
+
+      if (confirmed) {
+        const rejection = prior === "Undecided"
+          ? "Suggestion rejected. Disposition is still undecided."
+          : `Suggestion rejected. Disposition remains ${prior}.`;
+        const message = state === "reject" ? rejection : confirmed[1];
+        dock.innerHTML = `<div class="cables-toast">
+          <p class="cables-copy" role="status">${message}</p>
+          ${button("Undo", base + "-undone", "toast-undo")}
+        </div>${tabs}`;
+      } else if (item.offline) {
+        dock.innerHTML = `<div class="actions">
+          <p class="cables-muted">Connect to save changes</p>
+          <button class="cables-button" disabled>Keep</button>
+          <button class="cables-button" disabled>Recycle</button>
+          <button class="cables-button review-exit" disabled>Reject suggestion</button>
+        </div>${tabs}`;
+      } else {
+        const exit = item.suggestion ? "Reject suggestion" : "Leave undecided";
+        dock.innerHTML = `<div class="actions">
+          ${button("Keep", base + "-keep")}
+          ${button("Recycle", base + "-recycle")}
+          ${button(exit, base + (item.suggestion ? "-reject" : "-undecided"), "review-exit")}
+        </div>${tabs}`;
+      }
+    }
+    body.scrollTop = 0;
+    window.scrollTo(0, 0);
+    document.querySelector("#screen-title").focus({ preventScroll: true });
+  }
+  window.addEventListener("hashchange", render);
+  render();
+</script>
+</body>
+</html>

@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cables style guide</title>
+  <link rel="stylesheet" href="../../apps/cables/ui/css/tokens.css">
+  <link rel="stylesheet" href="../../apps/cables/ui/css/components.css">
+  <style>
+    body {
+      margin: 0;
+    }
+
+    main {
+      box-sizing: border-box;
+      max-inline-size: 76rem;
+      margin-inline: auto;
+      padding: clamp(var(--space-3), 3vw, var(--space-6));
+    }
+
+    .guide-header {
+      border-block-start: 0.25rem solid var(--color-accent);
+      padding-block: var(--space-5);
+    }
+
+    .guide-header h1 {
+      margin: 0 0 var(--space-2);
+      font-size: var(--text-display);
+      line-height: var(--leading-heading);
+      letter-spacing: -0.035em;
+    }
+
+    .guide-header p {
+      max-inline-size: 58ch;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: var(--text-xl);
+      line-height: var(--leading-heading);
+    }
+
+    .previews {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+      gap: var(--space-4);
+      align-items: start;
+    }
+
+    .preview {
+      min-inline-size: 0;
+      padding: clamp(var(--space-3), 2vw, var(--space-5));
+      border: 1px solid var(--color-line);
+      border-radius: var(--radius-panel);
+      background: var(--color-canvas);
+      color: var(--color-text);
+    }
+
+    .preview-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-2);
+      padding-block-end: var(--space-4);
+      border-block-end: 1px solid var(--color-line);
+    }
+
+    .preview-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1);
+    }
+
+    .preview-swatches i {
+      inline-size: var(--space-4);
+      block-size: var(--space-4);
+      border: 1px solid var(--color-line);
+      border-radius: var(--radius-pill);
+      background: var(--color-accent);
+    }
+
+    .preview-swatches i:nth-child(2) { background: var(--color-raised); }
+    .preview-swatches i:nth-child(3) { background: var(--color-info-bg); }
+    .preview-swatches i:nth-child(4) { background: var(--color-warning-bg); }
+
+    .sample {
+      margin-block-start: var(--space-5);
+    }
+
+    .sample h3 {
+      margin: 0 0 var(--space-2);
+      color: var(--color-muted);
+      font-size: var(--text-sm);
+      font-weight: var(--weight-strong);
+    }
+
+    .preview-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    .audit {
+      margin-block: var(--space-6);
+    }
+
+    .audit > p {
+      margin-block: var(--space-2) var(--space-4);
+      max-inline-size: 76ch;
+    }
+
+    .audit table {
+      table-layout: fixed;
+      inline-size: 100%;
+      border-collapse: collapse;
+      background: var(--color-surface);
+      font-size: var(--text-sm);
+    }
+
+    .audit caption {
+      padding-block: var(--space-4) var(--space-2);
+      font-weight: var(--weight-strong);
+      text-align: start;
+    }
+
+    .audit th,
+    .audit td {
+      padding: var(--space-2);
+      border: 1px solid var(--color-line);
+      text-align: start;
+      vertical-align: top;
+    }
+
+    .audit td {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .audit col:nth-child(1) { inline-size: 30%; }
+    .audit col:nth-child(2) { inline-size: 34%; }
+  </style>
+</head>
+<body class="cables-ui">
+  <main>
+    <header class="guide-header">
+      <h1>Cables style guide</h1>
+      <p class="cables-muted">Compare the light and dark components. Fields are editable, and buttons show focus and pressed states using invented examples.</p>
+    </header>
+
+    <div class="previews">
+      <section class="preview" data-theme="light" aria-labelledby="l-heading">
+        <header class="preview-header">
+          <h2 id="l-heading">Light</h2>
+          <div class="preview-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </header>
+
+        <section class="sample" aria-labelledby="l-buttons">
+          <h3 id="l-buttons">Buttons and icon button</h3>
+          <div class="cables-flow">
+            <button class="cables-button cables-button--primary" type="button">Take photo</button>
+            <button class="cables-button" type="button">Retry upload</button>
+            <button class="cables-icon-button" type="button" aria-label="Settings"><span aria-hidden="true">&#9881;</span></button>
+            <button class="cables-button" type="button" disabled>Save changes</button>
+          </div>
+        </section>
+
+        <section class="sample" aria-labelledby="l-card">
+          <h3 id="l-card">Card</h3>
+          <article class="cables-card">
+            <h4 class="cables-title">USB-C cable</h4>
+            <p class="cables-muted">Disposition</p>
+            <p class="cables-copy">Undecided</p>
+            <p class="cables-copy"><strong>Suggested: keep</strong></p>
+            <p class="cables-muted">Both connectors appear intact.</p>
+          </article>
+        </section>
+
+        <section class="sample" aria-labelledby="l-row">
+          <h3 id="l-row">List row</h3>
+          <ul class="preview-list">
+            <li>
+              <button class="cables-row" type="button">
+                <span class="cables-row__body">
+                  <strong>Unknown cable</strong>
+                  <span class="cables-muted">Undecided</span>
+                  <span class="cables-flow">
+                    <span class="cables-chip"><span>Draft</span></span>
+                    <span class="cables-chip cables-chip--info"><span aria-hidden="true">&#8593;</span> <span>Waiting to upload</span></span>
+                  </span>
+                </span>
+                <span aria-hidden="true">&#8250;</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <section class="sample" aria-labelledby="l-badges">
+          <h3 id="l-badges">Status badges</h3>
+          <div class="cables-flow">
+            <span class="cables-chip"><span>Draft</span></span>
+            <span class="cables-chip cables-chip--info"><span aria-hidden="true">&#8593;</span> <span>Waiting to upload</span></span>
+            <span class="cables-chip cables-chip--warning"><span aria-hidden="true">&#9670;</span> <span>Needs review</span></span>
+            <span class="cables-chip cables-chip--danger"><span aria-hidden="true">!</span> <span>Upload failed</span></span>
+            <span class="cables-chip cables-chip--success"><span aria-hidden="true">&#10003;</span> <span>Reviewed</span></span>
+          </div>
+        </section>
+
+        <section class="sample" aria-labelledby="l-field">
+          <h3 id="l-field">Text field</h3>
+          <div class="cables-card">
+            <div class="cables-field">
+              <label for="l-cable">Cable name</label>
+              <input id="l-cable" type="text" value="USB-C cable">
+            </div>
+            <div class="cables-field">
+              <label for="l-box">Box label</label>
+              <input id="l-box" type="text" placeholder="e.g. Spare leads"
+                required aria-invalid="true" aria-describedby="l-box-error">
+              <p id="l-box-error" class="cables-field__error">Enter a box label.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="sample" aria-labelledby="l-sheet">
+          <h3 id="l-sheet">Bottom sheet</h3>
+          <div class="cables-sheet">
+            <div class="cables-sheet__header">
+              <h4 class="cables-title">Move to box</h4>
+              <button class="cables-icon-button" type="button" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <p class="cables-copy">Move USB-C cable to Spare leads?</p>
+            <div class="cables-sheet__actions">
+              <button class="cables-button" type="button">Cancel</button>
+              <button class="cables-button cables-button--primary" type="button">Move to box</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="sample" aria-labelledby="l-toast">
+          <h3 id="l-toast">Toast</h3>
+          <div class="cables-toast">
+            <p class="cables-copy" role="status">Marked for recycling</p>
+            <button class="cables-button" type="button">Undo</button>
+          </div>
+        </section>
+
+        <section class="sample" aria-labelledby="l-empty">
+          <h3 id="l-empty">Empty state</h3>
+          <div class="cables-empty">
+            <h4 class="cables-title">No cables in this box</h4>
+            <p class="cables-muted">Move a cable here to find it again later.</p>
+            <button class="cables-button" type="button">Browse items</button>
+          </div>
+        </section>
+      </section>
+      <section class="preview" data-theme="dark" aria-labelledby="d-heading">
+        <header class="preview-header">
+          <h2 id="d-heading">Dark</h2>
+          <div class="preview-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        </header>
+
+        <section class="sample" aria-labelledby="d-buttons">
+          <h3 id="d-buttons">Buttons and icon button</h3>
+          <div class="cables-flow">
+            <button class="cables-button cables-button--primary" type="button">Take photo</button>
+            <button class="cables-button" type="button">Retry upload</button>
+            <button class="cables-icon-button" type="button" aria-label="Settings"><span aria-hidden="true">&#9881;</span></button>
+            <button class="cables-button" type="button" disabled>Save changes</button>
+          </div>
+        </section>
+
+        <section class="sample" aria-labelledby="d-card">
+          <h3 id="d-card">Card</h3>
+          <article class="cables-card">
+            <h4 class="cables-title">USB-C cable</h4>
+            <p class="cables-muted">Disposition</p>
+            <p class="cables-copy">Undecided</p>
+            <p class="cables-copy"><strong>Suggested: keep</strong></p>
+            <p class="cables-muted">Both connectors appear intact.</p>
+          </article>
+        </section>
+
+        <section class="sample" aria-labelledby="d-row">
+          <h3 id="d-row">List row</h3>
+          <ul class="preview-list">
+            <li>
+              <button class="cables-row" type="button">
+                <span class="cables-row__body">
+                  <strong>Unknown cable</strong>
+                  <span class="cables-muted">Undecided</span>
+                  <span class="cables-flow">
+                    <span class="cables-chip"><span>Draft</span></span>
+                    <span class="cables-chip cables-chip--info"><span aria-hidden="true">&#8593;</span> <span>Waiting to upload</span></span>
+                  </span>
+                </span>
+                <span aria-hidden="true">&#8250;</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <section class="sample" aria-labelledby="d-badges">
+          <h3 id="d-badges">Status badges</h3>
+          <div class="cables-flow">
+            <span class="cables-chip"><span>Draft</span></span>
+            <span class="cables-chip cables-chip--info"><span aria-hidden="true">&#8593;</span> <span>Waiting to upload</span></span>
+            <span class="cables-chip cables-chip--warning"><span aria-hidden="true">&#9670;</span> <span>Needs review</span></span>
+            <span class="cables-chip cables-chip--danger"><span aria-hidden="true">!</span> <span>Upload failed</span></span>
+            <span class="cables-chip cables-chip--success"><span aria-hidden="true">&#10003;</span> <span>Reviewed</span></span>
+          </div>
+        </section>
+
+        <section class="sample" aria-labelledby="d-field">
+          <h3 id="d-field">Text field</h3>
+          <div class="cables-card">
+            <div class="cables-field">
+              <label for="d-cable">Cable name</label>
+              <input id="d-cable" type="text" value="USB-C cable">
+            </div>
+            <div class="cables-field">
+              <label for="d-box">Box label</label>
+              <input id="d-box" type="text" placeholder="e.g. Spare leads"
+                required aria-invalid="true" aria-describedby="d-box-error">
+              <p id="d-box-error" class="cables-field__error">Enter a box label.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="sample" aria-labelledby="d-sheet">
+          <h3 id="d-sheet">Bottom sheet</h3>
+          <div class="cables-sheet">
+            <div class="cables-sheet__header">
+              <h4 class="cables-title">Move to box</h4>
+              <button class="cables-icon-button" type="button" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <p class="cables-copy">Move USB-C cable to Spare leads?</p>
+            <div class="cables-sheet__actions">
+              <button class="cables-button" type="button">Cancel</button>
+              <button class="cables-button cables-button--primary" type="button">Move to box</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="sample" aria-labelledby="d-toast">
+          <h3 id="d-toast">Toast</h3>
+          <div class="cables-toast">
+            <p class="cables-copy" role="status">Marked for recycling</p>
+            <button class="cables-button" type="button">Undo</button>
+          </div>
+        </section>
+
+        <section class="sample" aria-labelledby="d-empty">
+          <h3 id="d-empty">Empty state</h3>
+          <div class="cables-empty">
+            <h4 class="cables-title">No cables in this box</h4>
+            <p class="cables-muted">Move a cable here to find it again later.</p>
+            <button class="cables-button" type="button">Browse items</button>
+          </div>
+        </section>
+      </section>
+    </div>
+
+    <section class="audit" aria-labelledby="audit-heading">
+      <h2 id="audit-heading">Theme and accessibility decisions</h2>
+      <p class="cables-copy">The page follows the system theme. The two previews fix their theme for comparison. Both use the same semantic colour roles, system type, rem-based type and spacing, and 48 &times; 48 CSS pixel minimums for controls. Controls grow with their text, and badges pair explicit statuses with symbols where applicable.</p>
+      <p class="cables-copy">The sheet shows the panel layout inline. A deployed sheet needs its screen's dialog semantics, focus management and Back handling. The toast keeps its announcement separate from its Undo control.</p>
+      <p class="cables-muted">Ratios use WCAG relative luminance on the resolved sRGB colours, with thresholds checked before rounding. All text pairs use the 4.5:1 AA threshold, including the disabled label. Control boundaries and focus outlines use 3:1.</p>
+      <p class="cables-muted">Desktop Chromium checks covered both system themes at 360 &times; 800 and 412 &times; 915, with default and doubled root text sizes. The Android WebView and its system font setting still need a device check.</p>
+
+      <table>
+        <caption>Text contrast</caption>
+        <colgroup><col><col><col><col></colgroup>
+        <thead>
+          <tr><th scope="col">Use</th><th scope="col">Text / background tokens</th><th scope="col">Light</th><th scope="col">Dark</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Page heading, theme headings and audit copy</th>
+            <td><code>text</code> / <code>canvas</code></td>
+            <td>13.90:1</td>
+            <td>16.11:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Section labels, introduction and audit note</th>
+            <td><code>muted</code> / <code>canvas</code></td>
+            <td>6.00:1</td>
+            <td>9.53:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Cards, rows, buttons, fields, sheet, toast, empty state and audit table</th>
+            <td><code>text</code> / <code>surface</code></td>
+            <td>15.43:1</td>
+            <td>14.42:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Secondary text, row metadata and field placeholder</th>
+            <td><code>muted</code> / <code>surface</code></td>
+            <td>6.66:1</td>
+            <td>8.53:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Neutral badge and pressed secondary controls</th>
+            <td><code>text</code> / <code>raised</code></td>
+            <td>12.88:1</td>
+            <td>11.94:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Disabled button label and pressed row metadata</th>
+            <td><code>muted</code> / <code>raised</code></td>
+            <td>5.56:1</td>
+            <td>7.06:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Primary button</th>
+            <td><code>on-accent</code> / <code>accent</code></td>
+            <td>7.37:1</td>
+            <td>8.17:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Pressed primary button</th>
+            <td><code>on-accent</code> / <code>accent-pressed</code></td>
+            <td>10.05:1</td>
+            <td>9.75:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Waiting to upload</th>
+            <td><code>info-text</code> / <code>info-bg</code></td>
+            <td>7.86:1</td>
+            <td>8.70:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Needs review</th>
+            <td><code>warning-text</code> / <code>warning-bg</code></td>
+            <td>7.00:1</td>
+            <td>9.78:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Upload failed</th>
+            <td><code>danger-text</code> / <code>danger-bg</code></td>
+            <td>6.73:1</td>
+            <td>8.96:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Reviewed</th>
+            <td><code>success-text</code> / <code>success-bg</code></td>
+            <td>7.12:1</td>
+            <td>8.56:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Inline field error</th>
+            <td><code>danger-text</code> / <code>surface</code></td>
+            <td>8.20:1</td>
+            <td>11.08:1</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table>
+        <caption>Control and focus contrast</caption>
+        <colgroup><col><col><col><col></colgroup>
+        <thead>
+          <tr><th scope="col">Use</th><th scope="col">Foreground / adjacent tokens</th><th scope="col">Light</th><th scope="col">Dark</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Control border against canvas</th>
+            <td><code>control</code> / <code>canvas</code></td>
+            <td>4.02:1</td>
+            <td>6.14:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Control border against surface</th>
+            <td><code>control</code> / <code>surface</code></td>
+            <td>4.46:1</td>
+            <td>5.50:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Control border against pressed or raised surface</th>
+            <td><code>control</code> / <code>raised</code></td>
+            <td>3.72:1</td>
+            <td>4.55:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Invalid field border against surface</th>
+            <td><code>danger-text</code> / <code>surface</code></td>
+            <td>8.20:1</td>
+            <td>11.08:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Primary button edge against canvas</th>
+            <td><code>accent</code> / <code>canvas</code></td>
+            <td>6.64:1</td>
+            <td>11.50:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Primary button edge against surface</th>
+            <td><code>accent</code> / <code>surface</code></td>
+            <td>7.37:1</td>
+            <td>10.29:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Pressed primary button edge against canvas</th>
+            <td><code>accent-pressed</code> / <code>canvas</code></td>
+            <td>9.05:1</td>
+            <td>13.72:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Pressed primary button edge against surface</th>
+            <td><code>accent-pressed</code> / <code>surface</code></td>
+            <td>10.05:1</td>
+            <td>12.28:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Focus outline against canvas</th>
+            <td><code>focus</code> / <code>canvas</code></td>
+            <td>5.96:1</td>
+            <td>11.84:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Focus outline against surface</th>
+            <td><code>focus</code> / <code>surface</code></td>
+            <td>6.62:1</td>
+            <td>10.60:1</td>
+          </tr>
+          <tr>
+            <th scope="row">Focus outline against raised surface</th>
+            <td><code>focus</code> / <code>raised</code></td>
+            <td>5.52:1</td>
+            <td>8.77:1</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+</body>
+</html>
