@@ -1,0 +1,6 @@
+# Pinned tool versions. Server development is expected on Linux or WSL;
+# mise cannot build Ruby natively on plain Windows.
+[tools]
+ruby = "3.4"
+node = "22"
+rust = "1.97"
