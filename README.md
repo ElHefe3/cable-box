@@ -57,6 +57,10 @@ Not implemented yet. Planned: a workflow promotes a tested image in GHCR, and an
 
 Tool versions are pinned in `mise.toml`. Server development is expected on Linux or WSL; this has not been verified on plain Windows. Copy `.env.example` to `.env` and fill in values; `.env` is never committed.
 
+## Licence
+
+[MIT](LICENSE).
+
 ## Working on it
 
 Tickets live in the repo's beads database:
