@@ -1,0 +1,36 @@
+
+# Beads / Dolt files (added by bd init)
+.dolt/
+*.db
+.beads-credential-key
+.beads/proxieddb/
+*.gate.lock*
+
+# Workspace conventions: scratch, generated output and worktrees
+tmp/
+output/
+worktrees/
+
+# Secrets: never commit, except the example file
+.env*
+!.env.example
+*.keystore
+*.jks
+keystore.properties
+*.pem
+*.key
+
+# Build outputs
+target/
+node_modules/
+dist/
+build/
+*.apk
+*.aab
+apps/cables/src-tauri/gen/android/.gradle/
+apps/cables/src-tauri/gen/android/app/build/
+services/api/log/
+services/api/tmp/
+services/api/storage/
+services/api/public/assets/
+.DS_Store
