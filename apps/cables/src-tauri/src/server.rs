@@ -44,6 +44,17 @@ fn normalise(base_url: &str) -> Result<String, String> {
 
 /// Exact routes the UI may use: items and boxes, with UUID ids.
 fn allowed(method: &str, path: &str) -> bool {
+    // A query string is allowed only on the two list calls, and only plain text of bounded length.
+    let (path, query) = match path.split_once('?') {
+        Some((p, q)) => (p, Some(q)),
+        None => (path, None),
+    };
+    if let Some(q) = query {
+        let plain = q.len() <= 300 && !q.chars().any(|c| c.is_control() || c == '#' || c == ' ');
+        if !plain || !matches!(path, "/items" | "/boxes") || method != "GET" {
+            return false;
+        }
+    }
     let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
     if !path.starts_with('/') {
         return false;
@@ -51,6 +62,7 @@ fn allowed(method: &str, path: &str) -> bool {
     let id_ok = |id: &str| uuid::Uuid::parse_str(id).is_ok();
     match (method, parts.as_slice()) {
         ("GET", ["boxes"]) | ("POST", ["boxes"]) => true,
+        ("GET", ["items"]) | ("POST", ["items"]) => true,
         ("GET", ["boxes", id]) | ("PATCH", ["boxes", id]) => id_ok(id),
         ("PATCH", ["items", id]) | ("DELETE", ["items", id]) => id_ok(id),
         ("POST", ["items", id, "retry"]) => id_ok(id),
@@ -119,10 +131,22 @@ impl Server {
 
     /// One item photo, base64 encoded for the UI (Android cannot pass raw bytes over IPC).
     pub async fn photo(&self, item_id: &str) -> Result<Photo, String> {
+        self.photo_at(item_id, None).await
+    }
+
+    /// The main photo (`None`) or one extra photo (`Some(photo_id)`) of an item.
+    pub async fn photo_at(&self, item_id: &str, photo_id: Option<&str>) -> Result<Photo, String> {
         uuid::Uuid::parse_str(item_id).map_err(|_| "invalid item id".to_string())?;
+        let path = match photo_id {
+            None => format!("/items/{item_id}/photo"),
+            Some(photo) => {
+                uuid::Uuid::parse_str(photo).map_err(|_| "invalid photo id".to_string())?;
+                format!("/items/{item_id}/photos/{photo}")
+            }
+        };
         let (base, token) = self.credentials().ok_or("not paired")?;
         let resp = client()?
-            .get(format!("{base}/items/{item_id}/photo"))
+            .get(format!("{base}{path}"))
             .bearer_auth(token)
             .send()
             .await
@@ -138,6 +162,46 @@ impl Server {
             .to_string();
         let bytes = resp.bytes().await.map_err(|e| format!("bad response: {e}"))?;
         Ok(Photo { content_type, data_base64: STANDARD.encode(bytes) })
+    }
+
+    /// Uploads one more photo of an item. The caller supplies the idempotency key, so retrying the same
+    /// photo after a lost reply cannot create a second copy on the server.
+    pub async fn add_photo(&self, item_id: &str, idempotency_key: &str, content_type: &str, bytes: Vec<u8>) -> Result<serde_json::Value, String> {
+        uuid::Uuid::parse_str(item_id).map_err(|_| "invalid item id".to_string())?;
+        if idempotency_key.is_empty() || idempotency_key.len() > 100 || !idempotency_key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            return Err("invalid idempotency key".into());
+        }
+        if !content_type.starts_with("image/") {
+            return Err("only images can be added".into());
+        }
+        let (base, token) = self.credentials().ok_or("not paired")?;
+        let sha = {
+            use sha2::{Digest, Sha256};
+            format!("{:x}", Sha256::digest(&bytes))
+        };
+        let resp = client()?
+            .post(format!("{base}/items/{item_id}/photos"))
+            .bearer_auth(token)
+            .header("Idempotency-Key", idempotency_key)
+            .header("X-Content-SHA256", &sha)
+            .header(reqwest::header::CONTENT_TYPE, content_type)
+            .body(bytes)
+            .send()
+            .await
+            .map_err(|e| format!("cannot reach the server: {e}"))?;
+        let status = resp.status();
+        if status.as_u16() == 401 {
+            return Err("This phone is no longer paired. Pair it again.".into());
+        }
+        let value: serde_json::Value = resp.json().await.map_err(|e| format!("bad response: {e}"))?;
+        if !status.is_success() {
+            let message = value["error"]["message"].as_str().unwrap_or("request failed");
+            return Err(format!("{message} ({status})"));
+        }
+        if value["sha256"].as_str() != Some(sha.as_str()) {
+            return Err("server stored different bytes (hash mismatch)".into());
+        }
+        Ok(value)
     }
 
     /// A JSON call to one of the phone's own endpoints (items and boxes). Anything else is refused,
@@ -334,12 +398,94 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_extra_photo_is_uploaded_with_its_hash_and_key() {
+        let bytes = b"PNGDATA".to_vec();
+        let expected = {
+            use sha2::{Digest, Sha256};
+            format!("{:x}", Sha256::digest(&bytes))
+        };
+        let (url, seen, handle) = serve(vec![
+            (201, r#"{"device_id":"d1","token":"tok"}"#.into()),
+            (201, format!(r#"{{"id":"p1","sha256":"{expected}"}}"#)),
+        ]);
+        let server = Server::open(&temp_dir()).unwrap();
+        server.pair(&url, "C", "p").await.unwrap();
+        let out = server
+            .add_photo("0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11", "key-1", "image/png", bytes)
+            .await
+            .unwrap();
+        handle.join().unwrap();
+        assert_eq!(out["id"], "p1");
+        let seen = seen.lock().unwrap();
+        assert!(seen[1].request_line.starts_with("POST /items/0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11/photos"));
+        assert_eq!(seen[1].authorization.as_deref(), Some("Bearer tok"));
+        assert_eq!(seen[1].body, "PNGDATA");
+    }
+
+    #[tokio::test]
+    async fn an_extra_photo_with_a_different_echoed_hash_is_an_error() {
+        let (url, _seen, handle) = serve(vec![
+            (201, r#"{"device_id":"d1","token":"tok"}"#.into()),
+            (201, r#"{"id":"p1","sha256":"deadbeef"}"#.into()),
+        ]);
+        let server = Server::open(&temp_dir()).unwrap();
+        server.pair(&url, "C", "p").await.unwrap();
+        let err = server.add_photo("0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11", "k", "image/png", b"x".to_vec()).await.unwrap_err();
+        handle.join().unwrap();
+        assert!(err.contains("hash mismatch"), "{err}");
+    }
+
+    #[tokio::test]
+    async fn bad_photo_arguments_are_refused_before_any_request() {
+        let server = Server::open(&temp_dir()).unwrap();
+        assert!(server.add_photo("../x", "k", "image/png", vec![1]).await.unwrap_err().contains("invalid item id"));
+        let id = "0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11";
+        assert!(server.add_photo(id, "bad key!", "image/png", vec![1]).await.unwrap_err().contains("idempotency"));
+        assert!(server.add_photo(id, "k", "text/html", vec![1]).await.unwrap_err().contains("only images"));
+    }
+
+    #[test]
+    fn search_queries_and_manual_items_are_allowed_but_nothing_looser() {
+        assert!(allowed("GET", "/items?q=usb&box_id=0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11&disposition=keep"));
+        assert!(allowed("GET", "/boxes?q=desk"));
+        assert!(allowed("POST", "/items"));
+        assert!(!allowed("POST", "/items?q=x"), "a query on a write call is refused");
+        assert!(!allowed("GET", "/jobs/claim?x=1"));
+        assert!(!allowed("GET", "/items?q=a b"), "spaces must be encoded");
+        assert!(!allowed("GET", &format!("/items?q={}", "a".repeat(301))));
+        assert!(!allowed("GET", "/items?q=a#frag"));
+        // The agent and pairing routes stay closed.
+        assert!(!allowed("POST", "/jobs/0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11/result"));
+        assert!(!allowed("POST", "/pairing/redeem"));
+    }
+
+    #[tokio::test]
     async fn only_known_paths_can_be_called() {
         let server = Server::open(&temp_dir()).unwrap();
         for bad in ["/jobs/claim", "/pairing/redeem", "/uploads", "/items/../jobs", "http://evil.example/x", "/items/not-a-uuid"] {
             let err = server.call("GET", bad, None).await.unwrap_err();
             assert!(err.contains("not allowed"), "{bad}: {err}");
         }
+    }
+
+    #[tokio::test]
+    async fn an_extra_photo_is_fetched_by_its_own_id() {
+        let (url, seen, handle) = serve(vec![
+            (201, r#"{"device_id":"d1","token":"tok"}"#.into()),
+            (200, "EXTRA".into()),
+        ]);
+        let server = Server::open(&temp_dir()).unwrap();
+        server.pair(&url, "C", "p").await.unwrap();
+        let photo = server
+            .photo_at("0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11", Some("1c9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a22"))
+            .await
+            .unwrap();
+        handle.join().unwrap();
+        assert_eq!(photo.data_base64, "RVhUUkE=");
+        assert!(seen.lock().unwrap()[1].request_line.starts_with(
+            "GET /items/0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11/photos/1c9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a22"
+        ));
+        assert!(server.photo_at("0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11", Some("../x")).await.unwrap_err().contains("invalid photo id"));
     }
 
     #[tokio::test]
