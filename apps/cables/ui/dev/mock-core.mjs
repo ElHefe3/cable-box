@@ -13,7 +13,7 @@ const samples = [
   ["confirmed", "HDMI cable", "uploaded", "keep"],
 ];
 
-export const fixtureNames = ["all", ...samples.map(([status]) => status), "empty", "offline", "review_keep", "review_prior", "review_human", "review_dark", "review_laptop", "review_unknown", "review_no_reason", "review_offline"];
+export const fixtureNames = ["all", ...samples.map(([status]) => status), "empty", "offline", "identification_failed", "review_keep", "review_prior", "review_human", "review_dark", "review_laptop", "review_unknown", "review_no_reason", "review_offline"];
 
 /** @returns {import("../api.mjs").CableApi} */
 export function createMockAdapter(requestedFixture = "all", {
@@ -32,7 +32,7 @@ export function createMockAdapter(requestedFixture = "all", {
   }];
   /** @type {import("../api.mjs").OutboxPhoto[]} */
   const records = samples.flatMap(([status, name, state, disposition], index) => {
-    if (fixture !== "all" && fixture !== status && !(fixture === "offline" && status === "queued") && !(reviewFixture && status === "needs_review")) {
+    if (fixture !== "all" && fixture !== status && !(fixture === "offline" && status === "queued") && !(fixture === "identification_failed" && status === "identifying") && !(reviewFixture && status === "needs_review")) {
       return [];
     }
     const id = `00000000-0000-4000-8000-00000000000${index + 1}`;
@@ -68,6 +68,7 @@ export function createMockAdapter(requestedFixture = "all", {
       ...(status === "uploading" ? { uploading: true } : {}),
     }];
   });
+  if (fixture === 'identification_failed' && items.length) Object.assign(items[0], { status: 'identification_failed', job_status: 'failed', job_error: 'No agent finished the job.' });
   if (reviewFixture && items.length) {
     const item = items[0], result = results.get(item.id);
     if (fixture === "review_keep") { result.recommendation = "keep"; result.reason = "Both connectors appear intact."; }
@@ -172,6 +173,12 @@ export function createMockAdapter(requestedFixture = "all", {
     },
     async getIdentification(itemId) {
       return structuredClone(results.get(itemId) ?? null);
+    },
+    async retryIdentification(id) {
+      const item = items.find(entry => entry.id === id);
+      if (!item || item.status !== 'identification_failed') throw new Error('Job cannot be retried (409)');
+      item.status = 'identifying'; item.job_status = 'queued'; item.job_error = null;
+      return structuredClone(item);
     },
     async listBoxes() {
       return boxes.map(boxSnapshot);

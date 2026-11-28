@@ -3,6 +3,25 @@ import { test } from "node:test";
 import { createTauriAdapter, itemDisplayStatus, itemFromOutbox } from "../api.mjs";
 import { createMockAdapter } from "./mock-core.mjs";
 
+test('failed identification maps server fields and retries through the core', async () => {
+  let failure;
+  const item = { id: 'one', status: 'identification_failed', job_status: 'failed', job_error: 'No result', disposition: 'undecided', result: null };
+  const calls = [];
+  const api = createTauriAdapter(async (command, args) => {
+    calls.push([command, args]);
+    if (command === 'fetch_items') return { items: [item] };
+    if (command === 'fetch_photo') throw 'missing';
+    if (failure) throw failure;
+    return { ...item, status: 'identifying', job_status: 'queued', job_error: null };
+  });
+  const [mapped] = await api.listItems();
+  assert.equal(mapped.status, 'identification_failed');
+  assert.equal(mapped.job_status, 'failed'); assert.equal(mapped.job_error, 'No result');
+  assert.equal((await api.retryIdentification('one')).job_status, 'queued');
+  assert.deepEqual(calls.at(-1), ['server_call', { method: 'POST', path: '/items/one/retry' }]);
+  for (failure of ['409 conflict', 'network unavailable']) await assert.rejects(api.retryIdentification('one'), new RegExp(failure));
+});
+
 test("both adapters expose the same operations and native stubs reject without invoking", async () => {
   const native = createTauriAdapter(() => assert.fail("no native command exists"));
   const mock = createMockAdapter("all");

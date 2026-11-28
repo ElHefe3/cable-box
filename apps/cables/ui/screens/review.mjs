@@ -5,6 +5,7 @@
     result,
     get item() { return saved; },
     get canUndo() { return previous !== null; },
+    async retry() { saved = await api.retryIdentification(saved.id); },
     async decide(disposition) {
       const before = structuredClone(saved);
       const changes = { status: 'confirmed' };

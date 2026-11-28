@@ -8,6 +8,8 @@ export function startNavigation({ main, heading, render }) {
   const positions = new Map();
   let current = history.state?.cables ?? root;
   let switching;
+  // Set by the app: returns true to stop a Back (unsaved edits the person declined to discard).
+  let blocker = null;
   let nextKey = Math.max(2, ...current.stack.map(({ key }) => key), ...current.overlays.map(({ key }) => key));
   tabs[current.tab] = current.stack;
   history.replaceState({ cables: current }, "", urlFor(current));
@@ -59,12 +61,19 @@ export function startNavigation({ main, heading, render }) {
       display(destination);
       return;
     }
+    // System Back (gesture, hardware key, history) lands here as well as the header arrow. If the app
+    // blocks it, put the entry we just left back so the next Back asks again.
+    if (blocker?.()) {
+      push(current);
+      return;
+    }
     remember();
     display(state?.cables ?? root);
   });
 
   display(current, false);
   return {
+    setBlocker(fn) { blocker = fn; },
     open(name, { id, overlay = false, trigger } = {}) {
       if (switching || (frame(current).name === name && frame(current).id === id)) return;
       remember(trigger);

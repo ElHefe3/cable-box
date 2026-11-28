@@ -101,7 +101,8 @@ export function createTauriAdapter(invoke) {
   let displayedItems = new Map();
   const mapItem = (item, photos = []) => ({ id: item.id, name: item.name, notes: item.notes,
     cable_type: item.cable_type, box_id: item.box_id, disposition: item.disposition,
-    created_at: item.created_at, photos, status: item.result ? "needs_review" : "identifying",
+    created_at: item.created_at, photos, status: item.status === "identification_failed" ? "identification_failed" : item.result ? "needs_review" : "identifying",
+    job_status: item.job_status ?? null, job_error: item.job_error ?? null,
     ...(localDetails.has(item.id) ? { manual_identification: structuredClone(localDetails.get(item.id)) } : {}) });
   const mapBox = ({ id, label, description, code, item_ids, created_at }) =>
     ({ id, label, description, code, item_ids, created_at });
@@ -167,6 +168,13 @@ export function createTauriAdapter(invoke) {
       setTimeout(() => URL.revokeObjectURL(url), 1000); return { saved: true };
     },
     createItem: unavailable("createItem"),
+    async retryIdentification(id) {
+      const item = await serverCall({ method: "POST", path: `/items/${id}/retry` });
+      serverItems = [...serverItems.filter(entry => entry.id !== id), item];
+      const mapped = mapItem(item, displayedItems.get(id)?.photos ?? []);
+      displayedItems.set(id, mapped);
+      return mapped;
+    },
     async updateItem(id, changes) {
       const body = Object.fromEntries(["name", "notes", "cable_type", "disposition", "box_id"]
         .filter(field => Object.hasOwn(changes, field) && changes[field] !== undefined)
