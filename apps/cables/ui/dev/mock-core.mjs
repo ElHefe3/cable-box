@@ -5,7 +5,7 @@ const fixtureDate = "2026-11-27T08:00:00Z";
 const boxId = "00000000-0000-4000-8000-000000000100";
 const boxAlphabet = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
 const samples = [
-  ["queued", "Unknown cable", "queued", "undecided"],
+  ["queued", null, "queued", "undecided"],
   ["uploading", "Unknown cable", "queued", "undecided"],
   ["failed", "Unknown cable", "failed", "undecided"],
   ["identifying", "Unknown cable", "uploaded", "undecided"],
@@ -13,7 +13,7 @@ const samples = [
   ["confirmed", "HDMI cable", "uploaded", "keep"],
 ];
 
-export const fixtureNames = ["all", ...samples.map(([status]) => status), "empty", "offline"];
+export const fixtureNames = ["all", ...samples.map(([status]) => status), "empty", "offline", "review_keep", "review_prior", "review_human", "review_unknown", "review_no_reason", "review_offline"];
 
 /** @returns {import("../api.mjs").CableApi} */
 export function createMockAdapter(requestedFixture = "all", {
@@ -21,6 +21,7 @@ export function createMockAdapter(requestedFixture = "all", {
   wait = () => new Promise((resolve) => setTimeout(resolve, 350)),
 } = {}) {
   const fixture = fixtureNames.includes(requestedFixture) ? requestedFixture : "all";
+  const reviewFixture = fixture.startsWith("review_");
   /** @type {Map<string, import("../api.mjs").IdentificationResult>} */
   const results = new Map();
   /** @type {import("../api.mjs").Item[]} */
@@ -31,7 +32,7 @@ export function createMockAdapter(requestedFixture = "all", {
   }];
   /** @type {import("../api.mjs").OutboxPhoto[]} */
   const records = samples.flatMap(([status, name, state, disposition], index) => {
-    if (fixture !== "all" && fixture !== status && !(fixture === "offline" && status === "queued")) {
+    if (fixture !== "all" && fixture !== status && !(fixture === "offline" && status === "queued") && !(reviewFixture && status === "needs_review")) {
       return [];
     }
     const id = `00000000-0000-4000-8000-00000000000${index + 1}`;
@@ -67,6 +68,14 @@ export function createMockAdapter(requestedFixture = "all", {
       ...(status === "uploading" ? { uploading: true } : {}),
     }];
   });
+  if (reviewFixture && items.length) {
+    const item = items[0], result = results.get(item.id);
+    if (fixture === "review_keep") { result.recommendation = "keep"; result.reason = "Both connectors appear intact."; }
+    if (fixture === "review_prior") item.disposition = "keep";
+    if (fixture === "review_human") { result.status = "needs-human"; result.reason = "The other connector is out of frame."; result.cable_type = null; item.name = "Unknown cable"; }
+    if (fixture === "review_unknown") { Object.assign(result, { cable_type: null, connectors: [], length: null, condition_notes: null, recommendation: "undecided", reason: null, confidence: null }); item.name = "Unknown cable"; }
+    if (fixture === "review_no_reason") result.reason = null;
+  }
   let flushTail = Promise.resolve();
 
   async function invoke(command, args, options) {
@@ -172,7 +181,7 @@ export function createMockAdapter(requestedFixture = "all", {
       const item = items.find((entry) => entry.id === id);
       if (!item) throw new Error("Item not found.");
       checkBox(changes.box_id);
-      for (const field of ["name", "notes", "cable_type", "box_id", "disposition", "status"]) {
+      for (const field of ["name", "notes", "cable_type", "box_id", "disposition", "status", "manual_identification"]) {
         if (Object.hasOwn(changes, field)) item[field] = changes[field];
       }
       return structuredClone(item);

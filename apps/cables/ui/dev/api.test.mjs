@@ -92,3 +92,10 @@ test("native outbox records can project local drafts without inventing a job", (
   });
   assert.equal(itemDisplayStatus(item, record), "uploaded");
 });
+
+test("an unconfirmed outbox record takes precedence over a server item status", () => {
+  const item = { status: "identifying" };
+  assert.equal(itemDisplayStatus(item, { state: "queued" }), "queued");
+  assert.equal(itemDisplayStatus(item, { state: "failed" }), "failed");
+  assert.equal(itemDisplayStatus(item, { state: "uploaded" }), "identifying");
+});

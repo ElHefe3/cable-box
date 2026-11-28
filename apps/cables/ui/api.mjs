@@ -12,6 +12,7 @@
  * @property {string | null} [cable_type]
  * @property {ItemStatus} status
  * @property {Disposition} disposition
+ * @property {object | null} [manual_identification] Provisional user-entered review facts.
  * @property {string | null} [box_id]
  * @property {string} created_at ISO 8601 date and time.
  *
@@ -52,7 +53,7 @@
  * @typedef {{data_dir: string, outbox_count: number}} AppInfo
  * @typedef {{uploaded: number, failed: number, remaining: number}} FlushReport
  * @typedef {Pick<Item, "name" | "notes" | "cable_type" | "box_id">} NewItem
- * @typedef {Partial<NewItem & Pick<Item, "disposition" | "status">>} ItemChanges
+ * @typedef {Partial<NewItem & Pick<Item, "disposition" | "status" | "manual_identification">>} ItemChanges
  * @typedef {Pick<Box, "label" | "description">} NewBox
  *
  * @typedef {object} CableApi
@@ -134,6 +135,6 @@ export function itemFromOutbox(record) {
  */
 export function itemDisplayStatus(item, outbox) {
   if (outbox?.uploading) return "uploading";
-  if (item.status === "draft" && outbox) return outbox.state;
+  if (outbox && (outbox.state !== "uploaded" || item.status === "draft")) return outbox.state;
   return item.status;
 }

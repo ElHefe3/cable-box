@@ -12,7 +12,7 @@ const fixtureLabels = {
 
 const picker = document.querySelector("#fixture");
 for (const name of fixtureNames) {
-  picker.add(new Option(fixtureLabels[name], name));
+  picker.add(new Option(fixtureLabels[name] ?? name.replaceAll("_", " "), name));
 }
 picker.value = fixture;
 picker.addEventListener("change", () => {

@@ -1,4 +1,5 @@
 import { statusChip } from "../components/status.mjs";
+import { itemDisplayStatus, itemFromOutbox } from "../api.mjs";
 
 export function captureTools(api, refresh, connection, log) {
   let saving = false;
@@ -110,6 +111,7 @@ export function captureTools(api, refresh, connection, log) {
               <button type="button" class="cables-button" id="refresh" data-focus="refresh">Refresh</button>
             </div>
             <p class="cables-copy" id="upload-message" role="status" hidden></p>
+            <p class="cables-muted" id="offline-note" hidden>Offline. Photos stay on this phone. Identification updates are paused until you reconnect.</p>
             <p class="cables-copy" id="outbox-empty"></p>
             <ul class="rows" id="outbox"></ul>
           </section>`;
@@ -117,6 +119,7 @@ export function captureTools(api, refresh, connection, log) {
         const list = main.querySelector("#outbox");
         const empty = main.querySelector("#outbox-empty");
         const message = main.querySelector("#upload-message");
+        const offlineNote = main.querySelector("#offline-note");
         flushButton.onclick = () => flush(setting("url"), setting("token"));
         main.querySelector("#refresh").onclick = refresh;
         paint = () => {
@@ -128,23 +131,41 @@ export function captureTools(api, refresh, connection, log) {
           empty.textContent = model.outboxError
             ? "Couldn’t load the outbox. Choose Refresh to try again."
             : model.outbox ? "No photos in the outbox." : "Loading outbox…";
-          list.replaceChildren(...(model.outbox ?? []).map((record) => {
+          offlineNote.hidden = navigator.onLine && !model.offline;
+          const records = model.outbox ?? [];
+          const byId = new Map();
+          for (const record of records) {
+            byId.set(record.id, record);
+            if (record.server_id) byId.set(record.server_id, record);
+          }
+          const items = [...(model.items ?? [])];
+          const ids = new Set(items.map((item) => item.id));
+          for (const record of records) if (!ids.has(record.id) && !ids.has(record.server_id)) items.push(itemFromOutbox(record));
+          empty.hidden = !model.outboxError && Boolean(items.length);
+          list.replaceChildren(...items.map((item) => {
+            const record = byId.get(item.id);
             const row = document.createElement("li");
-            row.className = "cables-card";
+            row.className = "cables-card upload-row";
             const title = document.createElement("strong");
-            title.textContent = record.name || `Photo ${record.id.slice(0, 8)}`;
+            title.textContent = item.name || "Unknown cable";
             const details = document.createElement("p");
             details.className = "cables-muted";
-            const size = Math.round(record.size / 1024);
-            const attempts = record.attempts === 1 ? "1 attempt" : `${record.attempts} attempts`;
+            const size = Math.round((record?.size ?? 0) / 1024);
+            const attempts = record?.attempts === 1 ? "1 attempt" : `${record?.attempts ?? 0} attempts`;
             const server = record.server_id ? ` · Server ID ${String(record.server_id).slice(0, 8)}` : "";
             details.textContent = `${size} KB · ${attempts}${server}`;
-            row.append(title, statusChip(record.uploading ? "uploading" : record.state), details);
-            if (record.last_error) {
+            const image = item.photos?.[0]?.url && document.createElement("img");
+            if (image) { image.src = item.photos[0].url; image.alt = ""; image.className = "thumb"; row.append(image); }
+            const body = document.createElement("div");
+            body.className = "upload-row__body";
+            body.append(title, statusChip(itemDisplayStatus(item, record)));
+            if (record) body.append(details);
+            row.append(body);
+            if (record?.last_error) {
               const error = document.createElement("p");
               error.className = "cables-field__error";
               error.textContent = record.last_error;
-              row.append(error);
+              body.append(error);
             }
             return row;
           }));

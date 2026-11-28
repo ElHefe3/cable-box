@@ -45,3 +45,19 @@ mise exec -- node --test apps/cables/ui/dev/*.test.mjs
 The tests cover adapter parity, Tauri IPC arguments and unsupported operations, fixture data, capture and retry, and mobile navigation through the installed Chrome. Set `CHROME_PATH` if Chrome is installed outside its default Windows location. Set `CABLES_SCREENSHOTS=adapter` to save the local Items fallback at both mobile sizes and in both themes, or `CABLES_SCREENSHOTS=1` to also regenerate the browser harness tour. See the [Chrome evidence](../../../docs/design/foundation.md).
 
 Fixture preview screenshots are available at [360 × 800 light](../../../docs/design/screens/fixture-preview-360x800-light.png), [360 × 800 dark](../../../docs/design/screens/fixture-preview-360x800-dark.png), [412 × 915 light](../../../docs/design/screens/fixture-preview-412x915-light.png) and [412 × 915 dark](../../../docs/design/screens/fixture-preview-412x915-dark.png).
+
+## Uploads and identification
+
+The sync indicator opens a combined list of local outbox photos and available inventory items. Pending local records take precedence over identification state until upload is confirmed. Retry uses the existing whole-outbox flush; the native command does not expose per-photo progress, so the screen reports an overall upload in progress without inventing individual transfer states. Fixture snapshots can show individual transfers. Offline the screen explains that photos stay on the phone and identification updates pause. The native adapter cannot yet fetch server inventory or jobs, and local outbox records do not expose photo URLs.
+
+Browser evidence with invented fixtures: [360 light](../../../docs/design/screens/outbox/uploads-360x800-light.png), [360 dark](../../../docs/design/screens/outbox/uploads-360x800-dark.png), [412 light](../../../docs/design/screens/outbox/uploads-412x915-light.png), [412 dark](../../../docs/design/screens/outbox/uploads-412x915-dark.png); the same folder contains offline views. Set `CABLES_SCREENSHOTS=outbox` when running the browser test to regenerate them.
+
+## Review fixtures
+
+Open the review row with `?fixture=review_keep`, `review_prior`, `review_human`, `review_unknown`, `review_no_reason`, or `review_offline` to exercise invented scenarios. Changes are held by the in-memory adapter. The user-entered identification is provisional until the real item and identification contracts exist. Run the browser test with `CABLES_SCREENSHOTS=review` to regenerate review, editor and photo screenshots in `docs/design/screens/review/`.
+
+## Boxes
+
+The mock-backed Boxes tab supports creating a named box, adding an item, moving it between boxes, and removing it from a box. Item details also offers the box chooser; unassigned items show **No box**. Writes require a confirmed connection. The post-create sheet offers to open the label screen or dismiss it, and Back dismisses the sheet. The QR preview and printing remain placeholders pending the separate label ticket; no QR or code is fabricated by the UI.
+
+Set `CABLES_SCREENSHOTS=boxes` when running `dev/boxes-browser.test.mjs` to regenerate the [box screen evidence](../../../docs/design/screens/boxes/) at both mobile sizes and in both themes. The browser fixture uses an in-memory mock; real server and Android printing are not implemented here.

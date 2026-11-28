@@ -2,6 +2,9 @@ import "./components/status.mjs";
 import { itemFromOutbox, NotImplementedError } from "./api.mjs";
 import { startNavigation } from "./navigation.mjs";
 import { inventoryScreen, overlayScreens, screenTitles } from "./screens/inventory.mjs";
+import { createReview } from "./screens/review.mjs";
+import { mountReview } from "./screens/review-view.mjs";
+import { createBoxes, mountBoxes } from "./screens/boxes.mjs";
 import { captureTools } from "./screens/spike.mjs";
 
 const main = document.querySelector("main");
@@ -22,10 +25,16 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     connection: "checking",
     log: "",
     captureIllustration,
+    offline,
+    filters: {},
   };
+  const connected = () => navigator.onLine && !offline && model.connection === "connected";
+  const boxesService = createBoxes(api, connected);
   let current;
   let showingTools;
   let latestRefresh = 0;
+  let reviewVisit;
+  let manualVisit;
 
   function updateSync() {
     const pending = model.outbox?.filter(({ state }) => state !== "uploaded").length ?? 0;
@@ -36,6 +45,8 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   function connection(status) {
     model.connection = status;
     updateSync();
+    if (showingTools) tools.update();
+    else if (current?.name === "boxes") updateInventory();
   }
 
   function log(message) {
@@ -82,7 +93,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       log(`Boxes error: ${boxes.reason}`);
     }
     if (showingTools) tools.update();
-    else updateInventory();
+    else if (!["review", "manual", "item", "create-box", "add-items", "move-item"].includes(current?.name)) updateInventory();
     updateSync();
   }
 
@@ -104,16 +115,103 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       }
       actions.replaceChildren();
       showingTools = tools.mount(frame.name, main, actions, model);
-      if (!showingTools) main.replaceChildren(inventoryScreen(frame, model));
+      if (!showingTools && frame.name === "review") {
+        if (!reviewVisit || reviewVisit.key !== frame.key) {
+          reviewVisit = { key: frame.key };
+          const visit = reviewVisit;
+          main.textContent = "Loading review?";
+          const item = model.items?.find((entry) => entry.id === frame.id);
+          if (item) createReview(api, item).then((review) => {
+            if (reviewVisit !== visit || current?.key !== frame.key) return;
+            visit.review = review;
+            visit.back = mountReview(review, main, actions, { offline: () => offline || model.connection !== "connected", heading,
+              onChange: (updated) => { const index = model.items.findIndex((entry) => entry.id === updated.id); if (index >= 0) model.items[index] = updated; } });
+            actions.hidden = false;
+          }).catch(() => { if (current?.key === frame.key) main.textContent = "Could not load identification."; });
+          else main.textContent = "Item unavailable";
+        } else if (reviewVisit.review) reviewVisit.back = mountReview(reviewVisit.review, main, actions, { offline: () => offline || model.connection !== "connected", heading, onChange: (updated) => { const index = model.items.findIndex((entry) => entry.id === updated.id); if (index >= 0) model.items[index] = updated; } });
+      } else if (!showingTools && frame.name === "manual") {
+        reviewVisit = undefined;
+        const item = model.items?.find(entry => entry.id === frame.id);
+        if (!item) { main.textContent = "Item unavailable"; return; }
+        if (!manualVisit || manualVisit.key !== frame.key) manualVisit = { key: frame.key, draft: { name: item.name || "", cable_type: item.manual_identification?.cable_type || item.cable_type || model.identification?.cable_type || "", notes: item.notes || "", connectors: item.manual_identification?.connectors || model.identification?.connectors?.join(" to ") || "", length: item.manual_identification?.length || model.identification?.length || "", standard: item.manual_identification?.standard || model.identification?.standard || "", condition_notes: item.manual_identification?.condition_notes || model.identification?.condition_notes || "" } };
+        if (!manualVisit.initial) manualVisit.initial = JSON.stringify(manualVisit.draft);
+        const visit = manualVisit;
+        const form = document.createElement("form"); form.className = "stack";
+        for (const [key, label] of [["name", "Name"], ["cable_type", "Cable type"], ["connectors", "Connectors"], ["length", "Visible length"], ["standard", "Likely standard"], ["condition_notes", "Condition"], ["notes", "Notes"]]) {
+          const field = document.createElement("div"); field.className = "cables-field";
+          const caption = document.createElement("label"); caption.textContent = label; caption.htmlFor = `item-${key}`;
+          const input = document.createElement(key === "notes" ? "textarea" : "input"); input.id = caption.htmlFor; input.value = visit.draft[key]; input.placeholder = "Unknown";
+          input.addEventListener("input", () => { visit.draft[key] = input.value; }); field.append(caption, input); form.append(field);
+        }
+        const message = document.createElement("p"); message.setAttribute("role", "status"); form.append(message);
+        const save = document.createElement("button"); save.type = "submit"; save.className = "cables-button cables-button--primary"; save.textContent = "Save details"; form.append(save);
+        form.addEventListener("submit", async event => {
+          event.preventDefault(); save.disabled = true; message.textContent = "Saving?";
+          try {
+            const clean = Object.fromEntries(Object.entries(visit.draft).map(([key, value]) => [key, value.trim() || null]));
+            const updated = await api.updateItem(item.id, { name: clean.name, cable_type: clean.cable_type, notes: clean.notes,
+              manual_identification: { ...item.manual_identification, cable_type: clean.cable_type, connectors: clean.connectors, length: clean.length, standard: clean.standard, condition_notes: clean.condition_notes, notes: clean.notes } });
+            model.items = model.items.map(entry => entry.id === updated.id ? updated : entry); manualVisit = undefined; navigation.back();
+          } catch { message.textContent = "Could not save details. Try again."; save.disabled = false; }
+        });
+        main.replaceChildren(form);
+      } else if (!showingTools && ["create-box", "add-items", "move-item"].includes(frame.name)) {
+        main.replaceChildren(mountBoxes(frame, model, boxesService, {
+          refresh, connected,
+          back: (after) => { if (after) window.addEventListener("popstate", after, { once: true }); navigation.back(); },
+          open: showCreated,
+        }));
+      } else if (!showingTools) {
+        reviewVisit = undefined; manualVisit = undefined; model.identification = null;
+        main.replaceChildren(inventoryScreen(frame, model));
+        if (frame.name === "item" && frame.id) api.getIdentification(frame.id).then(result => {
+          if (current?.key === frame.key) { model.identification = result; updateInventory(); }
+        }).catch(() => { if (current?.key === frame.key) { model.identification = { status: "Unavailable" }; updateInventory(); } });
+      }
       actions.hidden = !actions.childElementCount;
       dock.hidden = tabs.hidden && actions.hidden;
       updateSync();
     },
   });
 
+  function showCreated(box) {
+    const dialog = document.createElement("dialog"); dialog.className = "created-dialog cables-sheet";
+    dialog.setAttribute("aria-labelledby", "created-heading");
+    const title = document.createElement("h2"); title.id = "created-heading"; title.textContent = "Box created";
+    const name = document.createElement("p"); name.textContent = box.label;
+    const code = document.createElement("strong"); code.textContent = box.code;
+    const preview = document.createElement("p"); preview.className = "cables-muted"; preview.textContent = "QR label preview will be available when label printing is ready.";
+    const print = document.createElement("button"); print.className = "cables-button cables-button--primary"; print.textContent = "Print label now";
+    const later = document.createElement("button"); later.className = "cables-button"; later.textContent = "Not now";
+    dialog.append(title, name, code, preview, print, later); document.body.append(dialog);
+    // Give the sheet a history entry so Android Back dismisses only the sheet.
+    history.pushState(history.state, "", location.href);
+    let popped = false, printRequested = false;
+    const onBack = () => { popped = true; if (dialog.open) dialog.close(); };
+    window.addEventListener("popstate", onBack, { once: true });
+    later.addEventListener("click", () => dialog.close());
+    print.addEventListener("click", () => { printRequested = true; dialog.close(); });
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      if (!popped) {
+        window.addEventListener("popstate", () => {
+          if (printRequested) navigation.open("label", { id: box.id, trigger: document.querySelector('[data-tab="boxes"]') });
+        }, { once: true });
+        history.back();
+      }
+    });
+    dialog.showModal(); print.focus();
+  }
+
+  main.addEventListener("change", event => {
+    if (event.target.dataset.filter) { model.filters[event.target.dataset.filter] = event.target.value; updateInventory(); }
+  });
   document.querySelector(".app").addEventListener("click", (event) => {
     const trigger = event.target.closest("[data-open], [data-tab], #back");
     if (!trigger) return;
+    if (trigger.id === "back" && current?.name === "manual" && manualVisit && JSON.stringify(manualVisit.draft) !== manualVisit.initial && !confirm("Discard unsaved changes?")) return;
+    if (trigger.id === "back" && current?.name === "review" && reviewVisit?.back?.()) return;
     const { open, tab, id } = trigger.dataset;
     if (open) navigation.open(open, { id, overlay: overlayScreens.has(open), trigger });
     else if (tab) navigation.tab(tab, trigger);
