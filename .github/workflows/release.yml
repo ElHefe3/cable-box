@@ -28,9 +28,15 @@ jobs:
           targets: aarch64-linux-android
       - name: Install the Android NDK
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.1.12297006" "platforms;android-37" "build-tools;37.0.0" | tail -2
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          ls "$ANDROID_HOME" "$ANDROID_HOME/cmdline-tools" || true
+          yes | "$sdk" --licenses > /dev/null || true
+          "$sdk" --install "ndk;27.1.12297006"
+          # Gradle can fetch the platform and build tools itself once licenses are accepted; this is best effort.
+          "$sdk" --install "platforms;android-37" "build-tools;37.0.0" || echo "platform install skipped"
           echo "NDK_HOME=$ANDROID_HOME/ndk/27.1.12297006" >> "$GITHUB_ENV"
+          ls "$ANDROID_HOME/ndk"
+          test -d "$ANDROID_HOME/ndk/27.1.12297006/toolchains"
       - name: Install app dependencies
         run: npm ci
         working-directory: apps/cables
