@@ -9,15 +9,15 @@ import { fileURLToPath } from "node:url";
 import { createDevServer } from "./serve.mjs";
 
 async function until(check) {
-  for (let attempt = 0; attempt < 100; attempt++) {
+  for (let attempt = 0; attempt < 600; attempt++) {
     const result = await check();
     if (result) return result;
     await delay(50);
   }
-  throw new Error("Timed out waiting for browser state");
+  throw new Error("Timed out waiting for browser state: " + String(check).replace(/\s+/g, " ").slice(0, 240));
 }
 
-test("items list, detail and edit in Chrome", { timeout: 90000, skip: process.env.CI ? "times out on the Linux runner; tracked in beads" : false }, async (t) => {
+test("items list, detail and edit in Chrome", { timeout: 90000 }, async (t) => {
   const server = createDevServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
@@ -29,7 +29,7 @@ test("items list, detail and edit in Chrome", { timeout: 90000, skip: process.en
     "--headless", "--no-sandbox", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
     "--disable-background-networking", "--disable-component-update", "--disable-sync",
     "--remote-debugging-port=0", `--user-data-dir=${profile}`, "about:blank",
-  ], { windowsHide: true, stdio: "ignore" });
+  ], { windowsHide: true, stdio: process.env.CI ? ["ignore", "ignore", "inherit"] : "ignore" });
   let launchError;
   const closed = new Promise((resolve) => chrome.once("close", resolve));
   chrome.on("error", (error) => { launchError = error; });
