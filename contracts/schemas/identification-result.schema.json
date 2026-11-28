@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cable-box.invalid/schemas/identification-result.schema.json",
+  "title": "Identification result",
+  "description": "What an agent returns for one identification job. Unknown is a valid answer for every fact: use null or omit it. The recommendation is a suggestion; nothing acts on it until the owner confirms.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["job_id", "status"],
+  "properties": {
+    "job_id": { "type": "string", "format": "uuid" },
+    "status": {
+      "description": "identified: the agent produced an answer. needs_human: the agent could not tell and asks the owner to fill in details.",
+      "enum": ["identified", "needs_human"]
+    },
+    "cable": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": { "description": "For example HDMI, USB-C, power lead, Ethernet.", "type": ["string", "null"], "maxLength": 80 },
+        "connectors": {
+          "description": "One entry per visible end.",
+          "type": "array",
+          "maxItems": 8,
+          "items": { "type": "string", "maxLength": 80 }
+        },
+        "visible_length_cm": { "description": "Estimated visible length, or null if it cannot be judged.", "type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 5000 },
+        "markings": { "description": "Text printed on the cable or plugs, if legible.", "type": ["string", "null"], "maxLength": 200 },
+        "likely_standard": { "description": "For example USB 3.0, HDMI 2.0, Cat6.", "type": ["string", "null"], "maxLength": 80 },
+        "condition_notes": { "description": "Visible evidence of wear or damage, described rather than concluded.", "type": ["string", "null"], "maxLength": 500 }
+      }
+    },
+    "recommendation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["action"],
+      "properties": {
+        "action": { "enum": ["keep", "recycle", "undecided"] },
+        "reason": { "description": "Visible evidence and uncertainty behind the suggestion.", "type": ["string", "null"], "maxLength": 500 }
+      }
+    },
+    "confidence": { "description": "Confidence in the identification (what the cable is), from 0 to 1.", "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "needs_human": { "description": "True when the owner should check or complete the result.", "type": "boolean" },
+    "needs_human_reason": { "type": ["string", "null"], "maxLength": 300 }
+  }
+}

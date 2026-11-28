@@ -1,0 +1,29 @@
+# Runs the API and its database on the server. Runtime config comes from a local .env
+# (copy .env.example). Nothing secret is in this file or in the image.
+services:
+  api:
+    image: ghcr.io/elhefe3/cables-api:production
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://cables:${POSTGRES_PASSWORD}@db:5432/cables
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"   # put an HTTPS reverse proxy in front; never expose this port directly
+  db:
+    image: docker.io/library/postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cables
+      POSTGRES_DB: cables
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - cables-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cables"]
+      interval: 5s
+      retries: 10
+volumes:
+  cables-db:

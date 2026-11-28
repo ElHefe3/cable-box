@@ -33,6 +33,16 @@ For manual entry, trim outer spaces, ignore letter case, and accept the four cha
 - Level Q can restore approximately 25% of codewords under suitable conditions. A tear across a finder pattern or missing quiet zone can prevent decoding even when the damaged area looks small. If the code fails, read the ID from the surviving text or a saved photo. [DENSO WAVE on error correction](https://www.qrcode.com/en/about/error_correction.html)
 - Print a second copy for the inside of the lid or a separate face when a box is likely to scuff or tear. Reprint from the same box record so the replacement uses the same ID. Use **Boxes → Scan box QR** for an intact code.
 
+## After a box is created
+
+When **Create box** succeeds, a bottom sheet offers to print the label straight away:
+
+- **Content:** the heading **Box created**, the box name, the short ID (for example `BOX-7K3M`) and a small QR preview.
+- **Actions:** **Print label now** is the primary action and has initial focus. **Not now** dismisses the sheet. Android Back also dismisses it. Nothing prints until the person taps **Print label now**.
+- **Never blocking:** dismissing the sheet leaves the new box in the list. The label stays reachable at any time through the box, then **QR label**. The person can add items first and print later.
+- **Offline:** the server assigns the code, so **Create box** needs a connection. While offline the action is disabled with the message **Needs a connection to get the box code**. The app never invents a code. Capture and browsing are unaffected.
+- **Printing unavailable:** if the device cannot open a print dialog, **Print label now** becomes **Save label**, which saves or shares the label as a PDF or image so it can be printed elsewhere. Which path applies on Android is decided in the printing ticket, because it has not been verified.
+
 ## Verification
 
 Chrome 158 print-to-PDF produced one page per layout. The sticker PDF measured 50.12 × 29.97 mm and the A4 PDF measured 209.89 × 297.01 mm with 24 labels and cut outlines. Both renders kept the sample ID readable and the white quiet zone clear. A long-name check confirmed the ID still fit when the name was truncated.
