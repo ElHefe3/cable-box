@@ -200,6 +200,13 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000, skip: process
   await contains("#outbox", "2 attempts");
 
   const press = (label) => evaluate(`Array.from(document.querySelectorAll("button")).find(b => b.textContent === ${JSON.stringify(label)}).click()`);
+  await navigate('/?fixture=review_dark');
+  await contains('main', 'Unknown cable');
+  await click('[data-open="review"]');
+  await contains('main', 'Needs your check');
+  await contains('main', 'The photo is too dark.');
+  await press('Retake photo');
+  await view('Capture');
   for (const [fixture, text] of [["review_keep", "Suggested: keep"], ["review_human", "Check the other connector"], ["review_unknown", "identify this cable"], ["review_no_reason", "No reason was provided"], ["review_offline", "Connect to save changes"]]) {
     await navigate(`/?fixture=${fixture}`);
     await contains("main", fixture === "review_unknown" || fixture === "review_human" ? "Unknown cable" : "USB-C cable");
@@ -231,6 +238,13 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000, skip: process
       viewport = { width, height, theme };
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
       await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
+      for (const fixture of ["review_dark", "review_laptop"]) {
+        await navigate(`/?fixture=${fixture}`);
+        await contains("main", "Unknown cable");
+        await click('[data-open="review"]');
+        await contains("main", "Needs your check");
+        await screenshot(fixture, "review");
+      }
       await navigate("/?fixture=all");
       await view("Items");
       await contains("main", "USB-C cable");

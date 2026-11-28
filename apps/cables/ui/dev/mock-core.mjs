@@ -13,7 +13,7 @@ const samples = [
   ["confirmed", "HDMI cable", "uploaded", "keep"],
 ];
 
-export const fixtureNames = ["all", ...samples.map(([status]) => status), "empty", "offline", "review_keep", "review_prior", "review_human", "review_unknown", "review_no_reason", "review_offline"];
+export const fixtureNames = ["all", ...samples.map(([status]) => status), "empty", "offline", "review_keep", "review_prior", "review_human", "review_dark", "review_laptop", "review_unknown", "review_no_reason", "review_offline"];
 
 /** @returns {import("../api.mjs").CableApi} */
 export function createMockAdapter(requestedFixture = "all", {
@@ -73,6 +73,7 @@ export function createMockAdapter(requestedFixture = "all", {
     if (fixture === "review_keep") { result.recommendation = "keep"; result.reason = "Both connectors appear intact."; }
     if (fixture === "review_prior") item.disposition = "keep";
     if (fixture === "review_human") { result.status = "needs-human"; result.reason = "The other connector is out of frame."; result.cable_type = null; item.name = "Unknown cable"; }
+    if (fixture === "review_dark" || fixture === "review_laptop") { result.status = "needs-human"; result.reason = fixture === "review_dark" ? "The photo is too dark." : "This appears to be laptop internals."; result.cable_type = null; item.name = "Unknown cable"; }
     if (fixture === "review_unknown") { Object.assign(result, { cable_type: null, connectors: [], length: null, condition_notes: null, recommendation: "undecided", reason: null, confidence: null }); item.name = "Unknown cable"; }
     if (fixture === "review_no_reason") result.reason = null;
   }
