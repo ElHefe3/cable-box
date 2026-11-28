@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -133,7 +133,27 @@ test("box flows in Chrome", { timeout: 90000, skip: process.env.CI ? "times out 
       await navigate('/?fixture=all');
       await contains('main', 'USB-C cable');
       await click('[data-tab="boxes"]'); await view('Boxes'); await contains('main', 'Desk cables');
+      if (width === 360 && theme === 'light') {
+        const result = await evaluate(`(async () => {
+          if (!window.BarcodeDetector || !(await BarcodeDetector.getSupportedFormats()).includes('qr_code')) return 'unsupported';
+          const {encodeQr}=await import('/qr.mjs'); const payload='cables://box/BOX-7K3M', m=encodeQr(payload), canvas=document.createElement('canvas');
+          canvas.width=canvas.height=(m.length+8)*8; const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='black';
+          m.forEach((row,y)=>row.forEach((v,x)=>{if(v)ctx.fillRect((x+4)*8,(y+4)*8,8,8)}));
+          return (await new BarcodeDetector({formats:['qr_code']}).detect(canvas))[0]?.rawValue ?? 'no result';
+        })()`);
+        if (result === 'unsupported') t.diagnostic('Chrome BarcodeDetector QR decoding unavailable');
+        else assert.equal(result, 'cables://box/BOX-7K3M');
+      }
       await screenshot('list', 'boxes');
+      await evaluate(`window.BarcodeDetector = class { async detect() { return []; } }; navigator.mediaDevices.getUserMedia = async () => { throw Object.assign(new Error(), {name:'NotAllowedError'}); }`);
+      await click('[data-open="scan"]'); await view('Scan box QR'); await contains('main', 'Camera permission denied'); await screenshot('scan-denied', 'box-qr');
+      await evaluate(`document.querySelector('#manual-box-code').value='ZZZZ'; document.querySelector('form').requestSubmit()`); await contains('main','Box not found'); await screenshot('scan-not-found','box-qr');
+      await evaluate(`document.querySelector('#manual-box-code').value='7k3m'; document.querySelector('form').requestSubmit()`); await view('Box details'); await contains('main','Desk cables');
+      await back('Boxes');
+      await evaluate(`navigator.mediaDevices.getUserMedia = async () => new MediaStream(); HTMLMediaElement.prototype.play = async () => {};`);
+      await click('[data-open="scan"]'); await view('Scan box QR'); await contains('main','Point the camera'); await screenshot('scan-scanning','box-qr'); await back('Boxes');
+      await evaluate(`window.BarcodeDetector = class { async detect() { return [{rawValue:'cables://box/BOX-7K3M'}]; } }`);
+      await click('[data-open="scan"]'); await view('Box details'); await contains('main', 'Desk cables'); await back('Boxes');
       await click('[data-open="create-box"]'); await view('Create box'); await screenshot('create', 'boxes');
       await evaluate(`document.querySelector('#box-name').value='Workshop'; document.querySelector('form').requestSubmit()`);
       await until(() => evaluate(`document.querySelector('dialog[open]')?.textContent.includes('Workshop')`));
@@ -161,7 +181,20 @@ test("box flows in Chrome", { timeout: 90000, skip: process.env.CI ? "times out 
       await evaluate(`document.querySelector('#box-name').value='Spare box'; document.querySelector('form').requestSubmit()`);
       await until(() => evaluate(`document.querySelector('dialog[open]')?.textContent.includes('Spare box')`));
       await click('dialog .cables-button--primary'); await view('Box QR label');
-      await contains('main', 'QR labels are not available yet.');
+      await contains('main', 'Save label'); await screenshot('label', 'box-qr');
+      assert.equal(await evaluate(`document.querySelector('.label-preview svg') !== null`), true);
+
+      if (width === 360 && theme === 'light') {
+        const fallback = await evaluate(`(async () => {
+          const {mountLabel}=await import('/screens/label-scan.mjs'); let saved;
+          const api={printLabel:async()=>{throw Object.assign(new Error(),{code:'NOT_IMPLEMENTED'})},saveLabel:async(svg,layout)=>{saved={svg,layout}}};
+          const root=mountLabel({label:'Desk',code:'BOX-7K3M'},api);document.body.append(root);
+          root.querySelector('select').value='sheet';await root.querySelector('button').onclick();
+          const result={layout:saved?.layout,svg:saved?.svg.startsWith('<svg'),text:root.querySelector('button').textContent};root.remove();return result;
+        })()`);
+        assert.deepEqual(fallback,{layout:'sheet',svg:true,text:'Save label'});
+      }
+
       await navigate('/?fixture=all'); await contains('main', 'USB-C cable');
       await click('[data-tab="boxes"]'); await view('Boxes'); await click('[data-open="create-box"]');
       await evaluate(`document.querySelector('#box-name').value='Back test'; document.querySelector('form').requestSubmit()`);
@@ -176,4 +209,3 @@ test("box flows in Chrome", { timeout: 90000, skip: process.env.CI ? "times out 
   }
   assert.deepEqual(exceptions, []);
 });
-

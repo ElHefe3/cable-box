@@ -5,6 +5,8 @@ import { inventoryScreen, overlayScreens, screenTitles } from "./screens/invento
 import { createReview } from "./screens/review.mjs";
 import { mountReview } from "./screens/review-view.mjs";
 import { createBoxes, mountBoxes } from "./screens/boxes.mjs";
+import { mountLabel, mountScanner } from './screens/label-scan.mjs';
+import { labelSvg } from './label.mjs';
 import { captureTools } from "./screens/spike.mjs";
 import { createRefreshSchedule } from "./refresh.mjs";
 
@@ -31,6 +33,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   };
   const connected = () => navigator.onLine && !offline && model.connection === "connected";
   const boxesService = createBoxes(api, connected);
+  let scanVisit;
   let current;
   let showingTools;
   let latestRefresh = 0;
@@ -109,7 +112,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       log(`Boxes error: ${boxes.reason}`);
     }
     if (showingTools) tools.update();
-    else if (current && !["review", "manual", "item", "create-box", "add-items", "move-item"].includes(current?.name)) updateInventory();
+    else if (current && !["review", "manual", "item", "create-box", "add-items", "move-item", "label", "scan"].includes(current?.name)) updateInventory();
     updateSync();
     schedule.update(model.items);
   }
@@ -118,6 +121,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   const navigation = startNavigation({
     main, heading,
     render(frame, { tab, overlay, canBack }) {
+      if (scanVisit) { scanVisit.stop(); scanVisit = undefined; }
       current = frame;
       if (frame.name === "items" || frame.name === "uploads") void refresh();
       heading.textContent = screenTitles[frame.name];
@@ -175,6 +179,11 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
           } catch { message.textContent = "Could not save details. Try again."; save.disabled = false; }
         });
         main.replaceChildren(form);
+      } else if (!showingTools && frame.name === 'label') {
+        main.replaceChildren(mountLabel(model.boxes?.find(b => b.id === frame.id), api));
+      } else if (!showingTools && frame.name === 'scan') {
+        scanVisit = mountScanner({ api, camera: navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices), Detector: window.BarcodeDetector, open: box => { window.addEventListener('popstate', () => navigation.open('box', { id: box.id }), { once: true }); navigation.back(); } });
+        main.replaceChildren(scanVisit.root);
       } else if (!showingTools && ["create-box", "add-items", "move-item"].includes(frame.name)) {
         main.replaceChildren(mountBoxes(frame, model, boxesService, {
           refresh, connected,
@@ -200,7 +209,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     const title = document.createElement("h2"); title.id = "created-heading"; title.textContent = "Box created";
     const name = document.createElement("p"); name.textContent = box.label;
     const code = document.createElement("strong"); code.textContent = box.code;
-    const preview = document.createElement("p"); preview.className = "cables-muted"; preview.textContent = "QR label preview will be available when label printing is ready.";
+    const preview = document.createElement("div"); preview.className = "label-preview"; preview.innerHTML = labelSvg(box);
     const print = document.createElement("button"); print.className = "cables-button cables-button--primary"; print.textContent = "Print label now";
     const later = document.createElement("button"); later.className = "cables-button"; later.textContent = "Not now";
     dialog.append(title, name, code, preview, print, later); document.body.append(dialog);
