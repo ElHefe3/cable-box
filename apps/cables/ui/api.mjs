@@ -152,7 +152,15 @@ export function createTauriAdapter(invoke) {
       displayedItems = new Map(items.map(item => [item.id, item]));
       return items;
     },
-    printLabel: unavailable("printLabel"),
+    // window.print does nothing in the Android WebView (decl-blr.65); PrintBridge.kt opens the system dialog.
+    async printLabel(svg, layout) {
+      const bridge = globalThis.AndroidPrint;
+      if (!bridge?.isAvailable?.()) throw new NotImplementedError("printLabel");
+      const size = layout === "sticker" ? "50mm 30mm" : "A4";
+      const html = `<!doctype html><meta charset="utf-8"><style>@page{size:${size};margin:0}html,body{margin:0;background:#fff}svg{display:block}</style>${svg}`;
+      if (!bridge.printHtml(html, "Box label", layout)) throw new NotImplementedError("printLabel");
+      return { printed: true };
+    },
     async saveLabel(svg, layout) {
       const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
       const link = document.createElement("a"); link.href = url; link.download = `cables-label-${layout}.svg`; link.click();

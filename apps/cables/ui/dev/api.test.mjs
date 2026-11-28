@@ -165,3 +165,27 @@ test("native rejects failed writes without saving session details", async () => 
   await assert.rejects(api.updateItem("one", { box_id: "bad", manual_identification: { length: "1m" } }), /Box does not exist/);
   assert.equal((await api.listItems())[0].manual_identification, undefined);
 });
+
+test("printLabel uses the Android print bridge when present", async () => {
+  const calls = [];
+  globalThis.AndroidPrint = { isAvailable: () => true, printHtml: (html, name, layout) => { calls.push({ html, name, layout }); return true; } };
+  try {
+    const api = createTauriAdapter(async () => { throw new Error("no core call expected"); });
+    const out = await api.printLabel("<svg></svg>", "sticker");
+    assert.deepEqual(out, { printed: true });
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].layout, "sticker");
+    assert.ok(calls[0].html.includes("<svg></svg>"));
+    assert.match(calls[0].html, /@page\s*\{[^}]*size:\s*50mm 30mm/);
+    await api.printLabel("<svg></svg>", "sheet");
+    assert.match(calls[1].html, /size:\s*A4/);
+  } finally { delete globalThis.AndroidPrint; }
+});
+
+test("printLabel reports NOT_IMPLEMENTED when there is no bridge or it refuses", async () => {
+  const api = createTauriAdapter(async () => null);
+  await assert.rejects(() => api.printLabel("<svg></svg>", "sticker"), { code: "NOT_IMPLEMENTED" });
+  globalThis.AndroidPrint = { isAvailable: () => true, printHtml: () => false };
+  try { await assert.rejects(() => api.printLabel("<svg></svg>", "sticker"), { code: "NOT_IMPLEMENTED" }); }
+  finally { delete globalThis.AndroidPrint; }
+});
