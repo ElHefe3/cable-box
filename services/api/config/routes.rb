@@ -8,5 +8,6 @@ Rails.application.routes.draw do
   resources :jobs, only: :show do
     get :photo, on: :member
     post :result, on: :member
+    post :release, on: :member
   end
 end

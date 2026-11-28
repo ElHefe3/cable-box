@@ -80,4 +80,24 @@ class JobsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal 2, response.parsed_body["items"].size
   end
+
+  test "an agent can release a claimed job and it becomes claimable again" do
+    upload
+    post "/jobs/claim", headers: agent
+    id = response.parsed_body["id"]
+    post "/jobs/#{id}/release", headers: agent
+    assert_response :success
+    assert_equal "queued", response.parsed_body["status"]
+    post "/jobs/claim", headers: agent
+    assert_equal id, response.parsed_body["id"]
+  end
+
+  test "only claimed jobs can be released, and only by an agent" do
+    upload
+    id = Job.first.id
+    post "/jobs/#{id}/release", headers: agent
+    assert_response :conflict
+    post "/jobs/#{id}/release", headers: device
+    assert_response :forbidden
+  end
 end
