@@ -53,6 +53,7 @@ fn allowed(method: &str, path: &str) -> bool {
         ("GET", ["boxes"]) | ("POST", ["boxes"]) => true,
         ("GET", ["boxes", id]) | ("PATCH", ["boxes", id]) => id_ok(id),
         ("PATCH", ["items", id]) | ("DELETE", ["items", id]) => id_ok(id),
+        ("POST", ["items", id, "retry"]) => id_ok(id),
         _ => false,
     }
 }
@@ -314,6 +315,22 @@ mod tests {
         let gone = server.call("DELETE", "/items/0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11", None).await.unwrap();
         handle.join().unwrap();
         assert!(gone.is_null());
+    }
+
+    #[tokio::test]
+    async fn a_failed_identification_can_be_retried_through_the_allow_list() {
+        let (url, seen, handle) = serve(vec![
+            (201, r#"{"device_id":"d1","token":"tok"}"#.into()),
+            (200, r#"{"id":"i1","status":"draft","job_status":"queued"}"#.into()),
+        ]);
+        let server = Server::open(&temp_dir()).unwrap();
+        server.pair(&url, "C", "p").await.unwrap();
+        let out = server.call("POST", "/items/0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11/retry", None).await.unwrap();
+        handle.join().unwrap();
+        assert_eq!(out["job_status"], "queued");
+        assert!(seen.lock().unwrap()[1].request_line.starts_with("POST /items/0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11/retry"));
+        // Retry for something that is not an id is still refused.
+        assert!(server.call("POST", "/items/not-a-uuid/retry", None).await.unwrap_err().contains("not allowed"));
     }
 
     #[tokio::test]
