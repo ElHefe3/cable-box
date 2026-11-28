@@ -145,7 +145,7 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       const local = filterItems(items, outbox, filters).filter(item => !query || [item.name, item.notes, item.cable_type].some(value => value?.toLowerCase().includes(query)));
       const filtered = itemResults ?? local;
       const count = element("p", "cables-muted", `${filtered.length} ${filtered.length === 1 ? "result" : "results"}${searchOffline ? " ? Searching items already on this phone" : ""}`); count.setAttribute("role", "status"); count.setAttribute("aria-live", "polite");
-      content.append(controls, count, filtered.length ? itemList(filtered, displayStatus, boxes) : card("No matching items", query ? `No results for ?${searches.items}?. Clear search to see more.` : "Change the filters or clear search to see more items."));
+      content.append(controls, count, filtered.length ? itemList(filtered, displayStatus, boxes) : card("No matching items", query ? `No results for “${searches.items}”. Clear search to see more.` : "Change the filters or clear search to see more items."));
     }
     else if (itemsError) { /* The error above remains visible. */ }
     else if (!items) content.append(card("Loading items", "Checking for saved photos."));
@@ -163,7 +163,7 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
     if (found?.length) {
       content.append(list(found.map((entry) => row("box", entry.id, entry.label, entry.code))));
     } else {
-      content.append(boxes ? card(query ? "No matching boxes" : "No boxes yet", query ? `No results for ?${searches.boxes}?. Clear search to see more.` : "") : card("Box inventory unavailable", ""));
+      content.append(boxes ? card(query ? "No matching boxes" : "No boxes yet", query ? `No results for “${searches.boxes}”. Clear search to see more.` : "") : card("Box inventory unavailable", ""));
     }
   } else if (name === "review" || name === "item") {
     if (!item) return card("Item unavailable", "Go back to the list to open another item.");
@@ -182,12 +182,12 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       }
       detail.append(facts);
       if (item.manual_identification) detail.append(element("p", "cables-muted", "Saved on this phone only"));
-      const result = card("Identification", identification ? (identification.reason || `Status ? ${identification.status}`) : "No identification result yet.");
-      if (identification?.recommendation && identification.recommendation !== "undecided") result.append(element("p", "cables-copy", `Suggested ? ${identification.recommendation}`));
+      const result = card("Identification", identification ? (identification.reason || `Status: ${identification.status}`) : "No identification result yet.");
+      if (identification?.recommendation && identification.recommendation !== "undecided") result.append(element("p", "cables-copy", `Suggested: ${identification.recommendation}`));
       content.append(detail, result);
       if (item.status === "confirmed") result.append(route("review", "Review cable", { id }));
       result.append(route("manual", "Edit details", { id }));
-      result.append(element("p", "cables-copy", `Box ? ${boxes?.find(entry => entry.id === item.box_id)?.label || "No box"}`), route("move-item", item.box_id ? "Move or remove from box" : "Add to box", { id }));
+      result.append(element("p", "cables-copy", `Box: ${boxes?.find(entry => entry.id === item.box_id)?.label || "No box"}`), route("move-item", item.box_id ? "Move or remove from box" : "Add to box", { id }));
       return content;
     }
     detail.append(route("manual", "Edit details", { id }));
