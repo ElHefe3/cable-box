@@ -1,0 +1,24 @@
+version: 2
+# Weekly update pull requests for every ecosystem the project uses. Security updates are
+# raised as they appear. Each update runs the normal CI before anyone merges it.
+updates:
+  - package-ecosystem: bundler
+    directory: /services/api
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+  - package-ecosystem: cargo
+    directory: /apps/cables/src-tauri
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /services/mcp
+    schedule: { interval: weekly }
+  - package-ecosystem: npm
+    directory: /apps/cables
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+  - package-ecosystem: docker
+    directory: /deploy
+    schedule: { interval: weekly }

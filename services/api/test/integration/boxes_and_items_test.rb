@@ -95,6 +95,17 @@ class BoxesAndItemsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "a box_id that is not a uuid, or is structured data, never causes a server error" do
+    item_id = new_item
+    json "/items/#{item_id}", method: :patch, body: { box_id: "not-a-uuid" }
+    assert_response :unprocessable_entity
+    json "/items/#{item_id}", method: :patch, body: { box_id: "1 OR 1=1" }
+    assert_response :unprocessable_entity
+    json "/items/#{item_id}", method: :patch, body: { box_id: { "id" => "x" } }
+    assert_response :success, "a nested value is filtered out by strong parameters and ignored"
+    assert_nil response.parsed_body["box_id"]
+  end
+
   test "deleting an item removes it and its job" do
     item_id = new_item
     assert_difference [ "Item.count", "Job.count" ], -1 do
