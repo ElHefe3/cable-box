@@ -10,11 +10,13 @@ Rails.application.routes.draw do
   patch "items/:id" => "items#update"
   resources :items, only: %i[index show destroy] do
     get :photo, on: :member
+    post :retry, on: :member
   end
   post "jobs/claim" => "jobs#claim"
   resources :jobs, only: :show do
     get :photo, on: :member
     post :result, on: :member
     post :release, on: :member
+    post :fail, on: :member
   end
 end

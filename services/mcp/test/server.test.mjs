@@ -18,12 +18,13 @@ test('client drains queue, retries invalid results and releases jobs', async (t)
       if (!job) return res.writeHead(204).end();
       job.status = 'claimed'; return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(job));
     }
-    const match = req.url.match(/^\/jobs\/(\d+)\/(photo|result|release)$/);
+    const match = req.url.match(/^\/jobs\/(\d+)\/(photo|result|release|fail)$/);
     if (!match) return res.writeHead(404).end();
     const job = jobs.find(j => j.id === match[1]);
-    if (match[2] === 'photo') return res.writeHead(200, { 'content-type': 'image/png' }).end(png);
-    if (match[2] === 'release') { job.status = 'queued'; return res.end(JSON.stringify(job)); }
     let body = ''; for await (const chunk of req) body += chunk;
+    if (match[2] === 'photo') return res.writeHead(200, { 'content-type': 'image/png' }).end(png);
+    if (match[2] === 'fail') { job.status = 'failed'; job.reason = JSON.parse(body).reason; return res.end(JSON.stringify(job)); }
+    if (match[2] === 'release') { job.status = 'queued'; return res.end(JSON.stringify(job)); }
     if (JSON.parse(body).status === 'bad') return res.writeHead(422, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { code: 'invalid_result', message: 'Fix the status' } }));
     job.status = 'done'; return res.end(JSON.stringify(job));
   });
@@ -32,7 +33,7 @@ test('client drains queue, retries invalid results and releases jobs', async (t)
   const transport = new StdioClientTransport({ command: process.execPath, args: [entry], env: { ...process.env, API_BASE_URL: `http://127.0.0.1:${api.address().port}`, MCP_API_TOKEN: 'test-token' } });
   const client = new Client({ name: 'test', version: '1' });
   await client.connect(transport); t.after(() => client.close());
-  assert.deepEqual((await client.listTools()).tools.map(x => x.name).sort(), ['claim_jobs', 'release_job', 'submit_result']);
+  assert.deepEqual((await client.listTools()).tools.map(x => x.name).sort(), ['claim_jobs', 'fail_job', 'release_job', 'submit_result']);
   let claimed = await client.callTool({ name: 'claim_jobs', arguments: { limit: 1 } });
   assert.equal(claimed.content[1].data, png.toString('base64')); assert.equal(claimed.content[1].mimeType, 'image/png');
   const invalid = await client.callTool({ name: 'submit_result', arguments: { job_id: '1', result: { status: 'bad' } } });
@@ -49,6 +50,11 @@ test('client drains queue, retries invalid results and releases jobs', async (t)
     }
   }
   assert.equal(done, 10); assert.ok(jobs.every(j => j.status === 'done'));
+  jobs.push({ id: '11', status: 'claimed' });
+  const failed = await client.callTool({ name: 'fail_job', arguments: { job_id: '11', reason: 'Photo is corrupt' } });
+  assert.ok(!failed.isError);
+  assert.equal(jobs.find(j => j.id === '11').status, 'failed');
+  assert.equal(jobs.find(j => j.id === '11').reason, 'Photo is corrupt');
 });
 
 test('missing config fails clearly without printing token', () => {

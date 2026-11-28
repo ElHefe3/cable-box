@@ -1,5 +1,5 @@
 class ItemsController < ApplicationController
-  before_action :require_device!, only: %i[update destroy]
+  before_action :require_device!, only: %i[update destroy retry]
 
   def index
     render json: { items: Item.includes(:job).order(created_at: :desc).limit(200).map(&:as_api) }
@@ -25,6 +25,14 @@ class ItemsController < ApplicationController
   def destroy
     Item.find(params[:id]).destroy!
     head :no_content
+  end
+
+  def retry
+    item = Item.find(params[:id])
+    return render_error(:conflict, "not_failed", "Only a failed identification can be retried") unless item.job&.status == "failed"
+
+    item.job.retry!
+    render json: item.reload.as_api
   end
 
   def photo
