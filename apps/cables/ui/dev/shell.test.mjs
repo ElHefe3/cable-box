@@ -130,6 +130,12 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000, skip: process
   assert.equal(await evaluate("typeof window.__TAURI__"), "undefined");
   await view("Items");
   await contains("cables-sync-indicator", "3 uploads pending");
+  await click("cables-sync-indicator button");
+  for (const label of ["Waiting to upload", "Uploading", "Upload failed", "Identifying", "Needs review", "Reviewed", "Simulated upload failure"]) {
+    await contains("#outbox", label);
+  }
+  await click("#back");
+  await view("Items");
   await evaluate(`document.querySelector("main").scrollTop = 120`);
   const scroll = await evaluate(`document.querySelector("main").scrollTop`);
   assert.ok(scroll > 0);
@@ -166,17 +172,24 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000, skip: process
   assert.equal(await evaluate(`document.querySelector("#pick").value`), "");
   await click("cables-sync-indicator button");
   await contains("#outbox", "Waiting to upload");
-  await click("#flush");
-  await contains("#upload-message", "Set the server URL in Settings");
+  socket.addEventListener("message", ({ data }) => { if (JSON.parse(data).method === "Page.javascriptDialogOpening") void send("Page.handleJavaScriptDialog", { accept: true }); });
   await click('[data-open="settings"]');
-  await view("Settings");
-  await evaluate(`const url = document.querySelector("#url"); url.value = "https://example.invalid"; url.dispatchEvent(new Event("change"))`);
-  await contains("#log", "mock://cables");
+  await click('[data-open="pair"]');
+  await contains("main", "Phone paired");
+  await click("#forget");
+  await contains("main", "One-time code");
+  await back("Settings");
+  await back("Uploads and identification");
+  await contains("#upload-message", "Uploads wait for pairing");
+  await click('[data-open="settings"]');
+  await click('[data-open="pair"]');
+  await evaluate(`document.querySelector("#pair-url").value = "https://example.invalid"; document.querySelector("#pair-code").value = " abc "; document.querySelector("form").requestSubmit()`);
+  await contains("main", "Phone paired");
+  await back("Settings");
   await back("Uploads and identification");
   await click("#flush");
   await contains("#upload-message", "1 uploaded");
-  await contains("#outbox", "Uploaded");
-  await contains("cables-sync-indicator", "Connected");
+  await contains("#outbox", "Identifying");
   await navigate("/?fixture=offline");
   await contains("cables-sync-indicator", "Offline");
   await click("cables-sync-indicator button");
@@ -186,6 +199,33 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000, skip: process
   await click("#flush");
   await contains("#outbox", "2 attempts");
 
+  const press = (label) => evaluate(`Array.from(document.querySelectorAll("button")).find(b => b.textContent === ${JSON.stringify(label)}).click()`);
+  for (const [fixture, text] of [["review_keep", "Suggested: keep"], ["review_human", "Check the other connector"], ["review_unknown", "identify this cable"], ["review_no_reason", "No reason was provided"], ["review_offline", "Connect to save changes"]]) {
+    await navigate(`/?fixture=${fixture}`);
+    await contains("main", fixture === "review_unknown" || fixture === "review_human" ? "Unknown cable" : "USB-C cable");
+    await click('[data-open="review"]');
+    await contains("main", text);
+    if (fixture === "review_offline") assert.equal(await evaluate(`Array.from(document.querySelectorAll("#screen-actions button")).every(b => b.disabled)`), true);
+  }
+  await navigate("/?fixture=review_prior");
+  await contains("main", "USB-C cable");
+  await click('[data-open="review"]');
+  await contains("main", "Suggested: recycle");
+  await press("Reject suggestion");
+  await contains("#screen-actions", "Disposition is still keep");
+  await press("Undo");
+  await contains("main", "Disposition");
+  await press("Edit details");
+  await evaluate(`document.querySelector("#review-condition_notes").value = "Jacket intact"; document.querySelector("#review-condition_notes").dispatchEvent(new Event("input"))`);
+  await press("Save details");
+  await contains("main", "Details changed. Choose a disposition");
+  await contains("main", "Your identification");
+  await contains("main", "Disposition");
+  await press("Recycle");
+  await contains("main", "Disposition");
+  await press("Undo");
+  await contains("main", "Disposition");
+
   for (const [width, height] of [[360, 800], [412, 915]]) {
     for (const theme of ["light", "dark"]) {
       viewport = { width, height, theme };
@@ -194,11 +234,36 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000, skip: process
       await navigate("/?fixture=all");
       await view("Items");
       await contains("main", "USB-C cable");
+      await click('[data-open="settings"]');
+      await view("Settings");
+      await click('[data-open="pair"]');
+      await contains("main", "Phone paired");
+      await screenshot("paired", "pairing");
+      await click("#forget");
+      await contains("main", "One-time code");
+      await screenshot("unpaired", "pairing");
+      await evaluate(`document.querySelector("#pair-url").value = "https://example.invalid"; document.querySelector("#pair-code").value = "error"; document.querySelector("form").requestSubmit()`);
+      await contains("#pair-message", "Enter a valid");
+      await screenshot("error", "pairing");
+      await navigate("/?fixture=all");
+      await view("Items");
+      await contains("main", "USB-C cable");
       const tour = async (routes) => {
         for (const [name, title, children = []] of routes) {
           await click(`main [data-open="${name}"], header [data-open="${name}"], nav [data-open="${name}"]`);
           await view(title);
+          if (name === "review") await contains("main", "Suggested: recycle");
           await screenshot(name);
+          if (name === "review") {
+            await screenshot("review", "review");
+            await press("View photo");
+            await screenshot("photo", "review");
+            await press("Back to review");
+            await press("Edit details");
+            await screenshot("edit", "review");
+            await press("Cancel");
+          }
+          if (name === "uploads") await screenshot("uploads", "outbox");
           await tour(children);
           const parent = await evaluate(`location.hash`);
           await click("#back");
@@ -210,7 +275,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000, skip: process
         ["capture", "Capture"],
         ["uploads", "Uploads and identification"],
         ["settings", "Settings", [["pair", "Pair this phone"]]],
-        ["review", "Review cable", [["manual", "Cable details"], ["photo", "Cable photo"]]],
+        ["review", "Review cable"],
         ["item", "Item details"],
       ]);
       await click('[data-tab="boxes"]');
@@ -221,14 +286,16 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000, skip: process
         ["scan", "Scan box QR"],
         ["box", "Box details", [
           ["label", "Box QR label", [["print", "Print preview"]]],
-          ["manage-box", "Manage box items", [
-            ["add-items", "Add items"],
-            ["move-item", "Move to box"],
-            ["remove-item", "Remove from box"],
-          ]],
+          ["add-items", "Add items"],
+          ["move-item", "Move to box"],
         ]],
       ]);
       await back("Items");
+      await navigate("/?fixture=offline");
+      await contains("cables-sync-indicator", "Offline");
+      await click("cables-sync-indicator button");
+      await contains("#offline-note", "Identification updates are paused");
+      await screenshot("uploads-offline", "outbox");
     }
   }
 

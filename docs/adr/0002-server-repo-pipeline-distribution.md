@@ -70,6 +70,14 @@ Facts below come from press coverage of Google's announcements, not from Google'
 - The advanced flow (reportedly a one-time opt-in with a waiting period) is a fallback for other people who install the APK.
 - Play Console internal testing ($25 fee, identity verification) is deferred.
 
+## Identification interface (decl-blr.2)
+
+- **Language:** Node 22 with the official MCP SDK (`@modelcontextprotocol/sdk`), plain JavaScript, no build step. The server is a thin translator, so one runtime that the repo already uses for the UI tests beats a third language. Ruby stays the API; Rust stays on the phone.
+- **Where the agent runs:** on the owner PC. The MCP server is a local stdio process started by the agent (Claude Code or Claude Desktop) and calls the API over HTTPS with `MCP_API_TOKEN`. It never touches the database or the bucket.
+- **Tools are coarse:** `claim_jobs(limit)` claims up to 10 jobs and returns each with its photo, `submit_result(job_id, result)` validates against the contract and writes it, `release_job(job_id)` returns a job to the queue. An agent drains the queue in a loop of a few calls, not one call per photo.
+- **Privacy and cost:** photos leave the server only to the agent the owner chooses to run. Nothing is sent anywhere else. Each photo costs image tokens, so claims are capped and the owner decides when to run a session.
+- **Fallback:** no plain model API call in the MVP. If no agent runs, photos wait in the queue.
+
 ## Consequences
 
 - Two languages in the repo: Ruby (server) and Rust (phone, and possibly MCP). The contract in `contracts/` is what keeps them in step, so it needs its own tests.
@@ -78,7 +86,6 @@ Facts below come from press coverage of Google's announcements, not from Google'
 
 ## Open items
 
-- MCP server language and where the agent runs: decl-blr.2.
 - Android registration details and the device cap: distribution ticket.
 - Updater choice on the mini-PC (for example a systemd timer, Podman auto-update or Watchtower), GHCR package visibility, and how deploy status is surfaced: updater ticket.
 - Whether the host stays on all the time, since the object store lives there and photo uploads fail while it is off (the phone keeps them in its outbox).

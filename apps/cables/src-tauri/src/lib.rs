@@ -1,8 +1,12 @@
 mod outbox;
+mod server;
 mod uploader;
+#[cfg(test)]
+mod testserver;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use outbox::{Item, Outbox};
+use server::Server;
 use tauri::{Manager, State};
 use uploader::FlushReport;
 
@@ -44,13 +48,60 @@ fn list_outbox(outbox: State<'_, Outbox>) -> Result<Vec<Item>, String> {
     outbox.list().map_err(|e| e.to_string())
 }
 
+/// Uploads queued photos. With no arguments it uses the paired server; explicit values
+/// are for development against a stub.
 #[tauri::command]
 async fn flush_outbox(
-    base_url: String,
-    token: String,
+    base_url: Option<String>,
+    token: Option<String>,
     outbox: State<'_, Outbox>,
+    server: State<'_, Server>,
 ) -> Result<FlushReport, String> {
-    uploader::flush(&outbox, &base_url, &token).await
+    let (base, token) = match (base_url, token) {
+        (Some(b), Some(t)) => (b, t),
+        _ => server.credentials().ok_or("not paired")?,
+    };
+    uploader::flush(&outbox, &base, &token).await
+}
+
+#[tauri::command]
+async fn pair(
+    base_url: String,
+    code: String,
+    name: String,
+    server: State<'_, Server>,
+) -> Result<server::Status, String> {
+    server.pair(&base_url, &code, &name).await
+}
+
+#[tauri::command]
+fn server_status(server: State<'_, Server>) -> server::Status {
+    server.status()
+}
+
+#[tauri::command]
+fn unpair(server: State<'_, Server>) -> Result<(), String> {
+    server.unpair().map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn fetch_photo(item_id: String, server: State<'_, Server>) -> Result<server::Photo, String> {
+    server.photo(&item_id).await
+}
+
+#[tauri::command]
+async fn server_call(
+    method: String,
+    path: String,
+    body: Option<serde_json::Value>,
+    server: State<'_, Server>,
+) -> Result<serde_json::Value, String> {
+    server.call(&method, &path, body).await
+}
+
+#[tauri::command]
+async fn fetch_items(server: State<'_, Server>) -> Result<serde_json::Value, String> {
+    server.items().await
 }
 
 #[cfg(test)]
@@ -83,9 +134,21 @@ pub fn run() {
             let dir = app.path().app_data_dir()?.join("outbox");
             let outbox = Outbox::open(&dir)?;
             app.manage(outbox);
+            app.manage(Server::open(&app.path().app_data_dir()?)?);
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![app_info, save_photo, list_outbox, flush_outbox])
+        .invoke_handler(tauri::generate_handler![
+            app_info,
+            save_photo,
+            list_outbox,
+            flush_outbox,
+            pair,
+            server_status,
+            unpair,
+            fetch_items,
+            fetch_photo,
+            server_call
+        ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
 }

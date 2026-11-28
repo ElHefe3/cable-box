@@ -2,9 +2,9 @@
 
 Part of the declutter workspace, a set of tools for getting rid of physical clutter. This project identifies cables from photos, helps decide which to keep and which to recycle, and labels boxes of cables with QR codes.
 
-**Status: planning.** There is no runnable code yet. The design is recorded in [docs/adr](docs/adr), and the work is tracked as beads tickets (`bd ready`). The Run, Test and Deploy sections below say what is planned and which ticket delivers it.
+**Status: early build.** The server, the MCP server and the phone core run and are tested. A photo uploaded by a paired phone becomes a job, an agent identifies it through MCP and the result comes back, checked end to end against a real API. The Android screens run on a mocked core in a browser and are being connected to the server. Nothing has yet run the full loop on a real phone with a real model. The design is in [docs/adr](docs/adr) and the work is tracked as beads tickets (`bd ready`).
 
-## How it works (planned)
+## How it works
 
 1. Take a photo of a cable on an Android phone. The photo is kept in a local outbox until it is uploaded, so nothing is lost without a connection.
 2. The server stores the photo and creates an identification job.
@@ -40,18 +40,21 @@ flowchart LR
 
 - [0001 Platform and stack](docs/adr/0001-platform-and-stack.md): Tauri on Android, data on a server.
 - [0002 Server, repo, pipeline and distribution](docs/adr/0002-server-repo-pipeline-distribution.md): Rails API, one repo, contract-first, pull-based deploys, Android distribution.
+- [0003 UI approach](docs/adr/0003-ui-approach.md), [0004 Box QR payload](docs/adr/0004-box-qr-payload.md), [0005 Connectivity and offline](docs/adr/0005-connectivity-and-offline.md).
 
 ## Run
 
-Not implemented yet. Planned: `services/api` runs in a container with PostgreSQL; `apps/cables` runs on a connected Android device through Tauri. Delivered by the capture spike (`decl-blr.23`) and the Rails scaffold (`decl-blr.31`).
+- **API:** see [services/api](services/api/README.md). Needs PostgreSQL; `deploy/Containerfile` builds the image.
+- **MCP server:** see [services/mcp](services/mcp/README.md). Register it with an agent that can run a local stdio server.
+- **App:** `apps/cables` is a Tauri 2 Android app. The screens also run in a desktop browser on a mocked core (`apps/cables/ui/README.md`).
 
 ## Test
 
-Not implemented yet. Planned: tests per component and contract tests that fail when the server and phone disagree with `contracts/`. Delivered by `decl-blr.30` and the CI ticket (`decl-blr.33`).
+CI runs on every pull request: API tests and contract tests (routes and responses against `contracts/openapi.yaml`), MCP tests, UI tests, Rust core tests and an image build. Each project README says how to run its own tests.
 
 ## Deploy
 
-Not implemented yet. Planned: a workflow promotes a tested image in GHCR, and an updater on the server pulls it, checks health and rolls back on failure. Delivered by `decl-blr.34` and `decl-blr.38`.
+The promotion workflow (`.github/workflows/deploy.yml`) and `deploy/compose.yaml` are written but not yet run. The server-side updater is still to come (`decl-blr.38`).
 
 ## Tooling
 

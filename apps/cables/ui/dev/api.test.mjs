@@ -7,7 +7,7 @@ test("both adapters expose the same operations and native stubs reject without i
   const native = createTauriAdapter(() => assert.fail("no native command exists"));
   const mock = createMockAdapter("all");
   assert.deepEqual(Object.keys(native).sort(), Object.keys(mock).sort());
-  for (const method of ["listItems", "getIdentification", "listBoxes", "createItem", "updateItem", "createBox"]) {
+  for (const method of ["createItem"]) {
     await assert.rejects(native[method](), { code: "NOT_IMPLEMENTED", message: new RegExp(method) });
   }
 });
@@ -91,4 +91,77 @@ test("native outbox records can project local drafts without inventing a job", (
     id: "local-photo", created_at: "2026-11-27T09:00:00.000Z", photos: [], status: "draft", disposition: "undecided",
   });
   assert.equal(itemDisplayStatus(item, record), "uploaded");
+});
+
+test("an unconfirmed outbox record takes precedence over a server item status", () => {
+  const item = { status: "identifying" };
+  assert.equal(itemDisplayStatus(item, { state: "queued" }), "queued");
+  assert.equal(itemDisplayStatus(item, { state: "failed" }), "failed");
+  assert.equal(itemDisplayStatus(item, { state: "uploaded" }), "identifying");
+});
+import { readFile } from "node:fs/promises";
+test("native server inventory and pairing are adapted without exposing credentials", async () => {
+  const result = JSON.parse(await readFile(new URL("../../../../contracts/examples/identification-result.example.json", import.meta.url)));
+  const calls = [];
+  const native = createTauriAdapter(async (command, args) => {
+    calls.push([command, args]);
+    if (command === "fetch_items") return { items: [{ id: "one", status: "needs_review", disposition: "undecided", result, created_at: "2026-01-01" }, { id: "two", status: "draft", disposition: "undecided", result: null, created_at: "2026-01-01" }] };
+    if (command === "fetch_photo") { if (args.itemId === "two") throw "missing"; return { content_type: "image/png", data_base64: "AQI=" }; }
+    if (command === "pair") return { paired: true, base_url: "https://example.invalid", token: "secret" };
+    if (command === "server_status") return { paired: true, base_url: "https://example.invalid", token: "secret" };
+  });
+  const items = await native.listItems();
+  assert.equal(items[0].status, "needs_review");
+  assert.ok(items[0].photos[0].url.startsWith("blob:"));
+  assert.equal(items[1].status, "identifying");
+  assert.deepEqual(items[1].photos, []);
+  const mapped = await native.getIdentification("one");
+  assert.equal(mapped.cable_type, "USB cable");
+  assert.deepEqual(mapped.connectors, ["USB-A", "USB-C"]);
+  assert.equal(mapped.length, "100 cm");
+  assert.equal(mapped.standard, "USB 2.0");
+  assert.equal(mapped.recommendation, "recycle");
+  assert.equal(mapped.reason, result.recommendation.reason);
+  assert.equal(await native.getIdentification("two"), null);
+  assert.equal(JSON.stringify(await native.pair("https://example.invalid", " code ", "Phone")).includes("secret"), false);
+  assert.equal(JSON.stringify(await native.serverStatus()).includes("secret"), false);
+  await native.flushOutbox();
+  assert.deepEqual(calls.at(-1), ["flush_outbox", undefined]);
+  await assert.rejects(createTauriAdapter(async () => { throw "Invalid code"; }).pair("x", "y", "z"), /Invalid code/);
+});
+
+
+test("native writes map supported fields, preserve session details and server responses", async () => {
+  const calls = [];
+  let item = { id: "one", name: "Old", notes: null, cable_type: null, box_id: "box", disposition: "undecided", result: null, created_at: "2026-01-01" };
+  const box = { id: "box", label: "Desk", description: null, code: "BOX-2345", item_ids: ["one"], created_at: "today", updated_at: "later" };
+  const api = createTauriAdapter(async (command, args) => {
+    calls.push([command, args]);
+    if (command === "fetch_items") return { items: [item] };
+    if (command === "fetch_photo") throw "missing";
+    if (args?.method === "GET") return { boxes: [box] };
+    if (args?.method === "POST") return box;
+    if (args?.method === "PATCH") { item = { ...item, ...args.body, disposition: "keep" }; return item; }
+  });
+  await api.listItems();
+  const updated = await api.updateItem("one", { name: "New", notes: "note", cable_type: "USB", box_id: null, disposition: "recycle", status: "confirmed", manual_identification: { length: "1m" } });
+  assert.deepEqual(calls.at(-1), ["server_call", { method: "PATCH", path: "/items/one", body: { name: "New", notes: "note", cable_type: "USB", box_id: null, disposition: "recycle" } }]);
+  assert.equal(updated.disposition, "keep"); assert.equal(updated.box_id, null);
+  assert.deepEqual((await api.listItems())[0].manual_identification, { length: "1m" });
+  assert.deepEqual(await api.listBoxes(), [{ id: "box", label: "Desk", description: null, code: "BOX-2345", item_ids: ["one"], created_at: "today" }]);
+  assert.deepEqual(calls.at(-1), ["server_call", { method: "GET", path: "/boxes" }]);
+  await api.createBox({ label: "Desk", description: null });
+  assert.deepEqual(calls.at(-1), ["server_call", { method: "POST", path: "/boxes", body: { label: "Desk", description: null } }]);
+});
+
+test("native rejects failed writes without saving session details", async () => {
+  const item = { id: "one", disposition: "undecided", result: null };
+  const api = createTauriAdapter(async (command) => {
+    if (command === "fetch_items") return { items: [item] };
+    if (command === "fetch_photo") throw "missing";
+    throw "Box does not exist (422 Unprocessable Entity)";
+  });
+  await api.listItems();
+  await assert.rejects(api.updateItem("one", { box_id: "bad", manual_identification: { length: "1m" } }), /Box does not exist/);
+  assert.equal((await api.listItems())[0].manual_identification, undefined);
 });

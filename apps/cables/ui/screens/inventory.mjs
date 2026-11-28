@@ -1,3 +1,4 @@
+import { filterItems } from "./items.mjs";
 import { dispositions, statusChip } from "../components/status.mjs";
 import { itemDisplayStatus } from "../api.mjs";
 
@@ -7,6 +8,7 @@ export const screenTitles = {
   capture: "Capture",
   uploads: "Uploads and identification",
   settings: "Settings",
+  pair: "Server pairing",
   review: "Review cable",
   item: "Item details",
   manual: "Cable details",
@@ -26,7 +28,6 @@ export const screenTitles = {
 export const overlayScreens = new Set(["capture", "uploads", "settings", "pair", "scan", "photo", "print"]);
 
 const slotMessages = {
-  manual: "Editing cable details is not available yet.",
   "create-box": "Creating boxes is not available yet.",
   "add-items": "Adding items to a box is not available yet.",
   "move-item": "Moving items between boxes is not available yet.",
@@ -105,14 +106,27 @@ function card(title, message) {
   return panel;
 }
 
-export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly }) {
+export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly, filters = {}, identification, connection, offline }) {
   const content = element("div", "stack");
   const outboxById = new Map(outbox?.map((record) => [record.id, record]));
   const displayStatus = (item) => itemDisplayStatus(item, outboxById.get(item.id));
   const item = items?.find((entry) => entry.id === id);
   const box = boxes?.find((entry) => entry.id === id);
   if (name === "items") {
-    if (items?.length) content.append(itemList(items, displayStatus));
+    if (items?.length) {
+      const controls = element("div", "item-filters");
+      for (const [key, label, options] of [
+        ["disposition", "Disposition", [["", "All dispositions"], ["undecided", "Undecided"], ["keep", "Keep"], ["recycle", "Recycle"]]],
+        ["status", "Status", [["", "All statuses"], ["queued", "Queued"], ["uploading", "Uploading"], ["failed", "Failed"], ["draft", "Draft"], ["identifying", "Identifying"], ["needs_review", "Needs review"], ["confirmed", "Reviewed"]]],
+      ]) {
+        const field = element("div", "cables-field"), caption = element("label", "", label), select = element("select");
+        select.id = `filter-${key}`; select.dataset.filter = key; caption.htmlFor = select.id;
+        for (const [value, text] of options) { const option = element("option", "", text); option.value = value; select.append(option); }
+        select.value = filters[key] || ""; field.append(caption, select); controls.append(field);
+      }
+      const filtered = filterItems(items, outbox, filters);
+      content.append(controls, filtered.length ? itemList(filtered, displayStatus) : card("No matching items", "Change the filters to see more items."));
+    }
     else if (itemsError) {
       const error = card("Couldn’t load items", "Refresh the outbox to try again.");
       error.append(route("uploads", "Open uploads"));
@@ -121,7 +135,10 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
     else content.append(card(localOnly ? "No photos on this phone" : "No items yet", "Take a photo to add a cable."));
   } else if (name === "boxes") {
     const actions = element("div", "cables-flow");
-    actions.append(route("scan", "Scan box QR"), route("create-box", "Create box"));
+    const create = route("create-box", "Create box");
+    create.disabled = offline || connection !== "connected" || !navigator.onLine;
+    actions.append(route("scan", "Scan box QR"), create);
+    if (create.disabled) content.append(element("p", "cables-muted", "Needs a connection to get the box code"));
     content.append(actions);
     if (boxes?.length) {
       content.append(list(boxes.map((entry) => row("box", entry.id, entry.label, entry.code))));
@@ -137,6 +154,24 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
     if (name === "review") {
       detail.append(element("p", "cables-muted", "Review decisions are not available yet."));
     }
+    if (name === "item") {
+      const facts = element("dl", "review-facts");
+      for (const [label, value] of [["Cable type", item.manual_identification?.cable_type || item.cable_type || identification?.cable_type], ["Connectors", item.manual_identification?.connectors || identification?.connectors?.join(" to ")], ["Length", item.manual_identification?.length || identification?.length], ["Standard", item.manual_identification?.standard || identification?.standard], ["Condition", item.manual_identification?.condition_notes || identification?.condition_notes], ["Notes", item.notes]]) {
+        facts.append(element("dt", "", label), element("dd", "", value || "Unknown"));
+      }
+      for (const extra of (item.photos || []).slice(1)) {
+        if (extra.url) { const img = element("img", "photo"); img.src = extra.url; img.alt = "Cable photo"; detail.append(img); }
+      }
+      detail.append(facts);
+      if (item.manual_identification) detail.append(element("p", "cables-muted", "Saved on this phone only"));
+      const result = card("Identification", identification ? (identification.reason || `Status ? ${identification.status}`) : "No identification result yet.");
+      if (identification?.recommendation && identification.recommendation !== "undecided") result.append(element("p", "cables-copy", `Suggested ? ${identification.recommendation}`));
+      content.append(detail, result);
+      if (item.status === "confirmed") result.append(route("review", "Review cable", { id }));
+      result.append(route("manual", "Edit details", { id }));
+      result.append(element("p", "cables-copy", `Box ? ${boxes?.find(entry => entry.id === item.box_id)?.label || "No box"}`), route("move-item", item.box_id ? "Move or remove from box" : "Add to box", { id }));
+      return content;
+    }
     detail.append(route("manual", "Edit details", { id }));
     content.append(detail);
   } else if (name === "photo") {
@@ -146,10 +181,16 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
     if (!box) return card("Box unavailable", "Go back to the boxes list.");
     const detail = card(box.label, box.code);
     if (name === "box") {
-      detail.append(route("label", "QR label", { id }), route("manage-box", "Manage items", { id }));
+      detail.append(route("label", "QR label", { id }), route("add-items", "Add items", { id }));
       content.append(detail);
       const members = items?.filter((entry) => box.item_ids.includes(entry.id));
-      content.append(members?.length ? itemList(members, displayStatus) : card("No cables in this box", ""));
+      if (members?.length) {
+        for (const member of members) {
+          const panel = card(member.name || "Unknown cable", `Disposition ? ${dispositions[member.disposition]}`);
+          panel.append(statusChip(displayStatus(member)), route(member.status === "needs_review" ? "review" : "item", "View item", { id: member.id }), route("move-item", "Move or remove", { id: member.id }));
+          content.append(panel);
+        }
+      } else content.append(card("No cables in this box", ""));
     } else if (name === "manage-box") {
       detail.append(route("add-items", "Add items", { id }), route("move-item", "Move to box", { id }),
         route("remove-item", "Remove from box", { id }));

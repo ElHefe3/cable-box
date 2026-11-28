@@ -1,0 +1,29 @@
+class BoxesController < ApplicationController
+  before_action :require_device!
+
+  def index
+    boxes = Box.includes(:items).order(:created_at)
+    boxes = boxes.where(code: Box.normalise_code(params[:code])) if params[:code].present?
+    render json: { boxes: boxes.map(&:as_api) }
+  end
+
+  def show = render(json: Box.find(params[:id]).as_api)
+
+  def create
+    box = Box.new(box_params)
+    box.save ? render(json: box.as_api, status: :created) : invalid(box)
+  end
+
+  def update
+    box = Box.find(params[:id])
+    box.update(box_params) ? render(json: box.as_api) : invalid(box)
+  end
+
+  private
+
+  def box_params = params.permit(:label, :description)
+
+  def invalid(record)
+    render_error :unprocessable_entity, "invalid", record.errors.full_messages.to_sentence
+  end
+end

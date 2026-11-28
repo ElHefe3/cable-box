@@ -1,0 +1,314 @@
+openapi: 3.1.0
+info:
+  title: Cable box API
+  version: 0.1.0
+  description: >
+    Private service API between the phone, the MCP server and the Rails API.
+    Errors always use the envelope in components/schemas/Error.
+    Only the tracer-bullet subset is described so far; pairing, boxes, item edits and
+    /capabilities are added by their own tickets.
+servers:
+  - url: https://api.example.invalid
+security:
+  - bearer: []
+paths:
+  /health:
+    get:
+      summary: Liveness, no authentication
+      security: []
+      responses:
+        "200":
+          description: Service is up
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+  /pairing/redeem:
+    post:
+      summary: Exchange a one-time pairing code for a device token (no authentication)
+      description: The owner creates the code on the server (bin/rails pairing:create). It works once and expires after 15 minutes. Rate limited.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string }
+                name: { type: string, description: Shown in the device list }
+      responses:
+        "201":
+          description: Paired. The token is shown once; only its digest is stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Pairing" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+  /uploads:
+    post:
+      summary: Upload one photo (phone token)
+      description: Idempotent on Idempotency-Key. The body is the raw image.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+        - { name: X-Content-SHA256, in: header, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" } }
+      requestBody:
+        required: true
+        content:
+          image/*: { schema: { type: string, format: binary } }
+      responses:
+        "201": { description: Stored and queued, content: { application/json: { schema: { $ref: "#/components/schemas/Upload" } } } }
+        "200": { description: Already stored for this key, content: { application/json: { schema: { $ref: "#/components/schemas/Upload" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /items:
+    get:
+      summary: List items, newest first (phone token)
+      responses:
+        "200":
+          description: Items
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/Item" } }
+        "401": { $ref: "#/components/responses/Error" }
+  /items/{id}:
+    patch:
+      summary: Edit an item (phone token). Never changes the identification result.
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemChanges" }
+      responses:
+        "200": { description: Updated item, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete an item and its job (phone token)
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    get:
+      summary: One item
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { description: Item, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/photo:
+    get:
+      summary: The item photo (phone or agent token)
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { description: Image bytes, content: { image/*: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /boxes:
+    get:
+      summary: List boxes, or find one by code with ?code= (phone token)
+      parameters:
+        - { name: code, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Boxes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [boxes]
+                properties:
+                  boxes: { type: array, items: { $ref: "#/components/schemas/Box" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Create a box. The server assigns the BOX-XXXX code (ADR 0004).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BoxInput" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Box" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /boxes/{id}:
+    get:
+      summary: One box with its item ids
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { description: Box, content: { application/json: { schema: { $ref: "#/components/schemas/Box" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Rename a box or change its description. The code never changes.
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BoxInput" }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Box" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /jobs/{id}:
+    get:
+      summary: Job status (phone or agent token)
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { description: Job, content: { application/json: { schema: { $ref: "#/components/schemas/Job" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /jobs/claim:
+    post:
+      summary: Claim the oldest queued job (agent token)
+      responses:
+        "200": { description: Claimed job, content: { application/json: { schema: { $ref: "#/components/schemas/Job" } } } }
+        "204": { description: Queue is empty }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /jobs/{id}/photo:
+    get:
+      summary: The photo for a claimed job (agent token)
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { description: Image bytes, content: { image/*: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /jobs/{id}/result:
+    post:
+      summary: Submit an identification result (agent token)
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/IdentificationResult" } }
+      responses:
+        "200": { description: Accepted, content: { application/json: { schema: { $ref: "#/components/schemas/Job" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /jobs/{id}/release:
+    post:
+      summary: Return a claimed job to the queue (agent token)
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { description: Queued again, content: { application/json: { schema: { $ref: "#/components/schemas/Job" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  responses:
+    Error:
+      description: Error envelope
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+    Health:
+      type: object
+      required: [status, service, version]
+      properties:
+        status: { const: ok }
+        service: { type: string }
+        version: { type: string }
+    BoxInput:
+      type: object
+      properties:
+        label: { type: string, maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 500 }
+    Box:
+      type: object
+      required: [id, code, label, item_ids]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, pattern: "^BOX-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$" }
+        label: { type: string }
+        description: { type: [string, "null"] }
+        item_ids: { type: array, items: { type: string, format: uuid } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ItemChanges:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: [string, "null"] }
+        notes: { type: [string, "null"] }
+        cable_type: { type: [string, "null"] }
+        disposition: { enum: [undecided, keep, recycle] }
+        box_id: { type: [string, "null"], format: uuid, description: null removes the item from its box }
+    Pairing:
+      type: object
+      required: [device_id, token]
+      properties:
+        device_id: { type: string, format: uuid }
+        token: { type: string }
+    Upload:
+      type: object
+      required: [id, sha256, job_id]
+      properties:
+        id: { type: string, format: uuid }
+        sha256: { type: string }
+        job_id: { type: string, format: uuid }
+    Job:
+      type: object
+      required: [id, item_id, status]
+      properties:
+        id: { type: string, format: uuid }
+        item_id: { type: string, format: uuid }
+        status: { enum: [queued, claimed, identified, needs_human, failed] }
+        claimed_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+    Item:
+      type: object
+      required: [id, status, disposition]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string }
+        disposition: { enum: [undecided, keep, recycle] }
+        name: { type: [string, "null"] }
+        notes: { type: [string, "null"] }
+        cable_type: { type: [string, "null"] }
+        box_id: { type: [string, "null"], format: uuid }
+        job_id: { type: [string, "null"], format: uuid }
+        result: { oneOf: [ { $ref: "#/components/schemas/IdentificationResult" }, { type: "null" } ] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    IdentificationResult:
+      $ref: "schemas/identification-result.schema.json"

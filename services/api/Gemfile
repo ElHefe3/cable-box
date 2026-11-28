@@ -39,4 +39,4 @@ group :development, :test do
   gem "rubocop-rails-omakase", require: false
 end
 gem "aws-sdk-s3", require: false
-gem "json_schemer", group: :test
+gem "json_schemer"

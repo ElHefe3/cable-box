@@ -27,6 +27,7 @@ export function statusChip(status) {
 }
 
 const connections = {
+  unpaired: ["Not paired", "?"],
   checking: ["Checking connection", "○"],
   unchecked: ["Connection not checked", "○"],
   connected: ["Connected", "●"],

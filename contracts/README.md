@@ -7,9 +7,10 @@ The source of truth for how the phone, API and MCP server talk: an OpenAPI docum
 | Path | What |
 | --- | --- |
 | `schemas/identification-result.schema.json` | What an agent returns for a job. Only `job_id` and `status` are required; unknown is a valid answer for every fact. |
+| `openapi.yaml` | The HTTP API: paths, auth, error envelope. References the schema above. |
 | `examples/identification-result.example.json` | A valid example, checked by the contract test. |
 
-The OpenAPI document is still to come (`decl-blr.30`).
+`openapi.yaml` describes the tracer-bullet API (uploads, items, jobs). Routes and real responses are checked against it by `services/api/test/contract/openapi_test.rb`. Generated phone types are still to come (`decl-blr.30`).
 
 ## Test
 

@@ -6,6 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
+  mcp: {name: MCP tests, runs-on: ubuntu-latest, steps: [{uses: actions/checkout@v4}, {uses: actions/setup-node@v4, with: {node-version: 22}}, {run: 'cd services/mcp && npm ci && npm test'}]}
   api:
     name: API tests and contracts
     runs-on: ubuntu-latest
