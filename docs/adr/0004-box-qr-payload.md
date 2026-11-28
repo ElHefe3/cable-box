@@ -30,3 +30,12 @@ Option 2. The payload is the URI `cables://box/<CODE>`, for example `cables://bo
 - One encoder function and one parser function in the app, tested with round-trip, malformed, wrong-scheme and wrong-case inputs. The UI and label ticket build on those.
 - A phone camera app that is not this app will show the text of the URI but cannot open it. That is acceptable for a private tool.
 - Scan reliability from arm's length still needs a real print on the target phone, recorded in decl-blr.56.
+
+## Scanning in the app (decl-blr.57 spike)
+
+Tested on a real phone (Android 15, WebView 157, debug build). Scanning needs no plugin:
+
+- `BarcodeDetector` exists in the app WebView and lists `qr_code` among its formats.
+- `getUserMedia` is refused until the manifest declares `android.permission.CAMERA`. With it declared, the WebView shows the normal system prompt ("While using the app", "Only this time", "Don't allow") on first use, and returns a stream once allowed.
+- So the scanner is `getUserMedia` plus `BarcodeDetector`, with a clear message for a denied permission. A JavaScript decoder is only needed as a fallback if a device lacks `BarcodeDetector`; none was needed here.
+- Not verified: decoding a real printed label, and scan reliability from arm's length (still a decl-blr.56 check).
