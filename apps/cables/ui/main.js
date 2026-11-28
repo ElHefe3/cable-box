@@ -157,8 +157,8 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       const typing = main.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
       if (fresh && reviewSignature(fresh) !== reviewVisit.sig && !typing) {
         reviewVisit = undefined;
-        photoVisit = undefined; // its thumbnails point at object URLs the refresh just replaced
         navigation.rerender();
+        void photoVisit?.photos?.load(); // the refresh replaced the thumbnails' object URLs; reload them, keep the message
       }
     }
     updateSync();
