@@ -74,6 +74,8 @@ export function startNavigation({ main, heading, render }) {
   display(current, false);
   return {
     setBlocker(fn) { blocker = fn; },
+    // Rebuild the screen that is showing (its data changed) without moving focus or losing the scroll.
+    rerender() { remember(); display(current, false); },
     open(name, { id, overlay = false, trigger } = {}) {
       if (switching || (frame(current).name === name && frame(current).id === id)) return;
       remember(trigger);

@@ -100,6 +100,24 @@ async fn server_call(
     server.call(&method, &path, body).await
 }
 
+/// Adds another photo to an item. Photos travel as base64 text on Android (see decode_photo).
+#[tauri::command]
+async fn add_item_photo(
+    item_id: String,
+    idempotency_key: String,
+    content_type: String,
+    data_base64: String,
+    server: State<'_, Server>,
+) -> Result<serde_json::Value, String> {
+    let bytes = decode_photo(&data_base64)?;
+    server.add_photo(&item_id, &idempotency_key, &content_type, bytes).await
+}
+
+#[tauri::command]
+async fn fetch_extra_photo(item_id: String, photo_id: String, server: State<'_, Server>) -> Result<server::Photo, String> {
+    server.photo_at(&item_id, Some(&photo_id)).await
+}
+
 #[tauri::command]
 async fn fetch_items(server: State<'_, Server>) -> Result<serde_json::Value, String> {
     server.items().await
@@ -148,7 +166,9 @@ pub fn run() {
             unpair,
             fetch_items,
             fetch_photo,
-            server_call
+            server_call,
+            add_item_photo,
+            fetch_extra_photo
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

@@ -205,8 +205,8 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   await click('[data-open="review"]');
   await contains('main', 'Needs your check');
   await contains('main', 'The photo is too dark.');
-  await press('Retake photo');
-  await view('Capture');
+  await contains('main', 'The agent will look again');
+  assert.equal(await evaluate(`document.querySelector('.photo-section input[capture="environment"]') !== null`), true);
   for (const [fixture, text] of [["review_keep", "Suggested: keep"], ["review_human", "Check the other connector"], ["review_unknown", "identify this cable"], ["review_no_reason", "No reason was provided"], ["review_offline", "Connect to save changes"]]) {
     await navigate(`/?fixture=${fixture}`);
     await contains("main", fixture === "review_unknown" || fixture === "review_human" ? "Unknown cable" : "USB-C cable");

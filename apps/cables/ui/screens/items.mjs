@@ -1,7 +1,7 @@
 ﻿import { itemDisplayStatus } from '../api.mjs';
 
-export function filterItems(items, outbox, { disposition = '', status = '' } = {}) {
-  return items.filter(item => (!disposition || item.disposition === disposition) &&
+export function filterItems(items, outbox, { disposition = '', status = '', boxId = '' } = {}) {
+  return items.filter(item => (!boxId || item.box_id === boxId) && (!disposition || item.disposition === disposition) &&
     (!status || itemDisplayStatus(item, outbox?.find(record => record.id === item.id)) === status));
 }
 

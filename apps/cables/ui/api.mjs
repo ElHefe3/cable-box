@@ -99,9 +99,10 @@ export function createTauriAdapter(invoke) {
   let photoUrls = [];
   const localDetails = new Map();
   let displayedItems = new Map();
+  const attempts = new WeakMap();
   const mapItem = (item, photos = []) => ({ id: item.id, name: item.name, notes: item.notes,
     cable_type: item.cable_type, box_id: item.box_id, disposition: item.disposition,
-    created_at: item.created_at, photos, status: item.status === "identification_failed" ? "identification_failed" : item.result ? "needs_review" : "identifying",
+    created_at: item.created_at, photos, status: item.status === "identification_failed" ? "identification_failed" : ["queued", "claimed"].includes(item.job_status) ? "identifying" : item.result ? "needs_review" : !item.job_status && item.status === "draft" ? "draft" : "identifying",
     job_status: item.job_status ?? null, job_error: item.job_error ?? null,
     ...(localDetails.has(item.id) ? { manual_identification: structuredClone(localDetails.get(item.id)) } : {}) });
   const mapBox = ({ id, label, description, code, item_ids, created_at }) =>
@@ -134,12 +135,43 @@ export function createTauriAdapter(invoke) {
         dataBase64: bytesToBase64(bytes),
       });
     },
+    async addItemPhoto(itemId, file) {
+      let keys = attempts.get(file);
+      if (!keys) { keys = new Map(); attempts.set(file, keys); }
+      const idempotencyKey = keys.get(itemId) || crypto.randomUUID();
+      keys.set(itemId, idempotencyKey);
+      try {
+        const dataBase64 = bytesToBase64(new Uint8Array(await file.arrayBuffer()));
+        const result = await invoke('add_item_photo', { itemId, idempotencyKey, contentType: file.type || 'application/octet-stream', dataBase64 });
+        keys.delete(itemId);
+        return result;
+      } catch (error) { throw new Error(typeof error === 'string' ? error : error.message); }
+    },
+    async loadItemPhotos(itemId) {
+      const source = serverItems.find(item => item.id === itemId);
+      const item = displayedItems.get(itemId);
+      if (!source || !item) throw new Error('Item not found.');
+      const existing = new Set(item.photos.map(photo => photo.id));
+      const extras = await Promise.all((source.extra_photo_ids || []).filter(id => !existing.has(id)).map(async photoId => {
+        try {
+          const photo = await invoke('fetch_extra_photo', { itemId, photoId });
+          const bytes = Uint8Array.from(atob(photo.data_base64), c => c.charCodeAt(0));
+          const url = URL.createObjectURL(new Blob([bytes], { type: photo.content_type }));
+          photoUrls.push(url); return { id: photoId, url };
+        } catch { return null; }
+      }));
+      const updated = { ...item, photos: [...item.photos, ...extras.filter(Boolean)] };
+      displayedItems.set(itemId, updated); return updated;
+    },
     flushOutbox: async (baseUrl, token) => baseUrl === undefined ? invoke("flush_outbox") : invoke("flush_outbox", { baseUrl, token }),
-    async listItems() {
-      const response = await invoke("fetch_items");
-      serverItems = response.items;
+    async listItems(filters = {}) {
+      const params = new URLSearchParams();
+      for (const [key, value] of [["q", filters.q], ["box_id", filters.boxId], ["disposition", filters.disposition], ["status", filters.status]]) if (value) params.set(key, value);
+      const response = params.size ? await serverCall({ method: "GET", path: `/items?${params}` }) : await invoke("fetch_items");
+      const sources = response.items;
+      serverItems = params.size ? [...serverItems.filter(old => !sources.some(item => item.id === old.id)), ...sources] : sources;
       const oldUrls = photoUrls; photoUrls = [];
-      const items = await Promise.all(serverItems.map(async (item) => {
+      const items = await Promise.all(sources.map(async (item) => {
         let photos = [];
         try {
           const photo = await invoke("fetch_photo", { itemId: item.id });
@@ -149,8 +181,9 @@ export function createTauriAdapter(invoke) {
         } catch { /* Missing photos do not hide inventory. */ }
         return mapItem(item, photos);
       }));
-      for (const url of oldUrls) URL.revokeObjectURL(url);
-      displayedItems = new Map(items.map(item => [item.id, item]));
+      if (params.size) photoUrls.push(...oldUrls); else for (const url of oldUrls) URL.revokeObjectURL(url);
+      if (!params.size) displayedItems.clear();
+      for (const item of items) displayedItems.set(item.id, item);
       return items;
     },
     // window.print does nothing in the Android WebView (decl-blr.65); PrintBridge.kt opens the system dialog.
@@ -167,7 +200,11 @@ export function createTauriAdapter(invoke) {
       const link = document.createElement("a"); link.href = url; link.download = `cables-label-${layout}.svg`; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000); return { saved: true };
     },
-    createItem: unavailable("createItem"),
+    async createItem({ name, notes, cable_type }) {
+      const item = await serverCall({ method: "POST", path: "/items", body: { name, notes, cable_type } });
+      serverItems = [item, ...serverItems];
+      const mapped = mapItem(item); displayedItems.set(item.id, mapped); return mapped;
+    },
     async retryIdentification(id) {
       const item = await serverCall({ method: "POST", path: `/items/${id}/retry` });
       serverItems = [...serverItems.filter(entry => entry.id !== id), item];
@@ -202,7 +239,7 @@ export function createTauriAdapter(invoke) {
         needs_human_reason: result.needs_human_reason ?? null,
         confidence: result.confidence ?? null, needs_human: result.needs_human ?? false };
     },
-    async listBoxes() { return (await serverCall({ method: "GET", path: "/boxes" })).boxes.map(mapBox); },
+    async listBoxes({ q } = {}) { const params = new URLSearchParams(); if (q) params.set("q", q); return (await serverCall({ method: "GET", path: `/boxes${params.size ? `?${params}` : ""}` })).boxes.map(mapBox); },
     async createBox(box) { return mapBox(await serverCall({ method: "POST", path: "/boxes", body: box })); },
   };
 }

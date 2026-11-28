@@ -4,7 +4,7 @@ const button = (label, action) => { const b = node('button', 'cables-button', la
 const card = (title) => { const c = node('section', 'cables-card'); c.append(node('h2', 'cables-title', title)); return c; };
 const fact = (value) => Array.isArray(value) ? value.join(' to ') || 'Unknown' : value || 'Unknown';
 
-export function mountReview(review, main, actions, { offline, onChange, heading }) {
+export function mountReview(review, main, actions, { offline, onChange, heading, photos }) {
   let mode = 'review', message = '', busy = false, draft;
   const result = review.result || {};
   const isHuman = result.status === 'needs-human' || result.needs_human;
@@ -44,8 +44,8 @@ export function mountReview(review, main, actions, { offline, onChange, heading 
     const panel = card(failed ? 'Identification failed' : isHuman ? (/connector/i.test(reason || '') ? 'Check the other connector' : 'Needs your check') : unknown ? 'The AI couldn’t identify this cable' : suggestion ? `Suggested: ${result.recommendation}` : 'No suggestion');
     panel.append(node('p', 'cables-copy', failed ? `${item.job_error || 'The identification job did not finish.'} Retry identification or sort this cable yourself.` : isHuman ? (reason || 'Check the photo and add any details you know') : unknown ? 'Enter any details you know.' : manual ? 'Details changed. Choose a disposition.' : suggestion ? result.reason : 'No reason was provided'));
     if (failed) { const retry = button(busy ? 'Retrying…' : 'Retry identification', async () => { busy = true; message = 'Retrying identification…'; render(); try { await review.retry(); message = 'Identification queued.'; onChange(review.item); } catch { message = 'Could not retry identification. Check your connection or refresh and try again.'; } busy = false; render(); }); retry.disabled = busy || !connected(); panel.append(retry); }
-    if (isHuman) { const retake = button('Retake photo', () => {}); retake.dataset.open = 'capture'; panel.append(retake); }
     if (isHuman || unknown) panel.append(node('p', 'cables-muted', 'No suggestion')); stack.append(panel);
+    photos?.mount(stack, { human: isHuman });
     const details = card(manual ? 'Your identification' : 'AI identification');
     const dl = node('dl', 'review-facts');
     if (!manual) { const n = result.confidence; const confidence = typeof n !== 'number' || n < 0 || n > 1 ? 'Not provided' : n < .5 ? 'Low' : n < .8 ? 'Moderate' : 'High'; const dt = node('dt', '', 'AI identification confidence'), dd = node('dd', '', confidence); dl.append(dt, dd); }
