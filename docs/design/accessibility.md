@@ -24,3 +24,9 @@ The token test in `apps/cables/ui/dev/contrast.test.mjs` calculates WCAG contras
 | Tab bar and header | Fail: state audit outstanding. | Fail: focus and announcement audit outstanding. | Fail: 200% audit outstanding; token contrast passes. | Fail: device verification outstanding. |
 
 Fails marked outstanding have not yet been fixed or verified. Do not close this ticket on this partial evidence.
+
+## Update: Back and 200% text
+
+- **System Back (verified in headless Chrome, not on a device).** One blocker in `navigation.mjs` now covers the header arrow, the gesture, the hardware key and history. A change in the item editor asks "Discard unsaved changes?"; declining keeps the editor and puts the history entry back so the next Back asks again; no changes means no prompt; the header arrow asks once. Four tests in `dev/back-guard.test.mjs`. The review editor uses the same blocker. Not yet checked: the Create box form and the Box created sheet, and the real Android gesture.
+- **200% text (headless Chrome, Items, Review and Capture at 360 x 800).** The first run found a real failure: the tab bar buttons wrapped letter by letter and filled the screen. The tab bar now wraps its buttons onto rows (words stay whole), and the dock is capped at 36% of the screen and scrolls. `dev/text-scale.test.mjs` asserts no sideways scrolling, no buttons off screen, every button at least 48 px, no clipped text, no letter-by-letter wrapping and at least 20% of the screen showing content. Limit still open: at 200% on a 360-px-wide screen the header and dock use most of the height, so only a slice of the content shows at a time; everything is reachable by scrolling. Other screens are not yet tested at 200%. Screenshots are in `screens/states/text200-*.png`.
+- Still outstanding: TalkBack and real-device checks, the offline and error screenshots for every screen, and the focus and announcement tests.
