@@ -171,7 +171,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000, skip: process
   await contains("#capture-message", "Saved on this phone");
   assert.equal(await evaluate(`document.querySelector("#pick").value`), "");
   await click("cables-sync-indicator button");
-  await contains("#outbox", "Waiting to upload");
+  await contains("#outbox", "Identifying");
   socket.addEventListener("message", ({ data }) => { if (JSON.parse(data).method === "Page.javascriptDialogOpening") void send("Page.handleJavaScriptDialog", { accept: true }); });
   await click('[data-open="settings"]');
   await click('[data-open="pair"]');
@@ -188,7 +188,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000, skip: process
   await back("Settings");
   await back("Uploads and identification");
   await click("#flush");
-  await contains("#upload-message", "1 uploaded");
+  await contains("#upload-message", "0 uploaded");
   await contains("#outbox", "Identifying");
   await navigate("/?fixture=offline");
   await contains("cables-sync-indicator", "Offline");
@@ -238,6 +238,18 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000, skip: process
       viewport = { width, height, theme };
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
       await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
+      if (process.env.CABLES_SCREENSHOTS === "capture") {
+        for (const scenario of ["empty", "mixed", "failure", "unpaired"]) {
+          await navigate(`/?fixture=empty&capture_scenario=${scenario}`);
+          await delay(300); await view("Items"); await click('[data-open="capture"]'); await view("Capture");
+          if (scenario === "mixed" || scenario === "failure") {
+            await evaluate(`(async () => { const blob = await (await fetch('/dev/cable.svg')).blob(); const input = document.querySelector('#pick'); const dt = new DataTransfer(); for (let i = 0; i < ${scenario === "mixed" ? 3 : 1}; i++) dt.items.add(new File([blob], 'sample' + i + '.svg', {type: 'image/svg+xml'})); input.files = dt.files; input.dispatchEvent(new Event('change', {bubbles:true})); })()`);
+            await contains("#capture-message", scenario === "mixed" ? "3 photos" : "Outbox storage is full");
+          }
+          if (scenario === "unpaired") await contains("#capture-upload-message", "wait for pairing");
+          await screenshot(scenario, "capture");
+        }
+      }
       for (const fixture of ["review_dark", "review_laptop"]) {
         await navigate(`/?fixture=${fixture}`);
         await contains("main", "Unknown cable");

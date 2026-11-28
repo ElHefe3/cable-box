@@ -1,4 +1,4 @@
-body { margin: 0; }
+﻿body { margin: 0; }
 
 [hidden] { display: none !important; }
 
@@ -32,6 +32,8 @@ body { margin: 0; }
 }
 
 .app-title h1 { flex: 1; font-size: var(--text-xl); }
+/* The heading takes focus programmatically for screen readers; it is not a control, so no ring. */
+.app-title h1:focus { outline: none; }
 
 .sync-button {
   padding-inline: var(--space-2);
@@ -121,3 +123,11 @@ main {
 
 .scanner-screen input, .label-preview + label select { min-height: 48px; box-sizing: border-box; font: inherit; }
 .label-preview + label select { display: block; width: 100%; margin-top: 8px; }
+
+.capture-screen p { margin: 0; }
+.capture-strip { display: flex; gap: var(--space-3); overflow-x: auto; list-style: none; padding: var(--space-2) 0; margin: 0; }
+.capture-photo { flex: 0 0 7rem; display: grid; align-content: start; gap: var(--space-2); font-size: var(--text-sm); overflow-wrap: anywhere; }
+.capture-photo img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius-control); background: var(--color-raised); }
+
+.capture-screen, .capture-screen > section { min-inline-size: 0; }
+

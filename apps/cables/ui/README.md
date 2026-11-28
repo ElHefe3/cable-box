@@ -63,3 +63,7 @@ The mock-backed Boxes tab supports creating a named box, adding an item, moving 
 Set `CABLES_SCREENSHOTS=boxes` when running `dev/boxes-browser.test.mjs` to regenerate the [box screen evidence](../../../docs/design/screens/boxes/) at both mobile sizes and in both themes. The browser fixture uses an in-memory mock; real server and Android printing are not implemented here.
 
 The QR encoder is original project code in `qr.mjs`, under the repository MIT licence, with no third-party dependency; it implements byte mode at level Q for versions 1?4. Tests independently read the format and data and check Reed?Solomon parity. Camera scanning uses `getUserMedia` and `BarcodeDetector`, with manual entry when unavailable. Set `CABLES_SCREENSHOTS=box-qr` to regenerate the label and scanner views. Physical printing, Android saving and real-label scanning require device verification.
+
+## Capture
+
+Capture uses the Android file picker with `capture="environment"`; gallery selection accepts multiple images. Each saved photo appears in the session strip, while the outbox remains the durable source of upload status. Paired, online saves schedule a whole-outbox upload; the native interface reports batch progress rather than per-photo transfer progress. Images over 12 MB are saved unchanged with a warning. Set `CABLES_SCREENSHOTS=capture` when running `dev/shell.test.mjs` to regenerate the capture evidence with invented fixtures. The system camera and cancellation behaviour still require verification on Android.
