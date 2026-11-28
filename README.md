@@ -40,6 +40,7 @@ flowchart LR
 
 - [0001 Platform and stack](docs/adr/0001-platform-and-stack.md): Tauri on Android, data on a server.
 - [0002 Server, repo, pipeline and distribution](docs/adr/0002-server-repo-pipeline-distribution.md): Rails API, one repo, contract-first, pull-based deploys, Android distribution.
+- [0003 UI approach](docs/adr/0003-ui-approach.md), [0004 Box QR payload](docs/adr/0004-box-qr-payload.md), [0005 Connectivity and offline](docs/adr/0005-connectivity-and-offline.md).
 
 ## Run
 
