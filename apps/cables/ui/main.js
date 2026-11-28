@@ -202,6 +202,13 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       updateSync();
     },
   });
+  // One place for every kind of Back: header arrow, gesture, hardware key, browser history.
+  navigation.setBlocker(() => {
+    if (current?.name === "manual" && manualVisit && JSON.stringify(manualVisit.draft) !== manualVisit.initial) {
+      return !confirm("Discard unsaved changes?");
+    }
+    return current?.name === "review" && Boolean(reviewVisit?.back?.());
+  });
 
   function showCreated(box) {
     const dialog = document.createElement("dialog"); dialog.className = "created-dialog cables-sheet";
@@ -242,8 +249,6 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   document.querySelector(".app").addEventListener("click", (event) => {
     const trigger = event.target.closest("[data-open], [data-tab], #back");
     if (!trigger) return;
-    if (trigger.id === "back" && current?.name === "manual" && manualVisit && JSON.stringify(manualVisit.draft) !== manualVisit.initial && !confirm("Discard unsaved changes?")) return;
-    if (trigger.id === "back" && current?.name === "review" && reviewVisit?.back?.()) return;
     const { open, tab, id } = trigger.dataset;
     if (open) navigation.open(open, { id, overlay: overlayScreens.has(open), trigger });
     else if (tab) navigation.tab(tab, trigger);
