@@ -163,6 +163,7 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
         if (extra.url) { const img = element("img", "photo"); img.src = extra.url; img.alt = "Cable photo"; detail.append(img); }
       }
       detail.append(facts);
+      if (item.manual_identification) detail.append(element("p", "cables-muted", "Saved on this phone only"));
       const result = card("Identification", identification ? (identification.reason || `Status ? ${identification.status}`) : "No identification result yet.");
       if (identification?.recommendation && identification.recommendation !== "undecided") result.append(element("p", "cables-copy", `Suggested ? ${identification.recommendation}`));
       content.append(detail, result);

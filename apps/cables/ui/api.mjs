@@ -97,6 +97,18 @@ function unavailable(operation) {
 export function createTauriAdapter(invoke) {
   let serverItems = [];
   let photoUrls = [];
+  const localDetails = new Map();
+  let displayedItems = new Map();
+  const mapItem = (item, photos = []) => ({ id: item.id, name: item.name, notes: item.notes,
+    cable_type: item.cable_type, box_id: item.box_id, disposition: item.disposition,
+    created_at: item.created_at, photos, status: item.result ? "needs_review" : "identifying",
+    ...(localDetails.has(item.id) ? { manual_identification: structuredClone(localDetails.get(item.id)) } : {}) });
+  const mapBox = ({ id, label, description, code, item_ids, created_at }) =>
+    ({ id, label, description, code, item_ids, created_at });
+  async function serverCall(args) {
+    try { return await invoke("server_call", args); }
+    catch (error) { throw new Error(typeof error === "string" ? error : error.message); }
+  }
   return {
     async pair(baseUrl, code, name) {
       try {
@@ -108,7 +120,7 @@ export function createTauriAdapter(invoke) {
       const value = await invoke("server_status");
       return { paired: value.paired, base_url: value.base_url ?? null };
     },
-    async unpair() { await invoke("unpair"); serverItems = []; },
+    async unpair() { await invoke("unpair"); serverItems = []; displayedItems.clear(); localDetails.clear(); },
     appInfo: async () => invoke("app_info"),
     listOutbox: async () => invoke("list_outbox"),
     // Tauri cannot send raw request bodies on Android (the WebView cannot read them), so the
@@ -134,15 +146,29 @@ export function createTauriAdapter(invoke) {
           const url = URL.createObjectURL(new Blob([bytes], { type: photo.content_type }));
           photoUrls.push(url); photos = [{ id: item.id, url }];
         } catch { /* Missing photos do not hide inventory. */ }
-        return { id: item.id, name: item.name, notes: item.notes, cable_type: item.cable_type,
-          disposition: item.disposition, created_at: item.created_at, photos,
-          status: item.result ? "needs_review" : "identifying" };
+        return mapItem(item, photos);
       }));
       for (const url of oldUrls) URL.revokeObjectURL(url);
+      displayedItems = new Map(items.map(item => [item.id, item]));
       return items;
     },
     createItem: unavailable("createItem"),
-    updateItem: unavailable("updateItem"),
+    async updateItem(id, changes) {
+      const body = Object.fromEntries(["name", "notes", "cable_type", "disposition", "box_id"]
+        .filter(field => Object.hasOwn(changes, field) && changes[field] !== undefined)
+        .map(field => [field, changes[field]]));
+      let item = serverItems.find(entry => entry.id === id);
+      if (Object.keys(body).length) {
+        item = await serverCall({ method: "PATCH", path: `/items/${id}`, body });
+        serverItems = [...serverItems.filter(entry => entry.id !== id), item];
+      }
+      if (!item) throw new Error("Item not found.");
+      // The server has no manual identification field; keep it only in this session.
+      if (Object.hasOwn(changes, "manual_identification")) localDetails.set(id, structuredClone(changes.manual_identification));
+      const mapped = mapItem(item, displayedItems.get(id)?.photos ?? []);
+      displayedItems.set(id, mapped);
+      return mapped;
+    },
     async getIdentification(itemId) {
       const result = serverItems.find(item => item.id === itemId)?.result;
       if (!result) return null;
@@ -153,8 +179,8 @@ export function createTauriAdapter(invoke) {
         recommendation: result.recommendation?.action ?? "undecided", reason: result.recommendation?.reason ?? result.needs_human_reason ?? null,
         confidence: result.confidence ?? null, needs_human: result.needs_human ?? false };
     },
-    listBoxes: unavailable("listBoxes"),
-    createBox: unavailable("createBox"),
+    async listBoxes() { return (await serverCall({ method: "GET", path: "/boxes" })).boxes.map(mapBox); },
+    async createBox(box) { return mapBox(await serverCall({ method: "POST", path: "/boxes", body: box })); },
   };
 }
 

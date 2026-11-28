@@ -148,6 +148,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
           const input = document.createElement(key === "notes" ? "textarea" : "input"); input.id = caption.htmlFor; input.value = visit.draft[key]; input.placeholder = "Unknown";
           input.addEventListener("input", () => { visit.draft[key] = input.value; }); field.append(caption, input); form.append(field);
         }
+        const notice = document.createElement("p"); notice.className = "cables-muted"; notice.textContent = "Connectors, length, standard and condition: Saved on this phone only"; form.append(notice);
         const message = document.createElement("p"); message.setAttribute("role", "status"); form.append(message);
         const save = document.createElement("button"); save.type = "submit"; save.className = "cables-button cables-button--primary"; save.textContent = "Save details"; form.append(save);
         form.addEventListener("submit", async event => {

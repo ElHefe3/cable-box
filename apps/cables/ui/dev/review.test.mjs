@@ -38,3 +38,18 @@ test('undo refuses to overwrite a later decision', async () => {
   await assert.rejects(review.undo(), /Item changed/);
   assert.equal((await api.listItems())[0].disposition, 'keep');
 });
+
+
+test('rejected decisions and undo retain the accepted state and undo availability', async () => {
+  const api = createMockAdapter('needs_review');
+  const [item] = await api.listItems();
+  const review = await createReview(api, item);
+  const update = api.updateItem;
+  api.updateItem = async () => { throw new Error('Server rejected decision'); };
+  await assert.rejects(review.decide('keep'), /Server rejected decision/);
+  assert.equal(review.item.disposition, 'undecided'); assert.equal(review.canUndo, false);
+  api.updateItem = update; await review.decide('recycle');
+  api.updateItem = async () => { throw new Error('Server rejected undo'); };
+  await assert.rejects(review.undo(), /Server rejected undo/);
+  assert.equal(review.item.disposition, 'recycle'); assert.equal(review.canUndo, true);
+});

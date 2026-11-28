@@ -48,7 +48,7 @@ export function mountReview(review, main, actions, { offline, onChange, heading 
     for (const [key, label] of fields) dl.append(node('dt', '', label), node('dd', '', fact((manual || result)[key])));
     if (manual?.notes) dl.append(node('dt', '', 'Notes'), node('dd', '', manual.notes));
     details.append(dl, button(unknown ? 'Enter details' : 'Edit details', () => { draft = Object.fromEntries(fields.map(([key]) => [key, (manual || result)[key] instanceof Array ? (manual || result)[key].join(' to ') : (manual || result)[key] || ''])); draft.notes = manual?.notes || ''; initial = JSON.stringify(draft); mode = 'edit'; render(); }));
-    if (manual) { const original = node('details'); original.append(node('summary', 'cables-button', 'Original AI result')); for (const [key, label] of fields) original.append(node('p', 'cables-copy', `${label}: ${fact(result[key])}`)); details.append(original); }
+    if (manual) { details.append(node('p', 'cables-muted', 'Saved on this phone only')); const original = node('details'); original.append(node('summary', 'cables-button', 'Original AI result')); for (const [key, label] of fields) original.append(node('p', 'cables-copy', `${label}: ${fact(result[key])}`)); details.append(original); }
     stack.append(details);
     if (message) { const p = node('p', 'cables-copy', message); p.setAttribute('role', 'status'); actions.append(p); }
     if (review.canUndo) { const undo = button('Undo', () => write('undo')); undo.disabled = busy || !connected(); actions.append(undo); }
@@ -64,7 +64,7 @@ export function mountReview(review, main, actions, { offline, onChange, heading 
       if (value === 'undo') { await review.undo(); message = 'Decision undone'; heading.focus(); }
       else { await review.decide(value); message = value === 'keep' ? 'Marked to keep' : value === 'recycle' ? 'Marked for recycling' : suggestionFor() ? `Suggestion rejected. Disposition is still ${review.item.disposition}.` : 'Review finished'; }
       onChange(review.item);
-    } catch (error) { message = error.message || 'Could not save. Try again.'; }
+    } catch (error) { message = (typeof error === 'string' ? error : error.message) || 'Could not save. Try again.'; }
     busy = false; render();
   }
   render();

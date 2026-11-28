@@ -7,7 +7,7 @@ test("both adapters expose the same operations and native stubs reject without i
   const native = createTauriAdapter(() => assert.fail("no native command exists"));
   const mock = createMockAdapter("all");
   assert.deepEqual(Object.keys(native).sort(), Object.keys(mock).sort());
-  for (const method of ["listBoxes", "createItem", "updateItem", "createBox"]) {
+  for (const method of ["createItem"]) {
     await assert.rejects(native[method](), { code: "NOT_IMPLEMENTED", message: new RegExp(method) });
   }
 });
@@ -128,4 +128,40 @@ test("native server inventory and pairing are adapted without exposing credentia
   await native.flushOutbox();
   assert.deepEqual(calls.at(-1), ["flush_outbox", undefined]);
   await assert.rejects(createTauriAdapter(async () => { throw "Invalid code"; }).pair("x", "y", "z"), /Invalid code/);
+});
+
+
+test("native writes map supported fields, preserve session details and server responses", async () => {
+  const calls = [];
+  let item = { id: "one", name: "Old", notes: null, cable_type: null, box_id: "box", disposition: "undecided", result: null, created_at: "2026-01-01" };
+  const box = { id: "box", label: "Desk", description: null, code: "BOX-2345", item_ids: ["one"], created_at: "today", updated_at: "later" };
+  const api = createTauriAdapter(async (command, args) => {
+    calls.push([command, args]);
+    if (command === "fetch_items") return { items: [item] };
+    if (command === "fetch_photo") throw "missing";
+    if (args?.method === "GET") return { boxes: [box] };
+    if (args?.method === "POST") return box;
+    if (args?.method === "PATCH") { item = { ...item, ...args.body, disposition: "keep" }; return item; }
+  });
+  await api.listItems();
+  const updated = await api.updateItem("one", { name: "New", notes: "note", cable_type: "USB", box_id: null, disposition: "recycle", status: "confirmed", manual_identification: { length: "1m" } });
+  assert.deepEqual(calls.at(-1), ["server_call", { method: "PATCH", path: "/items/one", body: { name: "New", notes: "note", cable_type: "USB", box_id: null, disposition: "recycle" } }]);
+  assert.equal(updated.disposition, "keep"); assert.equal(updated.box_id, null);
+  assert.deepEqual((await api.listItems())[0].manual_identification, { length: "1m" });
+  assert.deepEqual(await api.listBoxes(), [{ id: "box", label: "Desk", description: null, code: "BOX-2345", item_ids: ["one"], created_at: "today" }]);
+  assert.deepEqual(calls.at(-1), ["server_call", { method: "GET", path: "/boxes" }]);
+  await api.createBox({ label: "Desk", description: null });
+  assert.deepEqual(calls.at(-1), ["server_call", { method: "POST", path: "/boxes", body: { label: "Desk", description: null } }]);
+});
+
+test("native rejects failed writes without saving session details", async () => {
+  const item = { id: "one", disposition: "undecided", result: null };
+  const api = createTauriAdapter(async (command) => {
+    if (command === "fetch_items") return { items: [item] };
+    if (command === "fetch_photo") throw "missing";
+    throw "Box does not exist (422 Unprocessable Entity)";
+  });
+  await api.listItems();
+  await assert.rejects(api.updateItem("one", { box_id: "bad", manual_identification: { length: "1m" } }), /Box does not exist/);
+  assert.equal((await api.listItems())[0].manual_identification, undefined);
 });
