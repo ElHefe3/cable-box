@@ -14,10 +14,10 @@ async function until(check) {
     if (result) return result;
     await delay(50);
   }
-  throw new Error("Timed out waiting for browser state");
+  throw new Error("Timed out waiting for browser state: " + String(check).replace(/\s+/g, " ").slice(0, 240));
 }
 
-test("box flows in Chrome", { timeout: 90000, skip: process.env.CI ? "times out on the Linux runner; tracked in beads" : false }, async (t) => {
+test("box flows in Chrome", { timeout: 90000 }, async (t) => {
   const server = createDevServer().listen(0, "127.0.0.1");
   await once(server, "listening");
   t.after(() => server.close());
