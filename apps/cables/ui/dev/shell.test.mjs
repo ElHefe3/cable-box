@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -131,7 +131,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   await view("Items");
   await contains("cables-sync-indicator", "3 uploads pending");
   await click("cables-sync-indicator button");
-  for (const label of ["Waiting to upload", "Uploading", "Upload failed", "Identifying", "Needs review", "Reviewed", "Simulated upload failure"]) {
+  for (const label of ["Waiting to upload", "Uploading", "Upload failed", "Identifying", "Needs review", "Reviewed", "Upload failed. Check your connection and retry upload."]) {
     await contains("#outbox", label);
   }
   await click("#back");
@@ -194,7 +194,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   await contains("cables-sync-indicator", "Offline");
   await click("cables-sync-indicator button");
   await click("#flush");
-  await contains("#outbox", "Simulated offline connection");
+  await contains("#outbox", "Upload failed. Check your connection and retry upload.");
   await contains("cables-sync-indicator", "1 upload pending");
   await click("#flush");
   await contains("#outbox", "2 attempts");
@@ -269,7 +269,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
       await contains("main", "One-time code");
       await screenshot("unpaired", "pairing");
       await evaluate(`document.querySelector("#pair-url").value = "https://example.invalid"; document.querySelector("#pair-code").value = "error"; document.querySelector("form").requestSubmit()`);
-      await contains("#pair-message", "Enter a valid");
+      await contains("#pair-message", "Could not pair this phone");
       await screenshot("error", "pairing");
       await navigate("/?fixture=all");
       await view("Items");

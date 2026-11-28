@@ -1,12 +1,15 @@
-import { createCaptureSession } from "./capture.mjs";
+﻿import { createCaptureSession } from "./capture.mjs";
 import { statusChip } from "../components/status.mjs";
 import { itemDisplayStatus, itemFromOutbox } from "../api.mjs";
+import { createScanner } from '../scanner.mjs';
+import { parsePairPayload } from '../pair-code.mjs';
 
 export function captureTools(api, refresh, connection, log) {
   let uploading = false;
   let uploadMessage = "";
   let paint = () => {};
   let activeModel;
+  let pairScanner;
   const session = createCaptureSession(api, {
     refresh, canUpload: () => activeModel?.paired && navigator.onLine && !activeModel.offline,
     changed: () => paint(),
@@ -18,18 +21,19 @@ export function captureTools(api, refresh, connection, log) {
     try {
       const report = await api.flushOutbox();
       uploadMessage = `${report.uploaded} uploaded - ${report.failed} failed - ${report.remaining} pending`;
-    } catch (error) { uploadMessage = `Could not upload photos: ${error.message ?? error}`; }
+    } catch (error) { uploadMessage = "Could not upload photos. Check your connection and try again."; }
     finally { await refresh(); uploading = false; paint(); }
   }
 
   return {
     mount(name, main, actions, model) {
+      pairScanner?.stop(); pairScanner = undefined;
       paint = () => {};
       if (name === "capture") {
         activeModel = model;
         main.innerHTML = `
           <section class="stack capture-screen">
-            <p class="cables-copy">Fit both cable ends in the frame.</p>
+            <p class="cables-copy">Fit both cable ends in the frame. The camera needs permission to take a photo of your cable.</p>
             <button type="button" class="cables-button" data-pick="pick" data-focus="gallery">Pick from gallery</button>
             <input id="cam" type="file" class="file-picker" tabindex="-1" aria-hidden="true" accept="image/*" capture="environment">
             <input id="pick" type="file" class="file-picker" tabindex="-1" aria-hidden="true" accept="image/*" multiple>
@@ -65,7 +69,7 @@ export function captureTools(api, refresh, connection, log) {
             const label = document.createElement("span");
             label.textContent = session.uploading && record.state !== "uploaded" ? "Uploading" : ({ queued: "Waiting to upload", uploading: "Uploading", uploaded: "Uploaded", failed: "Upload failed" }[record.state] ?? "Waiting to upload");
             row.append(image, label);
-            if (record.state === "failed" && record.last_error) { const reason = document.createElement("span"); reason.className = "cables-field__error"; reason.textContent = record.last_error; row.append(reason); }
+            if (record.state === "failed" && record.last_error) { const reason = document.createElement("span"); reason.className = "cables-field__error"; reason.textContent = "Upload failed. Check your connection and retry upload."; row.append(reason); }
             return row;
           }));
           const note = main.querySelector("#capture-upload-message");
@@ -101,8 +105,8 @@ export function captureTools(api, refresh, connection, log) {
           if (model.paired) { message.hidden = !uploadMessage; message.textContent = uploadMessage; }
           empty.hidden = !model.outboxError && Boolean(model.outbox?.length);
           empty.textContent = model.outboxError
-            ? "Couldn’t load the outbox. Choose Refresh to try again."
-            : model.outbox ? "No photos in the outbox." : "Loading outbox…";
+            ? "Couldnâ€™t load the outbox. Choose Refresh to try again."
+            : model.outbox ? "No photos in the outbox." : "Loading outboxâ€¦";
           offlineNote.hidden = navigator.onLine && !model.offline;
           const records = model.outbox ?? [];
           const byId = new Map();
@@ -131,12 +135,20 @@ export function captureTools(api, refresh, connection, log) {
             const body = document.createElement("div");
             body.className = "upload-row__body";
             body.append(title, statusChip(itemDisplayStatus(item, record)));
+            if (item.status === 'identification_failed') {
+              const explanation = document.createElement('p'); explanation.className = 'cables-copy';
+              explanation.textContent = `${item.job_error || 'The identification job did not finish.'} Retry identification or sort the cable manually.`;
+              const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'cables-button'; retry.textContent = 'Retry identification';
+              const result = document.createElement('p'); result.setAttribute('role', 'status');
+              retry.onclick = async () => { retry.disabled = true; result.textContent = 'Retrying identification…'; try { await api.retryIdentification(item.id); await refresh(); uploadMessage = 'Identification queued.'; paint(); } catch { result.textContent = 'Could not retry identification. Check your connection or refresh and try again.'; retry.disabled = false; } };
+              body.append(explanation, retry, result);
+            }
             if (record) body.append(details);
             row.append(body);
             if (record?.last_error) {
               const error = document.createElement("p");
               error.className = "cables-field__error";
-              error.textContent = record.last_error;
+              error.textContent = "Upload failed. Check your connection and retry upload.";
               body.append(error);
             }
             return row;
@@ -152,17 +164,28 @@ export function captureTools(api, refresh, connection, log) {
             main.querySelector("#forget").onclick = async () => {
               if (!confirm("Forget this server? You will need a new pairing code to connect again.")) return;
               try { await api.unpair(); model.paired = false; model.baseUrl = null; connection("unpaired"); renderPair(); await refresh(); }
-              catch (error) { main.querySelector("#paired-address").textContent = `Could not forget server: ${error.message ?? error}`; }
+              catch (error) { main.querySelector("#paired-address").textContent = "Could not forget the server. Try again."; }
             };
           } else {
             main.innerHTML = `<form class="cables-card stack"><p class="cables-copy">Enter your server address and one-time pairing code.</p><div class="cables-field"><label for="pair-url">Server URL</label><input id="pair-url" type="url" inputmode="url" autocapitalize="off" autocomplete="url" placeholder="https://example.invalid" required></div><div class="cables-field"><label for="pair-code">One-time code</label><input id="pair-code" type="text" autocapitalize="characters" autocomplete="off" required></div><p class="cables-field__error" role="status" id="pair-message"></p><button class="cables-button cables-button--primary" type="submit">Pair</button></form>`;
             const form = main.querySelector("form"), button = form.querySelector("button"), message = form.querySelector("#pair-message");
+            const scan = document.createElement('button'); scan.type = 'button'; scan.className = 'cables-button'; scan.textContent = 'Scan QR'; form.insertBefore(scan, message);
+            scan.onclick = () => {
+              scan.disabled = true;
+              const video = document.createElement('video'); video.className = 'scanner-video'; video.autoplay = true; video.muted = true; video.playsInline = true; form.insertBefore(video, message);
+              pairScanner = createScanner({ getUserMedia: navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices), Detector: window.BarcodeDetector, parser: parsePairPayload, target: 'pairing', invalidMessage: 'This is not a pairing QR code. Scan the pairing code from your server.', onMessage: text => { message.textContent = text; }, onCode: data => {
+                pairScanner.stop(); video.remove(); scan.disabled = false;
+                form.querySelector('#pair-url').value = data.server; form.querySelector('#pair-code').value = data.code;
+                if (confirm(`Pair with ${data.server}?`)) form.requestSubmit();
+              } });
+              void pairScanner.start(video);
+            };
             form.onsubmit = async event => {
               event.preventDefault(); button.disabled = true; button.textContent = "Pairing..."; message.textContent = "Connecting to server...";
               try {
                 const status = await api.pair(form.querySelector("#pair-url").value, form.querySelector("#pair-code").value, "Cables phone");
                 model.paired = status.paired; model.baseUrl = status.base_url; connection("connected"); renderPair(); await refresh();
-              } catch (error) { message.textContent = error.message ?? String(error); button.disabled = false; button.textContent = "Pair"; }
+              } catch (error) { message.textContent = "Could not pair this phone. Check the address and code, then try again."; button.disabled = false; button.textContent = "Pair"; }
             };
           }
         };
