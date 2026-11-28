@@ -106,31 +106,36 @@ function card(title, message) {
   return panel;
 }
 
-export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly, filters = {}, identification, connection, offline, lastUpdated, searches = {}, itemResults, boxResults, searchOffline }) {
-  const content = element("div", "stack");
+export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly, filters = {}, identification, connection, offline, lastUpdated, filtersOpen = false, searches = {}, itemResults, boxResults, searchOffline }) {
+  const content = element("div", name === "items" ? "stack items-list" : "stack");
   const outboxById = new Map(outbox?.map((record) => [record.id, record]));
   const displayStatus = (item) => itemDisplayStatus(item, outboxById.get(item.id));
   const item = items?.find((entry) => entry.id === id);
   const box = boxes?.find((entry) => entry.id === id);
   if (["items", "boxes"].includes(name)) {
-    const field = element("div", "cables-field");
-    const label = element("label", "", `Search ${name}`); label.htmlFor = `search-${name}`;
-    const input = element("input"); input.id = label.htmlFor; input.type = "search"; input.maxLength = 300; input.value = searches[name] || ""; input.dataset.search = name; input.dataset.focus = `search-${name}`;
-    const clear = element("button", "cables-button", "Clear search"); clear.type = "button"; clear.dataset.clearSearch = "";
+    const field = element("div", "cables-field search-field");
+    const label = element("label", "visually-hidden", `Search ${name}`); label.htmlFor = `search-${name}`;
+    const input = element("input"); input.id = label.htmlFor; input.type = "search"; input.placeholder = `Search ${name}`; input.maxLength = 300; input.value = searches[name] || ""; input.dataset.search = name; input.dataset.focus = `search-${name}`;
+    const clear = element("button", "search-clear", "\u2715"); clear.type = "button"; clear.dataset.clearSearch = ""; clear.setAttribute("aria-label", "Clear search"); clear.hidden = !input.value;
     field.append(label, input, clear); content.append(field);
   }
   if (name === "items") {
-    const refresh = element("button", "cables-button", "Refresh");
-    refresh.type = "button"; refresh.dataset.refresh = ""; refresh.dataset.focus = "refresh";
-    content.append(element("p", "cables-muted", lastUpdated ? `Last updated ${lastUpdated.toLocaleTimeString()}` : "Not updated yet"), refresh);
+    const toolbar = element("div", "items-toolbar");
+    const active = Object.values(filters).filter(Boolean).length;
+    const toggle = element("button", "cables-button", active ? `Filters (${active})` : "Filters");
+    toggle.type = "button"; toggle.dataset.toggleFilters = ""; toggle.dataset.focus = "filters-toggle"; toggle.setAttribute("aria-expanded", String(filtersOpen)); toggle.setAttribute("aria-controls", "item-filters");
+    const refresh = element("button", "cables-icon-button", "\u21bb");
+    refresh.type = "button"; refresh.dataset.refresh = ""; refresh.dataset.focus = "refresh"; refresh.setAttribute("aria-label", "Refresh");
+    const add = route("manual", "Add"); add.setAttribute("aria-label", "Add item without a photo");
+    toolbar.append(toggle, refresh, add); content.append(toolbar);
     if (itemsError) {
       const error = card("Couldn’t load items", "The server could not be reached. Photos on this phone are shown below.");
       const retry = element("button", "cables-button", "Try again"); retry.type = "button"; retry.dataset.refresh = "";
       error.append(retry); content.append(error);
     }
-    content.append(route("manual", "Add item without a photo"));
-    if (items?.length || searches.items || filters.status || filters.disposition || filters.boxId) {
-      const controls = element("div", "item-filters");
+    {
+      const controls = element("div", "item-filters"); controls.id = "item-filters"; controls.hidden = !filtersOpen;
+      const selected = [];
       for (const [key, label, options] of [
         ["boxId", "Box", [["", "All boxes"], ...(boxes || []).map(box => [box.id, box.label])]],
         ["disposition", "Disposition", [["", "All dispositions"], ["undecided", "Undecided"], ["keep", "Keep"], ["recycle", "Recycle"]]],
@@ -139,17 +144,20 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
         const field = element("div", "cables-field"), caption = element("label", "", label), select = element("select");
         select.id = `filter-${key}`; select.dataset.filter = key; caption.htmlFor = select.id;
         for (const [value, text] of options) { const option = element("option", "", text); option.value = value; select.append(option); }
-        select.value = filters[key] || ""; field.append(caption, select); controls.append(field);
+        select.value = filters[key] || ""; select.dataset.focus = `filter-${key}`; if (select.value) selected.push(`${label}: ${select.selectedOptions[0].textContent}`); field.append(caption, select); controls.append(field);
       }
       const query = (searches.items || "").trim().toLowerCase();
-      const local = filterItems(items, outbox, filters).filter(item => !query || [item.name, item.notes, item.cable_type].some(value => value?.toLowerCase().includes(query)));
+      const local = filterItems(items || [], outbox, filters).filter(item => !query || [item.name, item.notes, item.cable_type].some(value => value?.toLowerCase().includes(query)));
       const filtered = itemResults ?? local;
-      const count = element("p", "cables-muted", `${filtered.length} ${filtered.length === 1 ? "result" : "results"}${searchOffline ? " ? Searching items already on this phone" : ""}`); count.setAttribute("role", "status"); count.setAttribute("aria-live", "polite");
-      content.append(controls, count, filtered.length ? itemList(filtered, displayStatus, boxes) : card("No matching items", query ? `No results for “${searches.items}”. Clear search to see more.` : "Change the filters or clear search to see more items."));
+      const count = element("p", "cables-muted", `${filtered.length} ${filtered.length === 1 ? "result" : "results"}, ${lastUpdated ? `updated ${lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}` : "not updated yet"}${searchOffline ? " ? Searching items already on this phone" : ""}`); count.setAttribute("role", "status"); count.setAttribute("aria-live", "polite");
+      content.append(controls);
+      if (selected.length) content.append(element("p", "cables-muted filter-summary", selected.join(", ")));
+      if (items?.length || searches.items || filters.status || filters.disposition || filters.boxId) {
+        content.append(count, filtered.length ? itemList(filtered, displayStatus, boxes) : card("No matching items", query ? `No results for \u201c${searches.items}\u201d. Clear search to see more.` : "Change the filters or clear search to see more items."));
+      } else if (itemsError) { /* The error above remains visible. */ }
+      else if (!items) content.append(card("Loading items", "Checking for saved photos."));
+      else content.append(card(localOnly ? "No photos on this phone" : "No items yet", "Take a photo to add a cable."));
     }
-    else if (itemsError) { /* The error above remains visible. */ }
-    else if (!items) content.append(card("Loading items", "Checking for saved photos."));
-    else content.append(card(localOnly ? "No photos on this phone" : "No items yet", "Take a photo to add a cable."));
   } else if (name === "boxes") {
     const actions = element("div", "cables-flow");
     const create = route("create-box", "Create box");

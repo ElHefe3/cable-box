@@ -31,7 +31,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     log: "",
     captureIllustration,
     offline,
-    filters: {}, searches: { items: "", boxes: "" },
+    filters: {}, filtersOpen: false, searches: { items: "", boxes: "" },
   };
   const connected = () => navigator.onLine && !offline && model.connection === "connected";
   const boxesService = createBoxes(api, connected);
@@ -318,11 +318,13 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   main.addEventListener("input", event => {
     if (!event.target.dataset.search) return;
     model.searches[event.target.dataset.search] = event.target.value.slice(0, 300);
+    event.target.parentElement.querySelector("[data-clear-search]").hidden = !event.target.value;
     ++searchSequence;
     clearTimeout(searchTimer); searchTimer = setTimeout(search, 300);
   });
   main.addEventListener("click", event => {
-    if (event.target.closest("[data-clear-search]")) { model.searches[current.name] = ""; clearTimeout(searchTimer); void search(); }
+    if (event.target.closest("[data-toggle-filters]")) { model.filtersOpen = !model.filtersOpen; updateInventory(); main.querySelector("[data-toggle-filters]")?.focus(); }
+    if (event.target.closest("[data-clear-search]")) { model.searches[current.name] = ""; clearTimeout(searchTimer); updateInventory(); main.querySelector("[data-search]")?.focus(); void search(); }
     if (event.target.closest("[data-refresh]")) void refresh();
   });
   document.addEventListener("visibilitychange", () => { void schedule.visibility(!document.hidden); });
