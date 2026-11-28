@@ -41,4 +41,4 @@ Not yet built: box deletion (codes are never reused), search.
 
 ## Pairing a phone
 
-On the server: `bin/rails pairing:create` prints a one-time code (valid 15 minutes, works once). The phone sends it to `POST /pairing/redeem` and gets a device token, which is shown once; only its digest is stored. `bin/rails devices:list` shows paired phones and `bin/rails "devices:revoke[ID]"` locks one out immediately.
+On the server: `bin/rails pairing:create` prints a one-time code (valid 15 minutes, works once) and, when `CABLES_PUBLIC_URL` is set, a QR code the phone can scan (`cables-pair://CODE?server=URL`). The phone sends it to `POST /pairing/redeem` and gets a device token, which is shown once; only its digest is stored. `bin/rails devices:list` shows paired phones and `bin/rails "devices:revoke[ID]"` locks one out immediately.
