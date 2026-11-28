@@ -1,0 +1,413 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Cable box API types",
+  "description": "Generated from contracts/openapi.yaml by contracts/tools/bundle.rb. Do not edit.",
+  "definitions": {
+    "Error": {
+      "type": "object",
+      "required": [
+        "error"
+      ],
+      "properties": {
+        "error": {
+          "type": "object",
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "Health": {
+      "type": "object",
+      "required": [
+        "status",
+        "service",
+        "version"
+      ],
+      "properties": {
+        "status": {
+          "const": "ok"
+        },
+        "service": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      }
+    },
+    "BoxInput": {
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 500
+        }
+      }
+    },
+    "Box": {
+      "type": "object",
+      "required": [
+        "id",
+        "code",
+        "label",
+        "item_ids"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^BOX-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$"
+        },
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "item_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      }
+    },
+    "ItemChanges": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cable_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "disposition": {
+          "enum": [
+            "undecided",
+            "keep",
+            "recycle"
+          ]
+        },
+        "box_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid",
+          "description": "null removes the item from its box"
+        }
+      }
+    },
+    "Pairing": {
+      "type": "object",
+      "required": [
+        "device_id",
+        "token"
+      ],
+      "properties": {
+        "device_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "token": {
+          "type": "string"
+        }
+      }
+    },
+    "Upload": {
+      "type": "object",
+      "required": [
+        "id",
+        "sha256",
+        "job_id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sha256": {
+          "type": "string"
+        },
+        "job_id": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "Job": {
+      "type": "object",
+      "required": [
+        "id",
+        "item_id",
+        "status"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "item_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "enum": [
+            "queued",
+            "claimed",
+            "identified",
+            "needs_human",
+            "failed"
+          ]
+        },
+        "claimed_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        }
+      }
+    },
+    "Item": {
+      "type": "object",
+      "required": [
+        "id",
+        "status",
+        "disposition"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "type": "string"
+        },
+        "disposition": {
+          "enum": [
+            "undecided",
+            "keep",
+            "recycle"
+          ]
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cable_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "box_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "job_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "result": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/IdentificationResult"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        }
+      }
+    },
+    "IdentificationResult": {
+      "title": "Identification result",
+      "description": "What an agent returns for one identification job. Unknown is a valid answer for every fact: use null or omit it. The recommendation is a suggestion; nothing acts on it until the owner confirms.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "status"
+      ],
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "status": {
+          "description": "identified: the agent produced an answer. needs_human: the agent could not tell and asks the owner to fill in details.",
+          "enum": [
+            "identified",
+            "needs_human"
+          ]
+        },
+        "cable": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "description": "For example HDMI, USB-C, power lead, Ethernet.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 80
+            },
+            "connectors": {
+              "description": "One entry per visible end.",
+              "type": "array",
+              "maxItems": 8,
+              "items": {
+                "type": "string",
+                "maxLength": 80
+              }
+            },
+            "visible_length_cm": {
+              "description": "Estimated visible length, or null if it cannot be judged.",
+              "type": [
+                "number",
+                "null"
+              ],
+              "exclusiveMinimum": 0,
+              "maximum": 5000
+            },
+            "markings": {
+              "description": "Text printed on the cable or plugs, if legible.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 200
+            },
+            "likely_standard": {
+              "description": "For example USB 3.0, HDMI 2.0, Cat6.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 80
+            },
+            "condition_notes": {
+              "description": "Visible evidence of wear or damage, described rather than concluded.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 500
+            }
+          }
+        },
+        "recommendation": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "action"
+          ],
+          "properties": {
+            "action": {
+              "enum": [
+                "keep",
+                "recycle",
+                "undecided"
+              ]
+            },
+            "reason": {
+              "description": "Visible evidence and uncertainty behind the suggestion.",
+              "type": [
+                "string",
+                "null"
+              ],
+              "maxLength": 500
+            }
+          }
+        },
+        "confidence": {
+          "description": "Confidence in the identification (what the cable is), from 0 to 1.",
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
+        "needs_human": {
+          "description": "True when the owner should check or complete the result.",
+          "type": "boolean"
+        },
+        "needs_human_reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 300
+        }
+      }
+    }
+  }
+}

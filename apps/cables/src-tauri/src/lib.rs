@@ -1,3 +1,4 @@
+mod api_types;
 mod outbox;
 mod server;
 mod uploader;
