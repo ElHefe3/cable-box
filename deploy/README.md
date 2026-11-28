@@ -1,5 +1,40 @@
-# deploy
+# Deploying the API
 
-Containerfile, compose file and environment examples for the API. Deploys are pull-based: a workflow promotes a tested image in GHCR and an updater on the server pulls it. No deploy credentials are stored in GitHub.
+Everything here runs on the server. GitHub never connects to it: the promotion workflow only publishes an image, and a timer on the server pulls it.
 
-Status: not started. Tickets: `decl-blr.34` (image and promotion) and `decl-blr.38` (updater).
+| File | Purpose |
+| --- | --- |
+| `Containerfile` | Builds the API image. Build from the repository root: `docker build -f deploy/Containerfile -t cables-api .` |
+| `compose.yaml` | Runs the API and PostgreSQL. Configuration comes from a `.env` next to it (copy `.env.example`). |
+| `updater/update.sh` | Pulls the promoted image, restarts the API, waits for `/health`, rolls back if it does not come up. |
+| `updater/cables-updater.service`, `.timer` | systemd units that run the updater every five minutes. |
+| `bucket.md` | How the owner creates the photo bucket and its key. |
+
+## First install
+
+1. Copy `compose.yaml`, the `updater` folder and a filled-in `.env` to the server, for example into `/srv/cables`. The `.env` holds secrets; it is never committed.
+2. Put an HTTPS reverse proxy in front of `127.0.0.1:3000`. Do not expose the port directly. Release builds of the phone app refuse plain HTTP.
+3. Start it once by hand: `docker compose up -d`.
+4. Enable the updater:
+
+   ```sh
+   sudo cp updater/cables-updater.service updater/cables-updater.timer /etc/systemd/system/
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now cables-updater.timer
+   journalctl -u cables-updater -n 20    # what the last run did
+   ```
+
+   Edit `CABLES_DIR` and the script path in the `.service` file if you did not use `/srv/cables`. With Podman, set `ENGINE=podman` in the unit.
+
+## What the updater does
+
+- Nothing new: it logs "already up to date" and exits.
+- A new image: it keeps the old one as `:previous`, restarts the API on the new image and waits up to 90 seconds for `/health`.
+- Not healthy: it puts the old image back and exits with an error. The failed image is remembered in `.updater-bad-image`, so it is not retried every five minutes; promoting a different image clears it.
+- Offline or nothing published yet: it logs that and does nothing.
+
+This was exercised against a local registry with a good update, a no-op, and a deliberately broken image (rolled back, then skipped). It has not run against GHCR or on the real server.
+
+## Promoting an image
+
+Run the **deploy** workflow from the Actions tab and type `promote`. It waits for the required reviewer on the `production` environment, builds the image from `main`, pushes it to GHCR with the commit hash and moves the `production` tag. The server picks it up within five minutes. The GHCR package is private by default: either make it public or log the server in with a read-only token (`docker login ghcr.io`).

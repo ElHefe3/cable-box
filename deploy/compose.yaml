@@ -2,7 +2,7 @@
 # (copy .env.example). Nothing secret is in this file or in the image.
 services:
   api:
-    image: ghcr.io/elhefe3/cables-api:production
+    image: ${CABLES_IMAGE:-ghcr.io/elhefe3/cables-api}:production
     restart: unless-stopped
     env_file: .env
     environment:

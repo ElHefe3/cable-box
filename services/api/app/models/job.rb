@@ -4,7 +4,7 @@ class Job < ApplicationRecord
   STATUSES = %w[queued claimed identified needs_human failed].freeze
   validates :status, inclusion: { in: STATUSES }
 
-  RESULT_SCHEMA = JSONSchemer.schema(Rails.root.join("../../contracts/schemas/identification-result.schema.json"))
+  RESULT_SCHEMA = JSONSchemer.schema(Cables::CONTRACTS_DIR.join("schemas/identification-result.schema.json"))
 
   # Atomically take the oldest queued job, or nil.
   def self.claim_next

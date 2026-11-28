@@ -61,14 +61,20 @@ Each declutter project is its own repository in its own folder under the declutt
 - Android release: a tag builds a signed APK on a GitHub-hosted runner and attaches it to a GitHub Release. Tauri signs through Gradle configuration with the keystore supplied from secrets. No verified end-to-end recipe was found, so expect manual wiring. GitHub-hosted Ubuntu runners are believed to include the Android SDK; verify in the release ticket.
 - The API is versioned so older APKs keep working after a deploy.
 
-### 7. Android distribution under Google's developer verification (proposed)
+### 7. Android distribution under Google's developer verification (decl-blr.36, decided 2026-11-28)
 
-Facts below come from press coverage of Google's announcements, not from Google's own pages, and some figures conflict between sources. Verify against Google before relying on them.
+Facts checked against Google's pages on developer.android.com (the [verification guide](https://developer.android.com/developer-verification), the [limited distribution guide](https://developer.android.com/developer-verification/guides/limited-distribution) and the [Developer Console help](https://support.google.com/android-developer-console/answer/16561738)), searched on 2026-11-28:
 
-- Enforcement began on 30 September 2026 in Brazil, Indonesia, Singapore and Thailand. Worldwide enforcement is reported to start in January 2027, which includes South Africa.
-- Proposed route: register the app under Google's free "limited distribution" developer account (reported cap of 20 or 50 devices), for the owner's own devices. Use ADB for development installs.
-- The advanced flow (reportedly a one-time opt-in with a waiting period) is a fallback for other people who install the APK.
-- Play Console internal testing ($25 fee, identity verification) is deferred.
+- Enforcement began on 30 September 2026 in Brazil, Indonesia, Singapore and Thailand. Google says it expands to all certified Android devices in 2027. The exact date for South Africa is not published on those pages; plan for early 2027.
+- The limited distribution account is free, needs no government ID (a Google account and a payments profile for name and address), and has been open to everyone since August 2026. The device cap is 20 on most Google pages and 50 on one later blog post; either is far above this project's need of one or two phones. Limited accounts can migrate to full accounts, not back.
+- Installs made with ADB are not subject to verification. Google also plans an advanced flow with a waiting period for experienced users.
+
+Decision:
+
+- **Now:** install with ADB. It needs nothing from Google and is how every build so far reached the phone.
+- **Before the 2027 enforcement reaches South Africa:** the owner registers the package name `app.declutter.cables` and the release signing key under a free limited distribution account, so the app keeps installing without ADB. This is an account creation and key registration, so it is the owner's step, not an agent's.
+- **Not needed:** Play Console and its fee. Revisit only if the app is shared beyond the owner's devices.
+- **Dependency:** the signing key is made by the owner and kept out of the repo (see the release workflow, decl-blr.35). The package name must not change after registration.
 
 ## Identification interface (decl-blr.2)
 
