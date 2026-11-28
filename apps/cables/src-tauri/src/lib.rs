@@ -85,6 +85,11 @@ fn unpair(server: State<'_, Server>) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn fetch_photo(item_id: String, server: State<'_, Server>) -> Result<server::Photo, String> {
+    server.photo(&item_id).await
+}
+
+#[tauri::command]
 async fn fetch_items(server: State<'_, Server>) -> Result<serde_json::Value, String> {
     server.items().await
 }
@@ -130,7 +135,8 @@ pub fn run() {
             pair,
             server_status,
             unpair,
-            fetch_items
+            fetch_items,
+            fetch_photo
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");

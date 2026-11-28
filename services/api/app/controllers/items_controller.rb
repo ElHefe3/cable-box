@@ -4,4 +4,9 @@ class ItemsController < ApplicationController
   end
 
   def show = render(json: Item.find(params[:id]).as_api)
+
+  def photo
+    blob = Item.find(params[:id]).photo
+    send_data blob.download, type: blob.content_type, disposition: "inline"
+  end
 end

@@ -1,5 +1,6 @@
 //! The paired server: where it is and the token this phone was given.
 
+use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -15,6 +16,12 @@ struct Saved {
 pub struct Status {
     pub paired: bool,
     pub base_url: Option<String>,
+}
+
+#[derive(Serialize, Debug)]
+pub struct Photo {
+    pub content_type: String,
+    pub data_base64: String,
 }
 
 pub struct Server {
@@ -92,6 +99,29 @@ impl Server {
         let redeemed: Redeemed = resp.json().await.map_err(|e| format!("bad response: {e}"))?;
         self.save(&Saved { base_url: base, token: redeemed.token }).map_err(|e| e.to_string())?;
         Ok(self.status())
+    }
+
+    /// One item photo, base64 encoded for the UI (Android cannot pass raw bytes over IPC).
+    pub async fn photo(&self, item_id: &str) -> Result<Photo, String> {
+        uuid::Uuid::parse_str(item_id).map_err(|_| "invalid item id".to_string())?;
+        let (base, token) = self.credentials().ok_or("not paired")?;
+        let resp = client()?
+            .get(format!("{base}/items/{item_id}/photo"))
+            .bearer_auth(token)
+            .send()
+            .await
+            .map_err(|e| format!("cannot reach the server: {e}"))?;
+        if !resp.status().is_success() {
+            return Err(format!("server returned {}", resp.status()));
+        }
+        let content_type = resp
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("application/octet-stream")
+            .to_string();
+        let bytes = resp.bytes().await.map_err(|e| format!("bad response: {e}"))?;
+        Ok(Photo { content_type, data_base64: STANDARD.encode(bytes) })
     }
 
     /// The server's item list, as the server sent it.
@@ -183,6 +213,28 @@ mod tests {
         handle.join().unwrap();
         assert_eq!(items["items"][0]["id"], "i1");
         assert_eq!(seen.lock().unwrap()[1].authorization.as_deref(), Some("Bearer tok"));
+    }
+
+    #[tokio::test]
+    async fn a_photo_is_fetched_with_the_token_and_returned_as_base64() {
+        let (url, seen, handle) = serve(vec![
+            (201, r#"{"device_id":"d1","token":"tok"}"#.into()),
+            (200, "PNGBYTES".into()),
+        ]);
+        let server = Server::open(&temp_dir()).unwrap();
+        server.pair(&url, "C", "p").await.unwrap();
+        let photo = server.photo("0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11").await.unwrap();
+        handle.join().unwrap();
+        assert_eq!(photo.data_base64, "UE5HQllURVM=");
+        let seen = seen.lock().unwrap();
+        assert!(seen[1].request_line.starts_with("GET /items/0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11/photo"));
+        assert_eq!(seen[1].authorization.as_deref(), Some("Bearer tok"));
+    }
+
+    #[tokio::test]
+    async fn a_photo_id_that_is_not_a_uuid_is_refused_before_any_request() {
+        let server = Server::open(&temp_dir()).unwrap();
+        assert!(server.photo("../../etc/passwd").await.unwrap_err().contains("invalid"));
     }
 
     #[tokio::test]

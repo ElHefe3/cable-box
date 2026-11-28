@@ -86,6 +86,14 @@ paths:
         "200": { description: Item, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/photo:
+    get:
+      summary: The item photo (phone or agent token)
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { description: Image bytes, content: { image/*: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /jobs/{id}:
     get:
       summary: Job status (phone or agent token)

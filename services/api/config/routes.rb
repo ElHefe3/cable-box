@@ -4,7 +4,9 @@ Rails.application.routes.draw do
 
   post "pairing/redeem" => "pairing#redeem"
   post "uploads" => "uploads#create"
-  resources :items, only: %i[index show]
+  resources :items, only: %i[index show] do
+    get :photo, on: :member
+  end
   post "jobs/claim" => "jobs#claim"
   resources :jobs, only: :show do
     get :photo, on: :member

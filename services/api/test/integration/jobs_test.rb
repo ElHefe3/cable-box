@@ -100,4 +100,15 @@ class JobsTest < ActionDispatch::IntegrationTest
     post "/jobs/#{id}/release", headers: device
     assert_response :forbidden
   end
+
+  test "a phone can fetch the photo of its item, an unauthenticated caller cannot" do
+    upload
+    item_id = response.parsed_body["id"]
+    get "/items/#{item_id}/photo", headers: device
+    assert_response :success
+    assert_equal PNG, response.body.b
+    assert_equal "image/png", response.media_type
+    get "/items/#{item_id}/photo"
+    assert_response :unauthorized
+  end
 end
