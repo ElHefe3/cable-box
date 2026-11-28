@@ -233,6 +233,15 @@
             "failed"
           ]
         },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "attempts": {
+          "type": "integer"
+        },
         "claimed_at": {
           "type": [
             "string",
@@ -297,6 +306,18 @@
             "null"
           ],
           "format": "uuid"
+        },
+        "job_status": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "job_error": {
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "result": {
           "oneOf": [

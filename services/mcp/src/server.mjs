@@ -73,4 +73,13 @@ server.registerTool('release_job', {
     return { content: [{ type: 'text', text: `Job ${job_id} returned to the queue.` }] };
   } catch (error) { return failure(error); }
 });
+server.registerTool('fail_job', {
+  description: 'Mark a claimed job as failed when the photo cannot be identified by anyone, for example it is corrupt or not a photo of a cable at all. Give a short reason the owner will read. Prefer submit_result with status needs_human when the photo is fine but you are unsure; use release_job when you simply cannot finish.',
+  inputSchema: { job_id: z.string().min(1), reason: z.string().min(1).max(300) }
+}, async ({ job_id, reason }) => {
+  try {
+    await request(jobPath(job_id, 'fail'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) });
+    return { content: [{ type: 'text', text: `Job ${job_id} marked as failed.` }] };
+  } catch (error) { return failure(error); }
+});
 await server.connect(new StdioServerTransport());

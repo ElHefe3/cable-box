@@ -6,13 +6,39 @@ class Job < ApplicationRecord
 
   RESULT_SCHEMA = JSONSchemer.schema(Cables::CONTRACTS_DIR.join("schemas/identification-result.schema.json"))
 
-  # Atomically take the oldest queued job, or nil.
+  STALE_AFTER = 15.minutes   # a claim older than this is assumed abandoned
+  MAX_ATTEMPTS = 3
+
+  # Atomically take the oldest queued job, or nil. Abandoned claims are recovered first: they go
+  # back to the queue, or fail for good after MAX_ATTEMPTS so one bad photo cannot loop forever.
   def self.claim_next
     transaction do
+      release_stale!
       job = where(status: "queued").order(:created_at).lock("FOR UPDATE SKIP LOCKED").first
-      job&.update!(status: "claimed", claimed_at: Time.current)
+      job&.update!(status: "claimed", claimed_at: Time.current, attempts: job.attempts + 1)
       job
     end
+  end
+
+  def self.release_stale!
+    where(status: "claimed").where("claimed_at < ?", STALE_AFTER.ago).find_each do |job|
+      if job.attempts >= MAX_ATTEMPTS
+        job.fail!("Gave up after #{MAX_ATTEMPTS} attempts without a result")
+      else
+        job.update!(status: "queued", claimed_at: nil)
+      end
+    end
+  end
+
+  def fail!(reason)
+    update!(status: "failed", error: reason.to_s.strip.first(300).presence || "Identification failed")
+    item.update!(status: "identification_failed")
+  end
+
+  # Owner action: put a failed job back in the queue with a fresh set of attempts.
+  def retry!
+    update!(status: "queued", attempts: 0, error: nil, claimed_at: nil)
+    item.update!(status: "draft")
   end
 
   # Returns error messages; empty when the result was accepted.
@@ -26,5 +52,5 @@ class Job < ApplicationRecord
     []
   end
 
-  def as_api = { id: id, item_id: item_id, status: status, claimed_at: claimed_at, created_at: created_at }
+  def as_api = { id: id, item_id: item_id, status: status, error: error, attempts: attempts, claimed_at: claimed_at, created_at: created_at }
 end

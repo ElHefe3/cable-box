@@ -1,5 +1,5 @@
 class JobsController < ApplicationController
-  before_action :require_agent!, only: %i[claim photo result release]
+  before_action :require_agent!, only: %i[claim photo result release fail]
 
   def show = render(json: Job.find(params[:id]).as_api)
 
@@ -18,6 +18,14 @@ class JobsController < ApplicationController
     return render_error(:conflict, "not_claimed", "Job is not claimed") unless job.status == "claimed"
 
     job.update!(status: "queued", claimed_at: nil)
+    render json: job.as_api
+  end
+
+  def fail
+    job = Job.find(params[:id])
+    return render_error(:conflict, "not_claimed", "Job is not claimed") unless job.status == "claimed"
+
+    job.fail!(params[:reason])
     render json: job.as_api
   end
 

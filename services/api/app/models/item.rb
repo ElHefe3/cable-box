@@ -10,6 +10,6 @@ class Item < ApplicationRecord
 
   def as_api
     { id: id, status: status, disposition: disposition, name: name, notes: notes, cable_type: cable_type, box_id: box_id,
-      job_id: job&.id, result: job&.result, created_at: created_at, updated_at: updated_at }
+      job_id: job&.id, job_status: job&.status, job_error: job&.error, result: job&.result, created_at: created_at, updated_at: updated_at }
   end
 end

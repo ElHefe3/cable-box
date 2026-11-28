@@ -115,6 +115,16 @@ paths:
         "200": { description: Item, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /items/{id}/retry:
+    post:
+      summary: Put a failed identification back in the queue (phone token)
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { description: Item with a queued job, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /items/{id}/photo:
     get:
       summary: The item photo (phone or agent token)
@@ -216,6 +226,24 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /jobs/{id}/fail:
+    post:
+      summary: Mark a claimed job as failed, with a reason (agent token)
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 300 }
+      responses:
+        "200": { description: Failed, content: { application/json: { schema: { $ref: "#/components/schemas/Job" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
   /jobs/{id}/release:
     post:
       summary: Return a claimed job to the queue (agent token)
@@ -309,6 +337,8 @@ components:
         id: { type: string, format: uuid }
         item_id: { type: string, format: uuid }
         status: { enum: [queued, claimed, identified, needs_human, failed] }
+        error: { type: [string, "null"] }
+        attempts: { type: integer }
         claimed_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
     Item:
@@ -323,6 +353,8 @@ components:
         cable_type: { type: [string, "null"] }
         box_id: { type: [string, "null"], format: uuid }
         job_id: { type: [string, "null"], format: uuid }
+        job_status: { type: [string, "null"] }
+        job_error: { type: [string, "null"] }
         result: { oneOf: [ { $ref: "#/components/schemas/IdentificationResult" }, { type: "null" } ] }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
