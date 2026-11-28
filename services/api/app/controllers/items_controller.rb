@@ -34,7 +34,8 @@ class ItemsController < ApplicationController
   def update
     item = Item.find(params[:id])
     attrs = params.permit(:name, :notes, :cable_type, :disposition, :box_id).to_h
-    if attrs["box_id"].present? && !Box.exists?(attrs["box_id"])
+    # Match on the id column explicitly: a bare exists?(value) lets the value's type decide the query.
+    if attrs["box_id"].present? && !Box.exists?(id: attrs["box_id"].to_s)
       return render_error(:unprocessable_entity, "invalid", "Box does not exist")
     end
 

@@ -1,0 +1,53 @@
+name: security
+# Static analysis and known-vulnerability checks. Also runs weekly: new advisories appear over time
+# even when the code does not change.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+permissions:
+  contents: read
+jobs:
+  api:
+    name: API static analysis and gem advisories
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.4.13"
+          bundler-cache: true
+          working-directory: services/api
+      - name: Brakeman (Rails static analysis; also flags a vulnerable Ruby version)
+        run: bin/brakeman --no-pager --exit-on-warn
+      - name: bundler-audit (gem advisories)
+        run: bin/bundler-audit check --update
+  mcp:
+    name: MCP server npm advisories
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: services/mcp
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: services/mcp
+  rust:
+    name: Rust advisories
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rustsec/audit-check@v2.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          working-directory: apps/cables/src-tauri
