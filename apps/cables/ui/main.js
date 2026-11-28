@@ -202,6 +202,27 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       updateSync();
     },
   });
+  // Very large text: when the header and the tab bar together would cover over half the screen, let
+  // the whole page scroll instead. The size is measured with the dock's own cap lifted so the
+  // decision does not flip back and forth.
+  {
+    const app = document.querySelector(".app");
+    const header = document.querySelector(".app-header");
+    const dockBar = document.querySelector(".dock");
+    const fit = () => {
+      app.classList.add("measuring");
+      const used = header.offsetHeight + dockBar.offsetHeight;
+      app.classList.remove("measuring");
+      app.classList.toggle("cramped", used > window.innerHeight * 0.5);
+    };
+    if (typeof ResizeObserver === "function") {
+      const observer = new ResizeObserver(fit);
+      observer.observe(header);
+      observer.observe(dockBar);
+    }
+    window.addEventListener("resize", fit);
+    fit();
+  }
   // One place for every kind of Back: header arrow, gesture, hardware key, browser history.
   navigation.setBlocker(() => {
     if (current?.name === "manual" && manualVisit && JSON.stringify(manualVisit.draft) !== manualVisit.initial) {

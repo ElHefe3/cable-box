@@ -43,7 +43,7 @@ export async function openBrowser(t, { width = 360, height = 800, scale = 1 } = 
   const port = await until(async () => {
     if (launchError) throw launchError;
     try { return (await readFile(resolve(profile, "DevToolsActivePort"), "utf8")).split(/\r?\n/)[0]; }
-    catch (error) { if (error.code !== "ENOENT") throw error; }
+    catch (error) { if (!["ENOENT", "EBUSY", "EPERM"].includes(error.code)) throw error; }
   }, "Chrome to start");
   const [tab] = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   socket = new WebSocket(tab.webSocketDebuggerUrl);

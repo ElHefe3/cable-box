@@ -135,3 +135,16 @@ main {
 
 .capture-screen, .capture-screen > section { min-inline-size: 0; }
 
+
+/* With very large text the header and the tab bar together would cover most of the screen. Then the
+   whole page scrolls instead (header, content, tab bar in order) so the content gets the room. */
+.app.measuring .dock { max-height: none; }
+.app.cramped { block-size: auto; min-block-size: 100dvh; grid-template-rows: auto auto auto; }
+.app.cramped main { overflow: visible; }
+.app.cramped .dock { max-height: none; overflow: visible; }
+.sync-button [role="status"] {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}

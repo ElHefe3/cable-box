@@ -46,15 +46,21 @@ for (const { name, open } of screens) {
     await open(b);
     await b.evaluate(`document.documentElement.style.fontSize = "200%"`);
     await b.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+    const cramped = await b.evaluate(`document.querySelector(".app").classList.contains("cramped")`);
     const m = await measure(b);
+    if (cramped) {
+      await b.evaluate(`document.querySelector(".dock").scrollIntoView({ block: "end" })`);
+      await b.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))");
+    }
+    const reachable = await measure(b);
     assert.ok(m.pageOverflow <= 1, `${name}: page scrolls sideways by ${m.pageOverflow}px`);
     assert.ok(m.mainOverflow <= 1, `${name}: content wider than the screen by ${m.mainOverflow}px`);
     assert.deepEqual(m.buttonsOffscreenX, [], `${name}: buttons off screen`);
     assert.deepEqual(m.smallTargets, [], `${name}: touch targets under 48px`);
     assert.deepEqual(m.clippedText, [], `${name}: clipped text`);
-    assert.notEqual(m.dockVisible, false, `${name}: tab bar not fully on screen`);
+    assert.notEqual(reachable.dockVisible, false, `${name}: tab bar cannot be brought fully on screen`);
     assert.deepEqual(m.stackedLetters, [], `${name}: dock buttons wrap letter by letter`);
-    assert.ok(m.dockHeightRatio <= 0.37, `${name}: the dock fills ${Math.round(m.dockHeightRatio * 100)}% of the screen`);
+    assert.ok(cramped || m.dockHeightRatio <= 0.37, `${name}: the dock fills ${Math.round(m.dockHeightRatio * 100)}% of the screen`);
     assert.ok(m.mainVisibleRatio >= 0.2, `${name}: only ${Math.round(m.mainVisibleRatio * 100)}% of the screen shows content`);
     assert.notEqual(m.headerVisible, false, `${name}: header off screen`);
     if (process.env.CABLES_SCREENSHOTS === "1" || process.env.CABLES_SCREENSHOTS === "states") {

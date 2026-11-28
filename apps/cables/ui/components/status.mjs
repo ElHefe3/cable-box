@@ -1,5 +1,4 @@
 export const statuses = {
-  identification_failed: ["Identification failed", "!", "error"],
   draft: ["Draft", "○", "info"],
   queued: ["Waiting to upload", "↑", "info"],
   uploading: ["Uploading", "↑", "info"],
