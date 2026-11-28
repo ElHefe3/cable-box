@@ -171,6 +171,45 @@
         }
       }
     },
+    "ItemInput": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cable_type": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "ItemPhoto": {
+      "type": "object",
+      "required": [
+        "id",
+        "sha256"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      }
+    },
     "Pairing": {
       "type": "object",
       "required": [
@@ -242,6 +281,13 @@
         "attempts": {
           "type": "integer"
         },
+        "extra_photo_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
         "claimed_at": {
           "type": [
             "string",
@@ -306,6 +352,16 @@
             "null"
           ],
           "format": "uuid"
+        },
+        "photo_count": {
+          "type": "integer"
+        },
+        "extra_photo_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
         },
         "job_status": {
           "type": [

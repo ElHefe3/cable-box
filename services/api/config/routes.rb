@@ -8,7 +8,9 @@ Rails.application.routes.draw do
   resources :boxes, only: %i[index show create]
   patch "boxes/:id" => "boxes#update"
   patch "items/:id" => "items#update"
-  resources :items, only: %i[index show destroy] do
+  resources :items, only: %i[index show destroy create] do
+    post "photos" => "item_photos#create", on: :member
+    get "photos/:photo_id" => "item_photos#show", on: :member
     get :photo, on: :member
     post :retry, on: :member
   end
@@ -17,6 +19,7 @@ Rails.application.routes.draw do
     get :photo, on: :member
     post :result, on: :member
     post :release, on: :member
+    get "photos/:photo_id" => "job_photos#show", on: :member
     post :fail, on: :member
   end
 end

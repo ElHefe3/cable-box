@@ -1,11 +1,21 @@
 class ItemsController < ApplicationController
-  before_action :require_device!, only: %i[update destroy retry]
+  before_action :require_device!, only: %i[create update destroy retry]
 
   def index
     render json: { items: Item.includes(:job).order(created_at: :desc).limit(200).map(&:as_api) }
   end
 
   def show = render(json: Item.find(params[:id]).as_api)
+
+  # An item made by hand, without a photo. It has no identification job.
+  def create
+    item = Item.new(params.permit(:name, :notes, :cable_type).to_h)
+    if item.save
+      render json: item.as_api, status: :created
+    else
+      render_error :unprocessable_entity, "invalid", item.errors.full_messages.to_sentence
+    end
+  end
 
   # Disposition and details are the owner's; they never touch the identification result.
   def update

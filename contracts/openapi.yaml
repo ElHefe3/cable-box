@@ -72,6 +72,18 @@ paths:
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
   /items:
+    post:
+      summary: Create an item by hand, without a photo (phone token). It has no identification job.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemInput" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
     get:
       summary: List items, newest first (phone token)
       responses:
@@ -125,6 +137,36 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /items/{id}/photos:
+    post:
+      summary: Add another photo to an item (phone token)
+      description: Raw image body, idempotent on Idempotency-Key. A needs-human or failed identification goes back to the queue.
+      parameters:
+        - { $ref: "#/components/parameters/Id" }
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string } }
+        - { name: X-Content-SHA256, in: header, required: true, schema: { type: string, pattern: "^[0-9a-f]{64}$" } }
+      requestBody:
+        required: true
+        content:
+          image/*: { schema: { type: string, format: binary } }
+      responses:
+        "201": { description: Stored, content: { application/json: { schema: { $ref: "#/components/schemas/ItemPhoto" } } } }
+        "200": { description: Already stored for this key, content: { application/json: { schema: { $ref: "#/components/schemas/ItemPhoto" } } } }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /items/{id}/photos/{photo_id}:
+    get:
+      summary: An extra photo of an item (phone token)
+      parameters: [ { $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/PhotoId" } ]
+      responses:
+        "200": { description: Image bytes, content: { image/*: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /items/{id}/photo:
     get:
       summary: The item photo (phone or agent token)
@@ -226,6 +268,15 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /jobs/{id}/photos/{photo_id}:
+    get:
+      summary: An extra photo of the item behind a job (agent token)
+      parameters: [ { $ref: "#/components/parameters/Id" }, { $ref: "#/components/parameters/PhotoId" } ]
+      responses:
+        "200": { description: Image bytes, content: { image/*: { schema: { type: string, format: binary } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
   /jobs/{id}/fail:
     post:
       summary: Mark a claimed job as failed, with a reason (agent token)
@@ -259,6 +310,7 @@ components:
     bearer: { type: http, scheme: bearer }
   parameters:
     Id: { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+    PhotoId: { name: photo_id, in: path, required: true, schema: { type: string, format: uuid } }
   responses:
     Error:
       description: Error envelope
@@ -317,6 +369,18 @@ components:
         api_version: { type: integer }
         features: { type: array, items: { type: string } }
         max_upload_bytes: { type: integer }
+    ItemInput:
+      type: object
+      properties:
+        name: { type: [string, "null"] }
+        notes: { type: [string, "null"] }
+        cable_type: { type: [string, "null"] }
+    ItemPhoto:
+      type: object
+      required: [id, sha256]
+      properties:
+        id: { type: string, format: uuid }
+        sha256: { type: string }
     Pairing:
       type: object
       required: [device_id, token]
@@ -339,6 +403,7 @@ components:
         status: { enum: [queued, claimed, identified, needs_human, failed] }
         error: { type: [string, "null"] }
         attempts: { type: integer }
+        extra_photo_ids: { type: array, items: { type: string, format: uuid } }
         claimed_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
     Item:
@@ -353,6 +418,8 @@ components:
         cable_type: { type: [string, "null"] }
         box_id: { type: [string, "null"], format: uuid }
         job_id: { type: [string, "null"], format: uuid }
+        photo_count: { type: integer }
+        extra_photo_ids: { type: array, items: { type: string, format: uuid } }
         job_status: { type: [string, "null"] }
         job_error: { type: [string, "null"] }
         result: { oneOf: [ { $ref: "#/components/schemas/IdentificationResult" }, { type: "null" } ] }
