@@ -25,6 +25,16 @@ flowchart LR
     Updater -->|restart, health check, rollback| API
 ```
 
+## Screens
+
+These are the app's own screens, rendered from the real UI code against a mocked core with invented sample data and a placeholder cable drawing. The same screens run on a real phone against a real server (see Status).
+
+| Capture | Review | Box created | Box label |
+| --- | --- | --- | --- |
+| <img src="docs/design/screens/capture/mixed-360x800-dark.png" width="200" alt="Capture screen with photos waiting, uploaded and failed"> | <img src="docs/design/screens/review/review-360x800-dark.png" width="200" alt="Review screen with an AI suggestion to recycle and the reason"> | <img src="docs/design/screens/boxes/created-360x800-dark.png" width="200" alt="Box created sheet offering to print the label"> | <img src="docs/design/screens/box-qr/label-360x800-dark.png" width="200" alt="Printable box label with a QR code"> |
+
+The suggestion never acts by itself: nothing changes until you tap Keep, Recycle or Leave undecided.
+
 ## Repository layout
 
 | Path | Contents |
