@@ -23,3 +23,7 @@ The Android WebView, system gesture, physical camera, durable outbox across an a
 ## Data adapter evidence
 
 The Chrome suite also opens the production entry point with a mocked Tauri core. It verifies newest-first local drafts with **Uploaded** and **Waiting to upload** states, one pending upload in the sync indicator, and unavailable box inventory. The test uses invented outbox records. The native fallback is shown at [360 × 800 light](screens/adapter/local-items-360x800-light.png), [360 × 800 dark](screens/adapter/local-items-360x800-dark.png), [412 × 915 light](screens/adapter/local-items-412x915-light.png) and [412 × 915 dark](screens/adapter/local-items-412x915-dark.png).
+
+## App icon
+
+The app icon uses a bold coiled cable and plug in deep green on the light canvas colour. The [SVG and PNG sources](../../apps/cables/src-tauri/icons/source/) include a transparent foreground sized for Android adaptive icons; the [preview](screens/app-icon/preview.png) shows the mark at common sizes on light and dark backgrounds.
