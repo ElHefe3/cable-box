@@ -25,7 +25,7 @@ Verified on Windows with Ruby 3.4 (run `ruby bin/rails ...` if `bin/rails` picks
 
 ## Endpoints in the tracer-bullet subset
 
-All except `/health` need `Authorization: Bearer <token>`. `API_TOKEN` is the phone, `MCP_API_TOKEN` is the agent. Errors are `{"error":{"code","message"}}`.
+All except `/health` need `Authorization: Bearer <token>`. Phones use a token from pairing (below), the agent uses `MCP_API_TOKEN`. Errors are `{"error":{"code","message"}}`.
 
 | Call | Who | What |
 | --- | --- | --- |
@@ -36,4 +36,8 @@ All except `/health` need `Authorization: Bearer <token>`. `API_TOKEN` is the ph
 | `GET /jobs/{id}/photo` | agent | The photo bytes. |
 | `POST /jobs/{id}/result` | agent | JSON validated against `contracts/schemas/identification-result.schema.json`. |
 
-Not yet built: device pairing (`decl-blr.32`), boxes, editing and deleting items, `/capabilities`.
+Not yet built: boxes, editing and deleting items, `/capabilities`.
+
+## Pairing a phone
+
+On the server: `bin/rails pairing:create` prints a one-time code (valid 15 minutes, works once). The phone sends it to `POST /pairing/redeem` and gets a device token, which is shown once; only its digest is stored. `bin/rails devices:list` shows paired phones and `bin/rails "devices:revoke[ID]"` locks one out immediately.

@@ -2,6 +2,7 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
   get "health" => "health#show"
 
+  post "pairing/redeem" => "pairing#redeem"
   post "uploads" => "uploads#create"
   resources :items, only: %i[index show]
   post "jobs/claim" => "jobs#claim"

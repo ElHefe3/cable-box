@@ -22,6 +22,29 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Health" }
+  /pairing/redeem:
+    post:
+      summary: Exchange a one-time pairing code for a device token (no authentication)
+      description: The owner creates the code on the server (bin/rails pairing:create). It works once and expires after 15 minutes. Rate limited.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string }
+                name: { type: string, description: Shown in the device list }
+      responses:
+        "201":
+          description: Paired. The token is shown once; only its digest is stored.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Pairing" }
+        "401": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
   /uploads:
     post:
       summary: Upload one photo (phone token)
@@ -143,6 +166,12 @@ components:
         status: { const: ok }
         service: { type: string }
         version: { type: string }
+    Pairing:
+      type: object
+      required: [device_id, token]
+      properties:
+        device_id: { type: string, format: uuid }
+        token: { type: string }
     Upload:
       type: object
       required: [id, sha256, job_id]

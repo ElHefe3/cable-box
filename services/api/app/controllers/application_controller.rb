@@ -8,10 +8,10 @@ class ApplicationController < ActionController::API
 
   private
 
-  # Device tokens come from pairing (decl-blr.32); until then one configured token per role.
+  # Phones use a token from pairing (revocable); the agent uses MCP_API_TOKEN.
   def authenticate!
     token = request.authorization.to_s[/\ABearer (.+)\z/, 1]
-    @role = if token && secure_equal(token, ENV["API_TOKEN"])
+    @role = if token && Device.authenticate(token)
       :device
     elsif token && secure_equal(token, ENV["MCP_API_TOKEN"])
       :agent
