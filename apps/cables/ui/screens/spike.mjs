@@ -1,33 +1,16 @@
+import { createCaptureSession } from "./capture.mjs";
 import { statusChip } from "../components/status.mjs";
 import { itemDisplayStatus, itemFromOutbox } from "../api.mjs";
 
 export function captureTools(api, refresh, connection, log) {
-  let saving = false;
   let uploading = false;
-  let photoMessage = "";
   let uploadMessage = "";
-  let selectedPhoto;
   let paint = () => {};
-
-  async function save() {
-    if (!selectedPhoto || saving) return;
-    saving = true;
-    photoMessage = "Saving photo…";
-    paint();
-    try {
-      const item = await api.savePhoto(selectedPhoto);
-      selectedPhoto = undefined;
-      photoMessage = "Saved on this phone";
-      log(`Saved to outbox as ${item.id.slice(0, 8)}`);
-      await refresh();
-    } catch (error) {
-      photoMessage = "Couldn’t save photo";
-      log(`Save error: ${error}`);
-    } finally {
-      saving = false;
-      paint();
-    }
-  }
+  let activeModel;
+  const session = createCaptureSession(api, {
+    refresh, canUpload: () => activeModel?.paired && navigator.onLine && !activeModel.offline,
+    changed: () => paint(),
+  });
 
   async function flush() {
     if (uploading) return;
@@ -43,44 +26,52 @@ export function captureTools(api, refresh, connection, log) {
     mount(name, main, actions, model) {
       paint = () => {};
       if (name === "capture") {
+        activeModel = model;
         main.innerHTML = `
-          <section class="cables-card">
+          <section class="stack capture-screen">
             <p class="cables-copy">Fit both cable ends in the frame.</p>
             <button type="button" class="cables-button" data-pick="pick" data-focus="gallery">Pick from gallery</button>
             <input id="cam" type="file" class="file-picker" tabindex="-1" aria-hidden="true" accept="image/*" capture="environment">
-            <input id="pick" type="file" class="file-picker" tabindex="-1" aria-hidden="true" accept="image/*">
-          </section>
-          <p id="capture-message" role="status"></p>
-          <button type="button" class="cables-button" id="retry-save" data-focus="retry-save" hidden>Retry save</button>`;
-        if (model.captureIllustration) {
-          const image = document.createElement("img");
-          image.className = "photo";
-          image.src = model.captureIllustration;
-          image.alt = "Illustrated cable placeholder";
-          main.querySelector("section").prepend(image);
-        }
+            <input id="pick" type="file" class="file-picker" tabindex="-1" aria-hidden="true" accept="image/*" multiple>
+            <p id="capture-message" role="status"></p>
+            <button type="button" class="cables-button" id="retry-save" data-focus="retry-save" hidden>Retry save</button>
+            <section aria-labelledby="session-title"><h2 class="cables-title" id="session-title">This session</h2><p id="session-count" class="cables-muted"></p><ul class="capture-strip" id="capture-strip"></ul></section>
+            <p id="capture-upload-message" role="status"></p>
+            <button type="button" class="cables-button" id="capture-upload">Upload now</button>
+            <button type="button" class="cables-button" data-open="pair" id="capture-pair">Pair this phone</button>
+          </section>`;
         actions.innerHTML = `<button type="button" class="cables-button cables-button--primary" data-pick="cam" data-focus="shutter">Take photo</button>`;
-        const inputs = main.querySelectorAll("input");
         const buttons = [...main.querySelectorAll("[data-pick]"), ...actions.children];
-        for (const button of buttons) {
-          button.onclick = () => main.querySelector(`#${button.dataset.pick}`).click();
+        for (const button of buttons) button.onclick = () => {
+          try { main.querySelector(`#${button.dataset.pick}`).click(); }
+          catch { session.message = "Camera or gallery unavailable. Try picking from gallery."; paint(); }
+        };
+        for (const input of main.querySelectorAll("input")) {
+          input.onchange = () => { const files = [...input.files]; input.value = ""; void session.select(files); };
+          input.oncancel = () => { void session.select([]); };
         }
-        for (const input of inputs) {
-          input.onchange = () => {
-            const [file] = input.files;
-            input.value = "";
-            if (!file || saving) return;
-            selectedPhoto = file;
-            void save();
-          };
-        }
-        const message = main.querySelector("#capture-message");
-        const retry = main.querySelector("#retry-save");
-        retry.onclick = save;
+        main.querySelector("#retry-save").onclick = () => void session.retry();
+        main.querySelector("#capture-upload").onclick = () => void session.upload();
         paint = () => {
-          message.textContent = photoMessage;
-          retry.hidden = !selectedPhoto || saving;
-          for (const button of buttons) button.disabled = saving;
+          main.querySelector("#capture-message").textContent = session.message;
+          main.querySelector("#retry-save").hidden = !session.retryFiles.length || session.saving;
+          for (const button of buttons) button.disabled = session.saving;
+          main.querySelector("#session-count").textContent = `${session.photos.length} ${session.photos.length === 1 ? "photo" : "photos"} saved`;
+          const list = main.querySelector("#capture-strip");
+          list.replaceChildren(...session.photos.map(photo => {
+            const record = model.outbox?.find(entry => entry.id === photo.id) ?? photo.record;
+            const row = document.createElement("li"); row.className = "capture-photo";
+            const image = document.createElement("img"); image.src = photo.url; image.alt = "Saved photo";
+            const label = document.createElement("span");
+            label.textContent = session.uploading && record.state !== "uploaded" ? "Uploading" : ({ queued: "Waiting to upload", uploading: "Uploading", uploaded: "Uploaded", failed: "Upload failed" }[record.state] ?? "Waiting to upload");
+            row.append(image, label);
+            if (record.state === "failed" && record.last_error) { const reason = document.createElement("span"); reason.className = "cables-field__error"; reason.textContent = record.last_error; row.append(reason); }
+            return row;
+          }));
+          const note = main.querySelector("#capture-upload-message");
+          note.textContent = !model.paired ? "Uploads wait for pairing." : !navigator.onLine || model.offline ? "Offline. Photos stay on this phone until you reconnect." : session.uploadMessage;
+          main.querySelector("#capture-pair").hidden = model.paired;
+          main.querySelector("#capture-upload").disabled = !model.paired || !navigator.onLine || model.offline || session.uploading;
         };
       } else if (name === "uploads") {
         main.innerHTML = `
