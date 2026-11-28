@@ -52,5 +52,5 @@ class Job < ApplicationRecord
     []
   end
 
-  def as_api = { id: id, item_id: item_id, status: status, error: error, attempts: attempts, claimed_at: claimed_at, created_at: created_at }
+  def as_api = { id: id, item_id: item_id, status: status, error: error, attempts: attempts, extra_photo_ids: item.extra_photos.map(&:id), claimed_at: claimed_at, created_at: created_at }
 end

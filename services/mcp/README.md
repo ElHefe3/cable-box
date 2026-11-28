@@ -14,7 +14,7 @@ claude mcp add --transport stdio --env API_BASE_URL=https://api.example.invalid 
 
 ## Tools
 
-- `claim_jobs`: claim up to 10 jobs (default 5), returning job IDs and photos.
+- `claim_jobs`: claim up to 10 jobs (default 5), returning job IDs and photos. Each job comes with its main photo and up to three more photos of the same item.
 - `submit_result`: submit an identification result; API validation errors are returned for correction and resubmission.
 - `release_job`: return a claimed job to the queue when it cannot be completed.
 - `fail_job`: mark a claimed job as failed with a short reason when no one could identify the photo (corrupt, not a cable at all). The owner sees the reason and can retry.

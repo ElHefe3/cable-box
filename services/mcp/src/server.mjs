@@ -27,7 +27,7 @@ async function request(path, options = {}) {
 }
 const failure = error => ({ isError: true, content: [{ type: 'text', text: error.message }] });
 server.registerTool('claim_jobs', {
-  description: 'Claim up to 10 queued jobs and retrieve each photo for identification.',
+  description: 'Claim up to 10 queued jobs and retrieve their photos for identification. Each job starts with a "Job ID" line followed by its main photo; an item may have up to three more photos (for example the other end of a cable), each announced by a line saying which job and photo number it is. Judge the cable from all of them together.',
   inputSchema: { limit: z.number().int().min(1).max(10).default(5) }
 }, async ({ limit }) => {
   const claimed = [];
@@ -36,20 +36,27 @@ server.registerTool('claim_jobs', {
       const response = await request('/jobs/claim', { method: 'POST' });
       if (response.status === 204) break;
       const job = await response.json();
-      claimed.push(job.id);
+      claimed.push(job);
     }
     if (!claimed.length) return { content: [{ type: 'text', text: 'The job queue is empty.' }] };
     const content = [];
-    for (const id of claimed) {
-      const photo = await request(jobPath(id, 'photo'));
+    const image = async (path, id) => {
+      const photo = await request(path);
       const mimeType = photo.headers.get('content-type')?.split(';')[0].trim();
       if (!mimeType?.startsWith('image/')) throw new Error(`Photo for job ${id} has no image content type`);
-      content.push({ type: 'text', text: `Job ID: ${id}` }, { type: 'image', data: Buffer.from(await photo.arrayBuffer()).toString('base64'), mimeType });
+      return { type: 'image', data: Buffer.from(await photo.arrayBuffer()).toString('base64'), mimeType };
+    };
+    for (const { id, extra_photo_ids: extras = [] } of claimed) {
+      content.push({ type: 'text', text: `Job ID: ${id}` }, await image(jobPath(id, 'photo'), id));
+      const more = extras.slice(0, 3);
+      for (const [index, photoId] of more.entries()) {
+        content.push({ type: 'text', text: `Another photo of job ${id} (photo ${index + 2} of ${more.length + 1})` }, await image(`/jobs/${id}/photos/${photoId}`, id));
+      }
     }
     return { content };
   } catch (error) {
     const unreleased = [];
-    for (const id of claimed) {
+    for (const { id } of claimed) {
       try { await request(jobPath(id, 'release'), { method: 'POST' }); } catch { unreleased.push(id); }
     }
     return failure(new Error(`${error.message}${unreleased.length ? `; could not release jobs: ${unreleased.join(', ')}` : ''}`));

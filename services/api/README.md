@@ -38,6 +38,8 @@ All except `/health` need `Authorization: Bearer <token>`. Phones use a token fr
 | `POST /jobs/{id}/result` | agent | JSON validated against `contracts/schemas/identification-result.schema.json`. |
 | `POST /jobs/{id}/fail` | agent | Marks a claimed job failed with a reason. A claim older than 15 minutes is taken back automatically; after 3 abandoned attempts the job fails by itself. |
 | `POST /items/{id}/retry` | phone | Puts a failed identification back in the queue. |
+| `POST /items` | phone | Creates an item by hand (name, notes, cable_type), with no photo and no identification job. |
+| `POST /items/{id}/photos` | phone | Adds another photo (same headers as `/uploads`). An unsure or failed identification goes back to the queue. `GET /items/{id}/photos/{photo_id}` returns it; agents use `GET /jobs/{id}/photos/{photo_id}`. |
 
 Not yet built: box deletion (codes are never reused), search.
 
