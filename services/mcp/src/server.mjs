@@ -56,7 +56,7 @@ server.registerTool('claim_jobs', {
   }
 });
 server.registerTool('submit_result', {
-  description: 'Submit a result for a claimed job. Result requires job_id and status (identified or needs_human); optional cable has type, connectors, visible_length_cm, markings, likely_standard and condition_notes; recommendation has action (keep, recycle or undecided) and reason; confidence is 0..1, and needs_human and needs_human_reason may be supplied. Unknown is valid: omit unknown facts or use null where allowed. Set status to needs_human when unsure. The API validates the full contract and returns errors you can fix and resubmit.',
+  description: 'Submit a result for a claimed job. Result requires job_id and status (identified or needs_human); optional cable has type (text), connectors (a list of text, one per visible end), visible_length_cm (a number or null), markings (one text string or null, not a list), likely_standard (text or null) and condition_notes (text or null); recommendation has action (keep, recycle or undecided) and reason; confidence is 0..1, and needs_human and needs_human_reason may be supplied. Unknown is valid: omit unknown facts or use null where allowed. Set status to needs_human when unsure. The API validates the full contract and returns errors you can fix and resubmit.',
   inputSchema: { job_id: z.string().min(1), result: z.record(z.string(), z.unknown()) }
 }, async ({ job_id, result }) => {
   try {
