@@ -4,6 +4,10 @@ class BoxesController < ApplicationController
   def index
     boxes = Box.includes(:items).order(:created_at)
     boxes = boxes.where(code: Box.normalise_code(params[:code])) if params[:code].present?
+    if params[:q].present?
+      like = "%#{Box.sanitize_sql_like(params[:q].to_s.strip.first(100))}%"
+      boxes = boxes.where("boxes.label ILIKE :q OR boxes.description ILIKE :q OR boxes.code ILIKE :q", q: like)
+    end
     render json: { boxes: boxes.map(&:as_api) }
   end
 

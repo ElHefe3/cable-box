@@ -1,8 +1,21 @@
 class ItemsController < ApplicationController
   before_action :require_device!, only: %i[create update destroy retry]
 
+  # Text search is literal (no LIKE patterns) and covers the owner's fields and the agent's result.
+  # Filters: q, box_id, disposition, status. Newest first, at most `limit` (default 200, max 500).
   def index
-    render json: { items: Item.includes(:job).order(created_at: :desc).limit(200).map(&:as_api) }
+    limit = params.fetch(:limit, 200).to_i.clamp(1, 500)
+    items = Item.includes(:job, :extra_photos).left_joins(:job).order(created_at: :desc).limit(limit)
+    items = items.where(box_id: params[:box_id]) if params[:box_id].present?
+    items = items.where(disposition: params[:disposition]) if params[:disposition].present?
+    items = items.where(status: params[:status]) if params[:status].present?
+    if params[:q].present?
+      like = "%#{Item.sanitize_sql_like(params[:q].to_s.strip.first(100))}%"
+      items = items.where(
+        "items.name ILIKE :q OR items.notes ILIKE :q OR items.cable_type ILIKE :q OR jobs.result::text ILIKE :q", q: like
+      )
+    end
+    render json: { items: items.map(&:as_api), limit: limit }
   end
 
   def show = render(json: Item.find(params[:id]).as_api)
