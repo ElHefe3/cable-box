@@ -9,6 +9,7 @@ Everything here runs on the server. GitHub never connects to it: the promotion w
 | `updater/update.sh` | Pulls the promoted image, restarts the API, waits for `/health`, rolls back if it does not come up. |
 | `updater/cables-updater.service`, `.timer` | systemd units that run the updater every five minutes. |
 | `bucket.md` | How the owner creates the photo bucket and its key. |
+| `backup.md`, `backup/` | Back up and restore the database and the photos; `backup/test.sh` proves it with throwaway containers. |
 
 ## First install
 
