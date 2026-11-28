@@ -11,7 +11,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - "127.0.0.1:3000:3000"   # put an HTTPS reverse proxy in front; never expose this port directly
+      - "127.0.0.1:${CABLES_PORT:-3000}:3000"   # put an HTTPS reverse proxy in front; never expose this port directly
   db:
     image: docker.io/library/postgres:17
     restart: unless-stopped
