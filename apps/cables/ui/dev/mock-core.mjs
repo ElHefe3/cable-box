@@ -77,9 +77,15 @@ export function createMockAdapter(requestedFixture = "all", {
     if (fixture === "review_no_reason") result.reason = null;
   }
   let flushTail = Promise.resolve();
+  let pairedUrl = "https://example.invalid";
 
   async function invoke(command, args, options) {
     switch (command) {
+      case "pair":
+        if (!/^https?:\/\//.test(args.baseUrl) || !args.code.trim() || args.code === "ERROR") throw "Enter a valid server URL and pairing code.";
+        pairedUrl = args.baseUrl; return { paired: true, base_url: pairedUrl };
+      case "server_status": return { paired: Boolean(pairedUrl), base_url: pairedUrl };
+      case "unpair": pairedUrl = null; return;
       case "app_info":
         return { data_dir: "mock://cables", outbox_count: records.length };
       case "list_outbox":
@@ -106,8 +112,8 @@ export function createMockAdapter(requestedFixture = "all", {
         return { ...outbox };
       }
       case "flush_outbox": {
-        if (typeof args?.token !== "string") throw new Error("expected a token string");
-        if (!/^https?:\/\//.test(args.baseUrl?.trim() ?? "")) {
+        if (!args && !pairedUrl) throw new Error("Pair this phone first.");
+        if (args && !/^https?:\/\//.test(args.baseUrl?.trim() ?? "")) {
           throw new Error("server URL must start with http:// or https://");
         }
         const flush = flushTail.then(async () => {

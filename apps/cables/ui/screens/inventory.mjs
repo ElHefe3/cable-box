@@ -8,6 +8,7 @@ export const screenTitles = {
   capture: "Capture",
   uploads: "Uploads and identification",
   settings: "Settings",
+  pair: "Server pairing",
   review: "Review cable",
   item: "Item details",
   manual: "Cable details",

@@ -9,10 +9,6 @@ export function captureTools(api, refresh, connection, log) {
   let selectedPhoto;
   let paint = () => {};
 
-  function setting(key) {
-    return localStorage.getItem(key) ?? "";
-  }
-
   async function save() {
     if (!selectedPhoto || saving) return;
     saving = true;
@@ -33,31 +29,14 @@ export function captureTools(api, refresh, connection, log) {
     }
   }
 
-  async function flush(baseUrl, token) {
+  async function flush() {
     if (uploading) return;
-    if (!baseUrl) {
-      uploadMessage = "Set the server URL in Settings.";
-      paint();
-      return;
-    }
-    uploading = true;
-    uploadMessage = "Uploading photos…";
-    paint();
+    uploading = true; uploadMessage = "Uploading photos..."; paint();
     try {
-      const report = await api.flushOutbox(baseUrl, token);
-      if (report.uploaded && baseUrl === setting("url") && token === setting("token")) {
-        connection("connected");
-      }
-      uploadMessage = `${report.uploaded} uploaded · ${report.failed} failed · ${report.remaining} pending`;
-      log(uploadMessage);
-    } catch (error) {
-      uploadMessage = "Couldn’t upload photos. Check Settings and retry.";
-      log(`Upload error: ${error}`);
-    } finally {
-      await refresh();
-      uploading = false;
-      paint();
-    }
+      const report = await api.flushOutbox();
+      uploadMessage = `${report.uploaded} uploaded - ${report.failed} failed - ${report.remaining} pending`;
+    } catch (error) { uploadMessage = `Could not upload photos: ${error.message ?? error}`; }
+    finally { await refresh(); uploading = false; paint(); }
   }
 
   return {
@@ -120,13 +99,13 @@ export function captureTools(api, refresh, connection, log) {
         const empty = main.querySelector("#outbox-empty");
         const message = main.querySelector("#upload-message");
         const offlineNote = main.querySelector("#offline-note");
-        flushButton.onclick = () => flush(setting("url"), setting("token"));
+        flushButton.onclick = flush;
         main.querySelector("#refresh").onclick = refresh;
         paint = () => {
-          flushButton.disabled = uploading;
+          flushButton.disabled = uploading || !model.paired;
+          if (!model.paired) { message.hidden = false; message.textContent = "Uploads wait for pairing. Open Settings to pair this phone."; }
           flushButton.textContent = model.outbox?.some(({ state }) => state === "failed") ? "Retry upload" : "Upload now";
-          message.hidden = !uploadMessage;
-          message.textContent = uploadMessage;
+          if (model.paired) { message.hidden = !uploadMessage; message.textContent = uploadMessage; }
           empty.hidden = !model.outboxError && Boolean(model.outbox?.length);
           empty.textContent = model.outboxError
             ? "Couldn’t load the outbox. Choose Refresh to try again."
@@ -152,8 +131,8 @@ export function captureTools(api, refresh, connection, log) {
             details.className = "cables-muted";
             const size = Math.round((record?.size ?? 0) / 1024);
             const attempts = record?.attempts === 1 ? "1 attempt" : `${record?.attempts ?? 0} attempts`;
-            const server = record.server_id ? ` · Server ID ${String(record.server_id).slice(0, 8)}` : "";
-            details.textContent = `${size} KB · ${attempts}${server}`;
+            const server = record?.server_id ? ` - Server ID ${String(record.server_id).slice(0, 8)}` : "";
+            details.textContent = `${size} KB - ${attempts}${server}`;
             const image = item.photos?.[0]?.url && document.createElement("img");
             if (image) { image.src = item.photos[0].url; image.alt = ""; image.className = "thumb"; row.append(image); }
             const body = document.createElement("div");
@@ -171,52 +150,30 @@ export function captureTools(api, refresh, connection, log) {
           }));
         };
       } else if (name === "settings") {
-        main.innerHTML = `
-          <div class="stack">
-            <section class="cables-card">
-              <h2 class="cables-title">Device pairing</h2>
-              <button type="button" class="cables-button" data-open="pair" data-focus="pair">Pair this phone</button>
-            </section>
-            <section class="cables-card">
-              <h2 class="cables-title">Capture diagnostics</h2>
-              <p class="cables-muted">Temporary upload settings are stored on this device.</p>
-              <div class="cables-field">
-                <label for="url">Server URL</label>
-                <input id="url" type="text" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://example.invalid">
-              </div>
-              <div class="cables-field">
-                <label for="token">Dev token</label>
-                <input id="token" type="password" autocomplete="off">
-              </div>
-              <button type="button" class="cables-button" id="gum" data-focus="camera-check">Try getUserMedia</button>
-              <pre class="diagnostics" id="log" aria-label="Diagnostic log"></pre>
-            </section>
-          </div>`;
-        for (const id of ["url", "token"]) {
-          const field = main.querySelector(`#${id}`);
-          field.dataset.focus = id;
-          field.value = setting(id);
-          field.onchange = () => {
-            localStorage.setItem(id, id === "url" ? field.value.trim() : field.value);
-            connection("unchecked");
-          };
-        }
-        main.querySelector("#gum").onclick = async () => {
-          if (!navigator.mediaDevices?.getUserMedia) {
-            log("getUserMedia: not available in this WebView");
-            return;
-          }
-          try {
-            const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
-            const label = stream.getVideoTracks()[0]?.label ?? "none";
-            stream.getTracks().forEach((track) => track.stop());
-            log(`getUserMedia: OK, track=${label}`);
-          } catch (error) {
-            log(`getUserMedia: ${error.name}: ${error.message}`);
+        main.innerHTML = `<section class="cables-card stack"><h2 class="cables-title">Device pairing</h2><p class="cables-copy">Connect this phone to your server.</p><button type="button" class="cables-button" data-open="pair" data-focus="pair">Server pairing</button></section>`;
+      } else if (name === "pair") {
+        const renderPair = () => {
+          if (model.paired) {
+            main.innerHTML = `<section class="cables-card stack"><h2 class="cables-title">Phone paired</h2><p class="cables-copy">Connected server</p><p id="paired-address" class="cables-copy"></p><button type="button" class="cables-button" id="forget">Forget this server</button></section>`;
+            main.querySelector("#paired-address").textContent = model.baseUrl;
+            main.querySelector("#forget").onclick = async () => {
+              if (!confirm("Forget this server? You will need a new pairing code to connect again.")) return;
+              try { await api.unpair(); model.paired = false; model.baseUrl = null; connection("unpaired"); renderPair(); await refresh(); }
+              catch (error) { main.querySelector("#paired-address").textContent = `Could not forget server: ${error.message ?? error}`; }
+            };
+          } else {
+            main.innerHTML = `<form class="cables-card stack"><p class="cables-copy">Enter your server address and one-time pairing code.</p><div class="cables-field"><label for="pair-url">Server URL</label><input id="pair-url" type="url" inputmode="url" autocapitalize="off" autocomplete="url" placeholder="https://example.invalid" required></div><div class="cables-field"><label for="pair-code">One-time code</label><input id="pair-code" type="text" autocapitalize="characters" autocomplete="off" required></div><p class="cables-field__error" role="status" id="pair-message"></p><button class="cables-button cables-button--primary" type="submit">Pair</button></form>`;
+            const form = main.querySelector("form"), button = form.querySelector("button"), message = form.querySelector("#pair-message");
+            form.onsubmit = async event => {
+              event.preventDefault(); button.disabled = true; button.textContent = "Pairing..."; message.textContent = "Connecting to server...";
+              try {
+                const status = await api.pair(form.querySelector("#pair-url").value, form.querySelector("#pair-code").value, "Cables phone");
+                model.paired = status.paired; model.baseUrl = status.base_url; connection("connected"); renderPair(); await refresh();
+              } catch (error) { message.textContent = error.message ?? String(error); button.disabled = false; button.textContent = "Pair"; }
+            };
           }
         };
-        const output = main.querySelector("#log");
-        paint = () => { output.textContent = model.log; };
+        renderPair();
       } else {
         return false;
       }

@@ -77,10 +77,14 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     if (model.outboxError) log(`Outbox error: ${outbox.reason}`);
     else model.outbox = outbox.value;
 
-    model.localOnly = items.status === "rejected" && items.reason instanceof NotImplementedError;
+    model.localOnly = items.status === "rejected" && (items.reason instanceof NotImplementedError || !model.paired);
     model.itemsError = items.status === "rejected" && (!model.localOnly || model.outboxError);
     if (items.status === "fulfilled") {
       model.items = items.value;
+      if (outbox.status === "fulfilled") {
+        const ids = new Set(model.items.map(item => item.id));
+        model.items = [...model.items, ...outbox.value.filter(record => !ids.has(record.id) && !ids.has(record.server_id)).map(itemFromOutbox)];
+      }
     } else if (model.localOnly && outbox.status === "fulfilled") {
       model.items = outbox.value.map(itemFromOutbox)
         .sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -93,7 +97,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       log(`Boxes error: ${boxes.reason}`);
     }
     if (showingTools) tools.update();
-    else if (!["review", "manual", "item", "create-box", "add-items", "move-item"].includes(current?.name)) updateInventory();
+    else if (current && !["review", "manual", "item", "create-box", "add-items", "move-item"].includes(current?.name)) updateInventory();
     updateSync();
   }
 
@@ -218,11 +222,12 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     else navigation.back();
   });
   window.addEventListener("offline", () => connection("unchecked"));
-  window.addEventListener("online", () => connection(mockConnected ? "connected" : "unchecked"));
+  window.addEventListener("online", () => connection(model.paired ? "connected" : "unpaired"));
 
-  void refresh().then(() => {
-    if (model.connection === "checking") connection(mockConnected ? "connected" : "unchecked");
-  });
+  void api.serverStatus().then(status => {
+    model.paired = status.paired; model.baseUrl = status.base_url;
+    connection(status.paired ? "connected" : "unpaired");
+  }).catch(() => connection("unchecked")).finally(refresh);
   void api.appInfo().then((info) => {
     log(`Data directory: ${info.data_dir}`);
     log(`User agent: ${navigator.userAgent}`);

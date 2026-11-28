@@ -7,7 +7,7 @@ test("both adapters expose the same operations and native stubs reject without i
   const native = createTauriAdapter(() => assert.fail("no native command exists"));
   const mock = createMockAdapter("all");
   assert.deepEqual(Object.keys(native).sort(), Object.keys(mock).sort());
-  for (const method of ["listItems", "getIdentification", "listBoxes", "createItem", "updateItem", "createBox"]) {
+  for (const method of ["listBoxes", "createItem", "updateItem", "createBox"]) {
     await assert.rejects(native[method](), { code: "NOT_IMPLEMENTED", message: new RegExp(method) });
   }
 });
@@ -98,4 +98,34 @@ test("an unconfirmed outbox record takes precedence over a server item status", 
   assert.equal(itemDisplayStatus(item, { state: "queued" }), "queued");
   assert.equal(itemDisplayStatus(item, { state: "failed" }), "failed");
   assert.equal(itemDisplayStatus(item, { state: "uploaded" }), "identifying");
+});
+import { readFile } from "node:fs/promises";
+test("native server inventory and pairing are adapted without exposing credentials", async () => {
+  const result = JSON.parse(await readFile(new URL("../../../../contracts/examples/identification-result.example.json", import.meta.url)));
+  const calls = [];
+  const native = createTauriAdapter(async (command, args) => {
+    calls.push([command, args]);
+    if (command === "fetch_items") return { items: [{ id: "one", status: "needs_review", disposition: "undecided", result, created_at: "2026-01-01" }, { id: "two", status: "draft", disposition: "undecided", result: null, created_at: "2026-01-01" }] };
+    if (command === "fetch_photo") { if (args.itemId === "two") throw "missing"; return { content_type: "image/png", data_base64: "AQI=" }; }
+    if (command === "pair") return { paired: true, base_url: "https://example.invalid", token: "secret" };
+    if (command === "server_status") return { paired: true, base_url: "https://example.invalid", token: "secret" };
+  });
+  const items = await native.listItems();
+  assert.equal(items[0].status, "needs_review");
+  assert.ok(items[0].photos[0].url.startsWith("blob:"));
+  assert.equal(items[1].status, "identifying");
+  assert.deepEqual(items[1].photos, []);
+  const mapped = await native.getIdentification("one");
+  assert.equal(mapped.cable_type, "USB cable");
+  assert.deepEqual(mapped.connectors, ["USB-A", "USB-C"]);
+  assert.equal(mapped.length, "100 cm");
+  assert.equal(mapped.standard, "USB 2.0");
+  assert.equal(mapped.recommendation, "recycle");
+  assert.equal(mapped.reason, result.recommendation.reason);
+  assert.equal(await native.getIdentification("two"), null);
+  assert.equal(JSON.stringify(await native.pair("https://example.invalid", " code ", "Phone")).includes("secret"), false);
+  assert.equal(JSON.stringify(await native.serverStatus()).includes("secret"), false);
+  await native.flushOutbox();
+  assert.deepEqual(calls.at(-1), ["flush_outbox", undefined]);
+  await assert.rejects(createTauriAdapter(async () => { throw "Invalid code"; }).pair("x", "y", "z"), /Invalid code/);
 });

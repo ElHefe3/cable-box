@@ -60,7 +60,10 @@
  * @property {() => Promise<AppInfo>} appInfo
  * @property {(photo: Blob & {name?: string}) => Promise<OutboxPhoto>} savePhoto
  * @property {() => Promise<OutboxPhoto[]>} listOutbox
- * @property {(baseUrl: string, token: string) => Promise<FlushReport>} flushOutbox
+ * @property {(baseUrl?: string, token?: string) => Promise<FlushReport>} flushOutbox
+ * @property {(baseUrl: string, code: string, name: string) => Promise<{paired: boolean, base_url: string}>} pair
+ * @property {() => Promise<{paired: boolean, base_url: string | null}>} serverStatus
+ * @property {() => Promise<void>} unpair
  * @property {() => Promise<Item[]>} listItems
  * @property {(item: NewItem) => Promise<Item>} createItem
  * @property {(id: string, changes: ItemChanges) => Promise<Item>} updateItem Pass null as box_id to remove membership.
@@ -92,7 +95,20 @@ function unavailable(operation) {
 
 /** @returns {CableApi} */
 export function createTauriAdapter(invoke) {
+  let serverItems = [];
+  let photoUrls = [];
   return {
+    async pair(baseUrl, code, name) {
+      try {
+        const value = await invoke("pair", { baseUrl: baseUrl.trim(), code: code.trim().toUpperCase(), name });
+        return { paired: value.paired, base_url: value.base_url };
+      } catch (error) { throw new Error(typeof error === "string" ? error : error.message); }
+    },
+    async serverStatus() {
+      const value = await invoke("server_status");
+      return { paired: value.paired, base_url: value.base_url ?? null };
+    },
+    async unpair() { await invoke("unpair"); serverItems = []; },
     appInfo: async () => invoke("app_info"),
     listOutbox: async () => invoke("list_outbox"),
     // Tauri cannot send raw request bodies on Android (the WebView cannot read them), so the
@@ -105,11 +121,38 @@ export function createTauriAdapter(invoke) {
         dataBase64: bytesToBase64(bytes),
       });
     },
-    flushOutbox: async (baseUrl, token) => invoke("flush_outbox", { baseUrl, token }),
-    listItems: unavailable("listItems"),
+    flushOutbox: async (baseUrl, token) => baseUrl === undefined ? invoke("flush_outbox") : invoke("flush_outbox", { baseUrl, token }),
+    async listItems() {
+      const response = await invoke("fetch_items");
+      serverItems = response.items;
+      const oldUrls = photoUrls; photoUrls = [];
+      const items = await Promise.all(serverItems.map(async (item) => {
+        let photos = [];
+        try {
+          const photo = await invoke("fetch_photo", { itemId: item.id });
+          const bytes = Uint8Array.from(atob(photo.data_base64), c => c.charCodeAt(0));
+          const url = URL.createObjectURL(new Blob([bytes], { type: photo.content_type }));
+          photoUrls.push(url); photos = [{ id: item.id, url }];
+        } catch { /* Missing photos do not hide inventory. */ }
+        return { id: item.id, name: item.name, notes: item.notes, cable_type: item.cable_type,
+          disposition: item.disposition, created_at: item.created_at, photos,
+          status: item.result ? "needs_review" : "identifying" };
+      }));
+      for (const url of oldUrls) URL.revokeObjectURL(url);
+      return items;
+    },
     createItem: unavailable("createItem"),
     updateItem: unavailable("updateItem"),
-    getIdentification: unavailable("getIdentification"),
+    async getIdentification(itemId) {
+      const result = serverItems.find(item => item.id === itemId)?.result;
+      if (!result) return null;
+      return { job_id: result.job_id, status: result.status === "needs_human" ? "needs-human" : "done",
+        cable_type: result.cable?.type ?? null, connectors: result.cable?.connectors ?? [],
+        length: result.cable?.visible_length_cm == null ? null : `${result.cable.visible_length_cm} cm`,
+        standard: result.cable?.likely_standard ?? null, condition_notes: result.cable?.condition_notes ?? null,
+        recommendation: result.recommendation?.action ?? "undecided", reason: result.recommendation?.reason ?? result.needs_human_reason ?? null,
+        confidence: result.confidence ?? null, needs_human: result.needs_human ?? false };
+    },
     listBoxes: unavailable("listBoxes"),
     createBox: unavailable("createBox"),
   };
