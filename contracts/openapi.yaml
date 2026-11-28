@@ -79,6 +79,28 @@ paths:
                   items: { type: array, items: { $ref: "#/components/schemas/Item" } }
         "401": { $ref: "#/components/responses/Error" }
   /items/{id}:
+    patch:
+      summary: Edit an item (phone token). Never changes the identification result.
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ItemChanges" }
+      responses:
+        "200": { description: Updated item, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete an item and its job (phone token)
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
     get:
       summary: One item
       parameters: [ { $ref: "#/components/parameters/Id" } ]
@@ -94,6 +116,58 @@ paths:
         "200": { description: Image bytes, content: { image/*: { schema: { type: string, format: binary } } } }
         "401": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+  /boxes:
+    get:
+      summary: List boxes, or find one by code with ?code= (phone token)
+      parameters:
+        - { name: code, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: Boxes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [boxes]
+                properties:
+                  boxes: { type: array, items: { $ref: "#/components/schemas/Box" } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Create a box. The server assigns the BOX-XXXX code (ADR 0004).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BoxInput" }
+      responses:
+        "201": { description: Created, content: { application/json: { schema: { $ref: "#/components/schemas/Box" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /boxes/{id}:
+    get:
+      summary: One box with its item ids
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "200": { description: Box, content: { application/json: { schema: { $ref: "#/components/schemas/Box" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+    patch:
+      summary: Rename a box or change its description. The code never changes.
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/BoxInput" }
+      responses:
+        "200": { description: Updated, content: { application/json: { schema: { $ref: "#/components/schemas/Box" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /jobs/{id}:
     get:
       summary: Job status (phone or agent token)
@@ -174,6 +248,31 @@ components:
         status: { const: ok }
         service: { type: string }
         version: { type: string }
+    BoxInput:
+      type: object
+      properties:
+        label: { type: string, maxLength: 80 }
+        description: { type: [string, "null"], maxLength: 500 }
+    Box:
+      type: object
+      required: [id, code, label, item_ids]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, pattern: "^BOX-[23456789ABCDEFGHJKMNPQRSTVWXYZ]{4}$" }
+        label: { type: string }
+        description: { type: [string, "null"] }
+        item_ids: { type: array, items: { type: string, format: uuid } }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+    ItemChanges:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: [string, "null"] }
+        notes: { type: [string, "null"] }
+        cable_type: { type: [string, "null"] }
+        disposition: { enum: [undecided, keep, recycle] }
+        box_id: { type: [string, "null"], format: uuid, description: null removes the item from its box }
     Pairing:
       type: object
       required: [device_id, token]
@@ -206,6 +305,7 @@ components:
         name: { type: [string, "null"] }
         notes: { type: [string, "null"] }
         cable_type: { type: [string, "null"] }
+        box_id: { type: [string, "null"], format: uuid }
         job_id: { type: [string, "null"], format: uuid }
         result: { oneOf: [ { $ref: "#/components/schemas/IdentificationResult" }, { type: "null" } ] }
         created_at: { type: string, format: date-time }

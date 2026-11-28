@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_28_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -42,6 +42,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_100000) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "boxes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "code", null: false
+    t.string "label", null: false
+    t.text "description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_boxes_on_code", unique: true
+  end
+
   create_table "devices", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "name", null: false
     t.string "token_digest", null: false
@@ -62,6 +71,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_100000) do
     t.string "disposition", default: "undecided", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "box_id"
+    t.index ["box_id"], name: "index_items_on_box_id"
     t.index ["idempotency_key"], name: "index_items_on_idempotency_key", unique: true
   end
 
@@ -87,5 +98,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_100000) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "items", "boxes", on_delete: :nullify
   add_foreign_key "jobs", "items"
 end

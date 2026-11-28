@@ -4,7 +4,10 @@ Rails.application.routes.draw do
 
   post "pairing/redeem" => "pairing#redeem"
   post "uploads" => "uploads#create"
-  resources :items, only: %i[index show] do
+  resources :boxes, only: %i[index show create]
+  patch "boxes/:id" => "boxes#update"
+  patch "items/:id" => "items#update"
+  resources :items, only: %i[index show destroy] do
     get :photo, on: :member
   end
   post "jobs/claim" => "jobs#claim"

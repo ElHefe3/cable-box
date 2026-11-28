@@ -13,7 +13,7 @@ class OpenapiContractTest < ActionDispatch::IntegrationTest
 
   def routed
     Rails.application.routes.routes.filter_map do |route|
-      next unless route.defaults[:controller]&.match?(/\A(health|pairing|uploads|items|jobs)\z/)
+      next unless route.defaults[:controller]&.match?(/\A(health|pairing|uploads|items|boxes|jobs)\z/)
 
       "#{route.verb} #{route.path.spec.to_s.sub('(.:format)', '')}"
     end.sort - INTERNAL

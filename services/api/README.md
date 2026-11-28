@@ -36,7 +36,7 @@ All except `/health` need `Authorization: Bearer <token>`. Phones use a token fr
 | `GET /jobs/{id}/photo` | agent | The photo bytes. |
 | `POST /jobs/{id}/result` | agent | JSON validated against `contracts/schemas/identification-result.schema.json`. |
 
-Not yet built: boxes, editing and deleting items, `/capabilities`.
+Not yet built: `/capabilities`, box deletion (codes are never reused), search.
 
 ## Pairing a phone
 

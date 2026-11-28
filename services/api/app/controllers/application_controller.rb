@@ -23,6 +23,10 @@ class ApplicationController < ActionController::API
     render_error :forbidden, "forbidden", "This token cannot do that" unless @role == :agent
   end
 
+  def require_device!
+    render_error :forbidden, "forbidden", "This token cannot do that" unless @role == :device
+  end
+
   def secure_equal(given, expected)
     expected.present? && ActiveSupport::SecurityUtils.secure_compare(Digest::SHA256.hexdigest(given), Digest::SHA256.hexdigest(expected))
   end
