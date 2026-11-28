@@ -11,6 +11,8 @@ class UploadsController < ApplicationController
     return render(json: reply(existing), status: :ok) if existing
 
     body = request.body.read
+    return render_error(:payload_too_large, "too_large", "Photo is larger than #{CapabilitiesController::MAX_UPLOAD_BYTES} bytes") if body.bytesize > CapabilitiesController::MAX_UPLOAD_BYTES
+
     return render_error(:unprocessable_entity, "hash_mismatch", "Body does not match X-Content-SHA256") unless Digest::SHA256.hexdigest(body) == declared
 
     type = request.content_type.to_s

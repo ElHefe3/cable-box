@@ -141,6 +141,36 @@
         }
       }
     },
+    "Capabilities": {
+      "type": "object",
+      "required": [
+        "service",
+        "version",
+        "api_version",
+        "features",
+        "max_upload_bytes"
+      ],
+      "properties": {
+        "service": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "api_version": {
+          "type": "integer"
+        },
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max_upload_bytes": {
+          "type": "integer"
+        }
+      }
+    },
     "Pairing": {
       "type": "object",
       "required": [

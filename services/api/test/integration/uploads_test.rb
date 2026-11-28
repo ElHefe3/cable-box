@@ -52,4 +52,13 @@ class UploadsTest < ActionDispatch::IntegrationTest
     upload(body: "not an image")
     assert_response :unsupported_media_type
   end
+
+  test "a photo above the advertised limit is refused" do
+    big = PNG + ("0".b * CapabilitiesController::MAX_UPLOAD_BYTES)
+    assert_no_difference "Item.count" do
+      upload(body: big)
+    end
+    assert_response :payload_too_large
+    assert_equal "too_large", response.parsed_body.dig("error", "code")
+  end
 end

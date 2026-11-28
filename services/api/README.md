@@ -9,6 +9,7 @@ Design: [ADR 0002](../../docs/adr/0002-server-repo-pipeline-distribution.md). Sc
 | Path | Auth | Returns |
 | --- | --- | --- |
 | `GET /health` | none | `{"status":"ok","service":"cables-api","version":"…"}` (version from `CABLES_VERSION`) |
+| `GET /capabilities` | phone or agent | `{service, version, api_version, features, max_upload_bytes}`; uploads above the limit get 413. |
 
 ## Test
 
@@ -36,7 +37,7 @@ All except `/health` need `Authorization: Bearer <token>`. Phones use a token fr
 | `GET /jobs/{id}/photo` | agent | The photo bytes. |
 | `POST /jobs/{id}/result` | agent | JSON validated against `contracts/schemas/identification-result.schema.json`. |
 
-Not yet built: `/capabilities`, box deletion (codes are never reused), search.
+Not yet built: box deletion (codes are never reused), search.
 
 ## Pairing a phone
 
