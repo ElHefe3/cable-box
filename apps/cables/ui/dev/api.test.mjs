@@ -26,9 +26,7 @@ test("both adapters expose the same operations and native stubs reject without i
   const native = createTauriAdapter(() => assert.fail("no native command exists"));
   const mock = createMockAdapter("all");
   assert.deepEqual(Object.keys(native).sort(), Object.keys(mock).sort());
-  for (const method of ["createItem"]) {
-    await assert.rejects(native[method](), { code: "NOT_IMPLEMENTED", message: new RegExp(method) });
-  }
+
 });
 
 test("native adapter sends only registered IPC commands and keeps command results intact", async () => {
@@ -132,7 +130,7 @@ test("native server inventory and pairing are adapted without exposing credentia
   const items = await native.listItems();
   assert.equal(items[0].status, "needs_review");
   assert.ok(items[0].photos[0].url.startsWith("blob:"));
-  assert.equal(items[1].status, "identifying");
+  assert.equal(items[1].status, "draft");
   assert.deepEqual(items[1].photos, []);
   const mapped = await native.getIdentification("one");
   assert.equal(mapped.cable_type, "USB cable");

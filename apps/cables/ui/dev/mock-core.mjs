@@ -1,4 +1,4 @@
-import { createTauriAdapter, itemFromOutbox } from "../api.mjs";
+import { createTauriAdapter, itemFromOutbox, itemDisplayStatus } from "../api.mjs";
 
 const photoUrl = new URL("./cable.svg", import.meta.url).href;
 const fixtureDate = "2026-11-27T08:00:00Z";
@@ -168,8 +168,25 @@ export function createMockAdapter(requestedFixture = "all", {
   return {
     ...createTauriAdapter(invoke),
     async printLabel() { return { printed: true }; },
-    async listItems() {
-      return structuredClone(items);
+    async listItems({ q = "", boxId = "", disposition = "", status = "" } = {}) {
+      return structuredClone(items.filter(item => (!q || [item.name, item.notes, item.cable_type].some(value => value?.toLowerCase().includes(q.toLowerCase()))) && (!boxId || item.box_id === boxId) && (!disposition || item.disposition === disposition) && (!status || itemDisplayStatus(item, records.find(record => record.id === item.id)) === status)));
+    },
+    async loadItemPhotos(id) {
+      const item = items.find(entry => entry.id === id);
+      if (!item) throw new Error('Item not found.');
+      return structuredClone(item);
+    },
+    async addItemPhoto(id, file) {
+      const item = items.find(entry => entry.id === id);
+      if (!item) throw new Error('Item not found.');
+      if (fixture === 'offline') throw new Error('Network unavailable');
+      await wait();
+      const photoId = crypto.randomUUID();
+      item.photos.push({ id: photoId, url: URL.createObjectURL(file) });
+      if (results.get(id)?.status === 'needs-human' || item.status === 'identification_failed') {
+        item.status = 'identifying'; item.job_status = 'queued'; results.delete(id);
+      }
+      return { id: photoId, sha256: 'mock' };
     },
     async getIdentification(itemId) {
       return structuredClone(results.get(itemId) ?? null);
@@ -180,10 +197,12 @@ export function createMockAdapter(requestedFixture = "all", {
       item.status = 'identifying'; item.job_status = 'queued'; item.job_error = null;
       return structuredClone(item);
     },
-    async listBoxes() {
-      return boxes.map(boxSnapshot);
+    async listBoxes({ q = "" } = {}) {
+      return boxes.filter(box => box.label.toLowerCase().includes(q.toLowerCase())).map(boxSnapshot);
     },
     async createItem({ name, notes, cable_type, box_id } = {}) {
+      if (!name?.trim()) throw new Error("Enter a name.");
+      if (fixture === "offline") throw new Error("Network unavailable");
       checkBox(box_id);
       const item = {
         id: crypto.randomUUID(), photos: [], status: "draft", disposition: "undecided",

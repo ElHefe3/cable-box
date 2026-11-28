@@ -91,10 +91,10 @@ function row(name, id, title, description, status, thumbnail) {
   return button;
 }
 
-function itemList(items, displayStatus) {
+function itemList(items, displayStatus, boxes = []) {
   return list(items.map((item) => row(
     ["needs_review", "identification_failed"].includes(item.status) ? "review" : "item",
-    item.id, item.name || "Unknown cable", item.status === "identification_failed" ? (item.job_error || "Identification did not finish. Open to retry or sort manually.") : `Disposition · ${dispositions[item.disposition]}`,
+    item.id, item.name || "Unknown cable", `${item.box_id ? `In box ${boxes?.find(box => box.id === item.box_id)?.label || "Unknown"}` : "Not in a box"} · ${item.status === "identification_failed" ? (item.job_error || "Identification did not finish. Open to retry or sort manually.") : `Disposition · ${dispositions[item.disposition]}`}`,
     displayStatus(item), photo(item, "thumb"),
   )));
 }
@@ -106,12 +106,19 @@ function card(title, message) {
   return panel;
 }
 
-export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly, filters = {}, identification, connection, offline, lastUpdated }) {
+export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly, filters = {}, identification, connection, offline, lastUpdated, searches = {}, itemResults, boxResults, searchOffline }) {
   const content = element("div", "stack");
   const outboxById = new Map(outbox?.map((record) => [record.id, record]));
   const displayStatus = (item) => itemDisplayStatus(item, outboxById.get(item.id));
   const item = items?.find((entry) => entry.id === id);
   const box = boxes?.find((entry) => entry.id === id);
+  if (["items", "boxes"].includes(name)) {
+    const field = element("div", "cables-field");
+    const label = element("label", "", `Search ${name}`); label.htmlFor = `search-${name}`;
+    const input = element("input"); input.id = label.htmlFor; input.type = "search"; input.maxLength = 300; input.value = searches[name] || ""; input.dataset.search = name; input.dataset.focus = `search-${name}`;
+    const clear = element("button", "cables-button", "Clear search"); clear.type = "button"; clear.dataset.clearSearch = "";
+    field.append(label, input, clear); content.append(field);
+  }
   if (name === "items") {
     const refresh = element("button", "cables-button", "Refresh");
     refresh.type = "button"; refresh.dataset.refresh = ""; refresh.dataset.focus = "refresh";
@@ -121,9 +128,11 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       const retry = element("button", "cables-button", "Try again"); retry.type = "button"; retry.dataset.refresh = "";
       error.append(retry); content.append(error);
     }
-    if (items?.length) {
+    content.append(route("manual", "Add item without a photo"));
+    if (items?.length || searches.items || filters.status || filters.disposition || filters.boxId) {
       const controls = element("div", "item-filters");
       for (const [key, label, options] of [
+        ["boxId", "Box", [["", "All boxes"], ...(boxes || []).map(box => [box.id, box.label])]],
         ["disposition", "Disposition", [["", "All dispositions"], ["undecided", "Undecided"], ["keep", "Keep"], ["recycle", "Recycle"]]],
         ["status", "Status", [["", "All statuses"], ["queued", "Queued"], ["uploading", "Uploading"], ["failed", "Failed"], ["draft", "Draft"], ["identifying", "Identifying"], ["needs_review", "Needs review"], ["confirmed", "Reviewed"]]],
       ]) {
@@ -132,8 +141,11 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
         for (const [value, text] of options) { const option = element("option", "", text); option.value = value; select.append(option); }
         select.value = filters[key] || ""; field.append(caption, select); controls.append(field);
       }
-      const filtered = filterItems(items, outbox, filters);
-      content.append(controls, filtered.length ? itemList(filtered, displayStatus) : card("No matching items", "Change the filters to see more items."));
+      const query = (searches.items || "").trim().toLowerCase();
+      const local = filterItems(items, outbox, filters).filter(item => !query || [item.name, item.notes, item.cable_type].some(value => value?.toLowerCase().includes(query)));
+      const filtered = itemResults ?? local;
+      const count = element("p", "cables-muted", `${filtered.length} ${filtered.length === 1 ? "result" : "results"}${searchOffline ? " ? Searching items already on this phone" : ""}`); count.setAttribute("role", "status"); count.setAttribute("aria-live", "polite");
+      content.append(controls, count, filtered.length ? itemList(filtered, displayStatus, boxes) : card("No matching items", query ? `No results for ?${searches.items}?. Clear search to see more.` : "Change the filters or clear search to see more items."));
     }
     else if (itemsError) { /* The error above remains visible. */ }
     else if (!items) content.append(card("Loading items", "Checking for saved photos."));
@@ -145,15 +157,19 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
     actions.append(route("scan", "Scan box QR"), create);
     if (create.disabled) content.append(element("p", "cables-muted", "Needs a connection to get the box code"));
     content.append(actions);
-    if (boxes?.length) {
-      content.append(list(boxes.map((entry) => row("box", entry.id, entry.label, entry.code))));
+    const query = (searches.boxes || "").trim().toLowerCase();
+    const found = boxResults ?? boxes?.filter(box => !query || box.label.toLowerCase().includes(query));
+    const count = element("p", "cables-muted", `${found?.length || 0} ${(found?.length || 0) === 1 ? "result" : "results"}${searchOffline ? " ? Searching boxes already on this phone" : ""}`); count.setAttribute("role", "status"); count.setAttribute("aria-live", "polite"); content.append(count);
+    if (found?.length) {
+      content.append(list(found.map((entry) => row("box", entry.id, entry.label, entry.code))));
     } else {
-      content.append(boxes ? card("No boxes yet", "") : card("Box inventory unavailable", ""));
+      content.append(boxes ? card(query ? "No matching boxes" : "No boxes yet", query ? `No results for ?${searches.boxes}?. Clear search to see more.` : "") : card("Box inventory unavailable", ""));
     }
   } else if (name === "review" || name === "item") {
     if (!item) return card("Item unavailable", "Go back to the list to open another item.");
     const detail = card(item.name || "Unknown cable", `Disposition · ${dispositions[item.disposition]}`);
     detail.append(statusChip(displayStatus(item)));
+    if (!item.photos?.length) detail.append(element("p", "cables-muted", "This item has no photo. You can add one later using Add another photo."));
     const image = photo(item, "photo", "Illustrated cable placeholder");
     if (image) detail.append(image, route("photo", "View photo", { id }));
     if (name === "review") {
@@ -163,9 +179,6 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       const facts = element("dl", "review-facts");
       for (const [label, value] of [["Cable type", item.manual_identification?.cable_type || item.cable_type || identification?.cable_type], ["Connectors", item.manual_identification?.connectors || identification?.connectors?.join(" to ")], ["Length", item.manual_identification?.length || identification?.length], ["Standard", item.manual_identification?.standard || identification?.standard], ["Condition", item.manual_identification?.condition_notes || identification?.condition_notes], ["Notes", item.notes]]) {
         facts.append(element("dt", "", label), element("dd", "", value || "Unknown"));
-      }
-      for (const extra of (item.photos || []).slice(1)) {
-        if (extra.url) { const img = element("img", "photo"); img.src = extra.url; img.alt = "Cable photo"; detail.append(img); }
       }
       detail.append(facts);
       if (item.manual_identification) detail.append(element("p", "cables-muted", "Saved on this phone only"));
@@ -191,7 +204,7 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       const members = items?.filter((entry) => box.item_ids.includes(entry.id));
       if (members?.length) {
         for (const member of members) {
-          const panel = card(member.name || "Unknown cable", `Disposition ? ${dispositions[member.disposition]}`);
+          const panel = card(member.name || "Unknown cable", `Disposition · ${dispositions[member.disposition]}`);
           panel.append(statusChip(displayStatus(member)), route(member.status === "needs_review" ? "review" : "item", "View item", { id: member.id }), route("move-item", "Move or remove", { id: member.id }));
           content.append(panel);
         }

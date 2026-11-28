@@ -9,6 +9,7 @@ import { mountLabel, mountScanner } from './screens/label-scan.mjs';
 import { labelSvg } from './label.mjs';
 import { captureTools } from "./screens/spike.mjs";
 import { createRefreshSchedule } from "./refresh.mjs";
+import { createPhotoVisit } from './screens/photos.mjs';
 
 const main = document.querySelector("main");
 const heading = document.querySelector("#title");
@@ -29,7 +30,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     log: "",
     captureIllustration,
     offline,
-    filters: {},
+    filters: {}, searches: { items: "", boxes: "" },
   };
   const connected = () => navigator.onLine && !offline && model.connection === "connected";
   const boxesService = createBoxes(api, connected);
@@ -39,6 +40,37 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   let latestRefresh = 0;
   let reviewVisit;
   let manualVisit;
+  let photoVisit;
+  let searchTimer, searchSequence = 0;
+  async function search() {
+    const name = current?.name; if (!["items", "boxes"].includes(name)) return;
+    const sequence = ++searchSequence, q = model.searches[name].trim();
+    try {
+      if (!connected()) throw new Error("offline");
+      const result = name === "items" ? await api.listItems({ q, ...model.filters }) : await api.listBoxes({ q });
+      if (sequence !== searchSequence) return;
+      if (name === "items") { const known = new Set((model.items || []).map(item => item.id)); model.items = [...(model.items || []), ...result.filter(item => !known.has(item.id))]; }
+      model[name === "items" ? "itemResults" : "boxResults"] = result; model.searchOffline = false;
+    } catch {
+      if (sequence !== searchSequence) return;
+      model[name === "items" ? "itemResults" : "boxResults"] = null; model.searchOffline = true;
+    }
+    if (current?.name === name) updateInventory();
+  }
+  function photosFor(frame, item) {
+    if (!photoVisit || photoVisit.key !== frame.key) {
+      const visit = { key: frame.key };
+      visit.photos = createPhotoVisit(api, item, updated => {
+        const index = model.items.findIndex(entry => entry.id === updated.id);
+        const before = index >= 0 ? model.items[index].job_status : undefined;
+        if (index >= 0) model.items[index] = updated;
+        // A new photo can put the identification back in the queue: reload so the screen shows it.
+        if (before !== updated.job_status) void refresh();
+      });
+      photoVisit = visit; void visit.photos.load();
+    }
+    return photoVisit.photos;
+  }
   const schedule = createRefreshSchedule(refresh);
   if (document.hidden) schedule.visibility(false);
   let refreshTail = Promise.resolve();
@@ -66,6 +98,10 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     const focused = main.contains(document.activeElement) && document.activeElement.dataset.focus;
     const scroll = main.scrollTop;
     main.replaceChildren(inventoryScreen(current, model));
+    if (current?.name === 'item') {
+      const item = model.items?.find(entry => entry.id === current.id);
+      if (item) photosFor(current, item).mount(main.firstElementChild);
+    }
     main.scrollTop = scroll;
     if (focused) {
       const control = Array.from(main.querySelectorAll("[data-focus]"))
@@ -104,7 +140,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
         .sort((a, b) => b.created_at.localeCompare(a.created_at));
     } else if (!model.localOnly) {
       log(`Items error: ${items.reason}`);
-      if (outbox.status === "fulfilled") model.items = outbox.value.map(itemFromOutbox);
+      if (!model.items && outbox.status === "fulfilled") model.items = outbox.value.map(itemFromOutbox);
     }
     if (boxes.status === "fulfilled") {
       model.boxes = boxes.value;
@@ -123,7 +159,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     render(frame, { tab, overlay, canBack }) {
       if (scanVisit) { scanVisit.stop(); scanVisit = undefined; }
       current = frame;
-      if (frame.name === "items" || frame.name === "uploads") void refresh();
+      if (frame.name === "items" || frame.name === "uploads") { model.itemResults = null; void refresh(); }
       heading.textContent = screenTitles[frame.name];
       back.hidden = !canBack;
       const fullscreen = overlay && !["uploads", "settings"].includes(frame.name);
@@ -146,36 +182,38 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
           if (item) createReview(api, item).then((review) => {
             if (reviewVisit !== visit || current?.key !== frame.key) return;
             visit.review = review;
-            visit.back = mountReview(review, main, actions, { offline: () => offline || model.connection !== "connected", heading,
+            visit.back = mountReview(review, main, actions, { photos: photosFor(frame, item), offline: () => offline || model.connection !== "connected", heading,
               onChange: (updated) => { const index = model.items.findIndex((entry) => entry.id === updated.id); if (index >= 0) model.items[index] = updated; } });
             actions.hidden = false;
           }).catch(() => { if (current?.key === frame.key) main.textContent = "Could not load identification."; });
           else main.textContent = "Item unavailable";
-        } else if (reviewVisit.review) reviewVisit.back = mountReview(reviewVisit.review, main, actions, { offline: () => offline || model.connection !== "connected", heading, onChange: (updated) => { const index = model.items.findIndex((entry) => entry.id === updated.id); if (index >= 0) model.items[index] = updated; } });
+        } else if (reviewVisit.review) reviewVisit.back = mountReview(reviewVisit.review, main, actions, { photos: photosFor(frame, reviewVisit.review.item), offline: () => offline || model.connection !== "connected", heading, onChange: (updated) => { const index = model.items.findIndex((entry) => entry.id === updated.id); if (index >= 0) model.items[index] = updated; } });
       } else if (!showingTools && frame.name === "manual") {
         reviewVisit = undefined;
-        const item = model.items?.find(entry => entry.id === frame.id);
+        const creating = !frame.id;
+        const item = creating ? {} : model.items?.find(entry => entry.id === frame.id);
         if (!item) { main.textContent = "Item unavailable"; return; }
         if (!manualVisit || manualVisit.key !== frame.key) manualVisit = { key: frame.key, draft: { name: item.name || "", cable_type: item.manual_identification?.cable_type || item.cable_type || model.identification?.cable_type || "", notes: item.notes || "", connectors: item.manual_identification?.connectors || model.identification?.connectors?.join(" to ") || "", length: item.manual_identification?.length || model.identification?.length || "", standard: item.manual_identification?.standard || model.identification?.standard || "", condition_notes: item.manual_identification?.condition_notes || model.identification?.condition_notes || "" } };
         if (!manualVisit.initial) manualVisit.initial = JSON.stringify(manualVisit.draft);
         const visit = manualVisit;
         const form = document.createElement("form"); form.className = "stack";
-        for (const [key, label] of [["name", "Name"], ["cable_type", "Cable type"], ["connectors", "Connectors"], ["length", "Visible length"], ["standard", "Likely standard"], ["condition_notes", "Condition"], ["notes", "Notes"]]) {
+        for (const [key, label] of (creating ? [["name", "Name"], ["cable_type", "Cable type"], ["notes", "Notes"]] : [["name", "Name"], ["cable_type", "Cable type"], ["connectors", "Connectors"], ["length", "Visible length"], ["standard", "Likely standard"], ["condition_notes", "Condition"], ["notes", "Notes"]])) {
           const field = document.createElement("div"); field.className = "cables-field";
           const caption = document.createElement("label"); caption.textContent = label; caption.htmlFor = `item-${key}`;
-          const input = document.createElement(key === "notes" ? "textarea" : "input"); input.id = caption.htmlFor; input.value = visit.draft[key]; input.placeholder = "Unknown";
+          const input = document.createElement(key === "notes" ? "textarea" : "input"); input.id = caption.htmlFor; input.value = visit.draft[key]; input.placeholder = "Unknown"; if (creating && key === "name") input.required = true;
           input.addEventListener("input", () => { visit.draft[key] = input.value; }); field.append(caption, input); form.append(field);
         }
-        const notice = document.createElement("p"); notice.className = "cables-muted"; notice.textContent = "Connectors, length, standard and condition: Saved on this phone only"; form.append(notice);
+        const notice = document.createElement("p"); notice.className = "cables-muted"; notice.textContent = "Connectors, length, standard and condition: Saved on this phone only"; if (!creating) form.append(notice);
         const message = document.createElement("p"); message.setAttribute("role", "status"); form.append(message);
         const save = document.createElement("button"); save.type = "submit"; save.className = "cables-button cables-button--primary"; save.textContent = "Save details"; form.append(save);
         form.addEventListener("submit", async event => {
           event.preventDefault(); save.disabled = true; message.textContent = "Saving?";
           try {
             const clean = Object.fromEntries(Object.entries(visit.draft).map(([key, value]) => [key, value.trim() || null]));
-            const updated = await api.updateItem(item.id, { name: clean.name, cable_type: clean.cable_type, notes: clean.notes,
+            if (creating && !clean.name) { message.textContent = "Enter a name."; save.disabled = false; return; }
+            const updated = creating ? await api.createItem({ name: clean.name, notes: clean.notes, cable_type: clean.cable_type }) : await api.updateItem(item.id, { name: clean.name, cable_type: clean.cable_type, notes: clean.notes,
               manual_identification: { ...item.manual_identification, cable_type: clean.cable_type, connectors: clean.connectors, length: clean.length, standard: clean.standard, condition_notes: clean.condition_notes, notes: clean.notes } });
-            model.items = model.items.map(entry => entry.id === updated.id ? updated : entry); manualVisit = undefined; navigation.back();
+            model.items = creating ? [updated, ...(model.items || [])] : model.items.map(entry => entry.id === updated.id ? updated : entry); manualVisit = undefined; navigation.back();
           } catch { message.textContent = "Could not save details. Try again."; save.disabled = false; }
         });
         main.replaceChildren(form);
@@ -193,6 +231,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       } else if (!showingTools) {
         reviewVisit = undefined; manualVisit = undefined; model.identification = null;
         main.replaceChildren(inventoryScreen(frame, model));
+        if (frame.name === 'item') { const item = model.items?.find(entry => entry.id === frame.id); if (item) photosFor(frame, item).mount(main.firstElementChild); }
         if (frame.name === "item" && frame.id) api.getIdentification(frame.id).then(result => {
           if (current?.key === frame.key) { model.identification = result; updateInventory(); }
         }).catch(() => { if (current?.key === frame.key) { model.identification = { status: "Unavailable" }; updateInventory(); } });
@@ -261,9 +300,16 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   }
 
   main.addEventListener("change", event => {
-    if (event.target.dataset.filter) { model.filters[event.target.dataset.filter] = event.target.value; updateInventory(); }
+    if (event.target.dataset.filter) { model.filters[event.target.dataset.filter] = event.target.value; model.itemResults = null; updateInventory(); void search(); }
+  });
+  main.addEventListener("input", event => {
+    if (!event.target.dataset.search) return;
+    model.searches[event.target.dataset.search] = event.target.value.slice(0, 300);
+    ++searchSequence;
+    clearTimeout(searchTimer); searchTimer = setTimeout(search, 300);
   });
   main.addEventListener("click", event => {
+    if (event.target.closest("[data-clear-search]")) { model.searches[current.name] = ""; clearTimeout(searchTimer); void search(); }
     if (event.target.closest("[data-refresh]")) void refresh();
   });
   document.addEventListener("visibilitychange", () => { void schedule.visibility(!document.hidden); });
