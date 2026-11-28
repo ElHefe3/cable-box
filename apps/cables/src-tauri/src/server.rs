@@ -42,6 +42,21 @@ fn normalise(base_url: &str) -> Result<String, String> {
     }
 }
 
+/// Exact routes the UI may use: items and boxes, with UUID ids.
+fn allowed(method: &str, path: &str) -> bool {
+    let parts: Vec<&str> = path.trim_start_matches('/').split('/').collect();
+    if !path.starts_with('/') {
+        return false;
+    }
+    let id_ok = |id: &str| uuid::Uuid::parse_str(id).is_ok();
+    match (method, parts.as_slice()) {
+        ("GET", ["boxes"]) | ("POST", ["boxes"]) => true,
+        ("GET", ["boxes", id]) | ("PATCH", ["boxes", id]) => id_ok(id),
+        ("PATCH", ["items", id]) | ("DELETE", ["items", id]) => id_ok(id),
+        _ => false,
+    }
+}
+
 fn client() -> Result<reqwest::Client, String> {
     reqwest::Client::builder().timeout(Duration::from_secs(30)).build().map_err(|e| e.to_string())
 }
@@ -122,6 +137,34 @@ impl Server {
             .to_string();
         let bytes = resp.bytes().await.map_err(|e| format!("bad response: {e}"))?;
         Ok(Photo { content_type, data_base64: STANDARD.encode(bytes) })
+    }
+
+    /// A JSON call to one of the phone's own endpoints (items and boxes). Anything else is refused,
+    /// so the UI cannot use the device token against agent or pairing routes.
+    pub async fn call(&self, method: &str, path: &str, body: Option<serde_json::Value>) -> Result<serde_json::Value, String> {
+        if !allowed(method, path) {
+            return Err(format!("{method} {path} is not allowed"));
+        }
+        let (base, token) = self.credentials().ok_or("not paired")?;
+        let method = reqwest::Method::from_bytes(method.as_bytes()).map_err(|e| e.to_string())?;
+        let mut request = client()?.request(method, format!("{base}{path}")).bearer_auth(token);
+        if let Some(body) = body {
+            request = request.json(&body);
+        }
+        let resp = request.send().await.map_err(|e| format!("cannot reach the server: {e}"))?;
+        let status = resp.status();
+        if status.as_u16() == 401 {
+            return Err("This phone is no longer paired. Pair it again.".into());
+        }
+        if status.as_u16() == 204 {
+            return Ok(serde_json::Value::Null);
+        }
+        let value: serde_json::Value = resp.json().await.map_err(|e| format!("bad response: {e}"))?;
+        if !status.is_success() {
+            let message = value["error"]["message"].as_str().unwrap_or("request failed");
+            return Err(format!("{message} ({status})"));
+        }
+        Ok(value)
     }
 
     /// The server's item list, as the server sent it.
@@ -235,6 +278,51 @@ mod tests {
     async fn a_photo_id_that_is_not_a_uuid_is_refused_before_any_request() {
         let server = Server::open(&temp_dir()).unwrap();
         assert!(server.photo("../../etc/passwd").await.unwrap_err().contains("invalid"));
+    }
+
+    #[tokio::test]
+    async fn an_item_is_edited_with_a_patch_and_the_token() {
+        let (url, seen, handle) = serve(vec![
+            (201, r#"{"device_id":"d1","token":"tok"}"#.into()),
+            (200, r#"{"id":"i1","disposition":"keep"}"#.into()),
+        ]);
+        let server = Server::open(&temp_dir()).unwrap();
+        server.pair(&url, "C", "p").await.unwrap();
+        let out = server
+            .call("PATCH", "/items/0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11", Some(serde_json::json!({"disposition":"keep"})))
+            .await
+            .unwrap();
+        handle.join().unwrap();
+        assert_eq!(out["disposition"], "keep");
+        let seen = seen.lock().unwrap();
+        assert!(seen[1].request_line.starts_with("PATCH /items/0b9b2a4e"));
+        assert!(seen[1].body.contains("keep"));
+        assert_eq!(seen[1].authorization.as_deref(), Some("Bearer tok"));
+    }
+
+    #[tokio::test]
+    async fn boxes_are_created_and_a_204_becomes_null() {
+        let (url, _seen, handle) = serve(vec![
+            (201, r#"{"device_id":"d1","token":"tok"}"#.into()),
+            (201, r#"{"id":"b1","code":"BOX-2222","label":"A","item_ids":[]}"#.into()),
+            (204, String::new()),
+        ]);
+        let server = Server::open(&temp_dir()).unwrap();
+        server.pair(&url, "C", "p").await.unwrap();
+        let created = server.call("POST", "/boxes", Some(serde_json::json!({"label":"A"}))).await.unwrap();
+        assert_eq!(created["code"], "BOX-2222");
+        let gone = server.call("DELETE", "/items/0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11", None).await.unwrap();
+        handle.join().unwrap();
+        assert!(gone.is_null());
+    }
+
+    #[tokio::test]
+    async fn only_known_paths_can_be_called() {
+        let server = Server::open(&temp_dir()).unwrap();
+        for bad in ["/jobs/claim", "/pairing/redeem", "/uploads", "/items/../jobs", "http://evil.example/x", "/items/not-a-uuid"] {
+            let err = server.call("GET", bad, None).await.unwrap_err();
+            assert!(err.contains("not allowed"), "{bad}: {err}");
+        }
     }
 
     #[tokio::test]

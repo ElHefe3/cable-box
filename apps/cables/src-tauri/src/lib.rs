@@ -90,6 +90,16 @@ async fn fetch_photo(item_id: String, server: State<'_, Server>) -> Result<serve
 }
 
 #[tauri::command]
+async fn server_call(
+    method: String,
+    path: String,
+    body: Option<serde_json::Value>,
+    server: State<'_, Server>,
+) -> Result<serde_json::Value, String> {
+    server.call(&method, &path, body).await
+}
+
+#[tauri::command]
 async fn fetch_items(server: State<'_, Server>) -> Result<serde_json::Value, String> {
     server.items().await
 }
@@ -136,7 +146,8 @@ pub fn run() {
             server_status,
             unpair,
             fetch_items,
-            fetch_photo
+            fetch_photo,
+            server_call
         ])
         .run(tauri::generate_context!())
         .expect("error while building tauri application");
