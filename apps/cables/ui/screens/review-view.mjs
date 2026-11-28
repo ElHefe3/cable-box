@@ -39,8 +39,10 @@ export function mountReview(review, main, actions, { offline, onChange, heading 
     top.append(node('p', 'cables-copy', `${item.status === 'confirmed' ? 'Reviewed' : 'Needs review'} · Disposition · ${item.disposition}`));
     if (item.photos?.[0]?.url) { const image = node('img', 'review-photo'); image.src = item.photos[0].url; image.alt = 'Illustrated cable placeholder'; top.append(image, button('View photo', () => { mode = 'photo'; render(); })); }
     stack.append(top);
-    const panel = card(isHuman ? 'Check the other connector' : unknown ? 'The AI couldn’t identify this cable' : suggestion ? `Suggested: ${result.recommendation}` : 'No suggestion');
-    panel.append(node('p', 'cables-copy', isHuman ? (result.reason || 'Check the cable and add any details you know') : unknown ? 'Enter any details you know.' : manual ? 'Details changed. Choose a disposition.' : suggestion ? result.reason : 'No reason was provided'));
+    const reason = result.needs_human_reason || result.reason;
+    const panel = card(isHuman ? (/connector/i.test(reason || '') ? 'Check the other connector' : 'Needs your check') : unknown ? 'The AI couldn’t identify this cable' : suggestion ? `Suggested: ${result.recommendation}` : 'No suggestion');
+    panel.append(node('p', 'cables-copy', isHuman ? (reason || 'Check the photo and add any details you know') : unknown ? 'Enter any details you know.' : manual ? 'Details changed. Choose a disposition.' : suggestion ? result.reason : 'No reason was provided'));
+    if (isHuman) { const retake = button('Retake photo', () => {}); retake.dataset.open = 'capture'; panel.append(retake); }
     if (isHuman || unknown) panel.append(node('p', 'cables-muted', 'No suggestion')); stack.append(panel);
     const details = card(manual ? 'Your identification' : 'AI identification');
     const dl = node('dl', 'review-facts');

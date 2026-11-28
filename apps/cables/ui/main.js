@@ -6,6 +6,7 @@ import { createReview } from "./screens/review.mjs";
 import { mountReview } from "./screens/review-view.mjs";
 import { createBoxes, mountBoxes } from "./screens/boxes.mjs";
 import { captureTools } from "./screens/spike.mjs";
+import { createRefreshSchedule } from "./refresh.mjs";
 
 const main = document.querySelector("main");
 const heading = document.querySelector("#title");
@@ -35,6 +36,9 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   let latestRefresh = 0;
   let reviewVisit;
   let manualVisit;
+  const schedule = createRefreshSchedule(refresh);
+  if (document.hidden) schedule.visibility(false);
+  let refreshTail = Promise.resolve();
 
   function updateSync() {
     const pending = model.outbox?.filter(({ state }) => state !== "uploaded").length ?? 0;
@@ -67,7 +71,13 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     }
   }
 
-  async function refresh() {
+  function refresh() {
+    const next = refreshTail.then(loadInventory);
+    refreshTail = next.catch(() => {});
+    return next;
+  }
+
+  async function loadInventory() {
     const request = ++latestRefresh;
     const [outbox, items, boxes] = await Promise.allSettled([
       api.listOutbox(), api.listItems(), api.listBoxes(),
@@ -80,6 +90,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     model.localOnly = items.status === "rejected" && (items.reason instanceof NotImplementedError || !model.paired);
     model.itemsError = items.status === "rejected" && (!model.localOnly || model.outboxError);
     if (items.status === "fulfilled") {
+      model.lastUpdated = new Date();
       model.items = items.value;
       if (outbox.status === "fulfilled") {
         const ids = new Set(model.items.map(item => item.id));
@@ -90,6 +101,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
         .sort((a, b) => b.created_at.localeCompare(a.created_at));
     } else if (!model.localOnly) {
       log(`Items error: ${items.reason}`);
+      if (outbox.status === "fulfilled") model.items = outbox.value.map(itemFromOutbox);
     }
     if (boxes.status === "fulfilled") {
       model.boxes = boxes.value;
@@ -99,6 +111,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     if (showingTools) tools.update();
     else if (current && !["review", "manual", "item", "create-box", "add-items", "move-item"].includes(current?.name)) updateInventory();
     updateSync();
+    schedule.update(model.items);
   }
 
   const tools = captureTools(api, refresh, connection, log);
@@ -106,6 +119,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     main, heading,
     render(frame, { tab, overlay, canBack }) {
       current = frame;
+      if (frame.name === "items" || frame.name === "uploads") void refresh();
       heading.textContent = screenTitles[frame.name];
       back.hidden = !canBack;
       const fullscreen = overlay && !["uploads", "settings"].includes(frame.name);
@@ -212,6 +226,10 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   main.addEventListener("change", event => {
     if (event.target.dataset.filter) { model.filters[event.target.dataset.filter] = event.target.value; updateInventory(); }
   });
+  main.addEventListener("click", event => {
+    if (event.target.closest("[data-refresh]")) void refresh();
+  });
+  document.addEventListener("visibilitychange", () => { void schedule.visibility(!document.hidden); });
   document.querySelector(".app").addEventListener("click", (event) => {
     const trigger = event.target.closest("[data-open], [data-tab], #back");
     if (!trigger) return;

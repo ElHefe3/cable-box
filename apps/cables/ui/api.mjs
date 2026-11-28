@@ -176,7 +176,8 @@ export function createTauriAdapter(invoke) {
         cable_type: result.cable?.type ?? null, connectors: result.cable?.connectors ?? [],
         length: result.cable?.visible_length_cm == null ? null : `${result.cable.visible_length_cm} cm`,
         standard: result.cable?.likely_standard ?? null, condition_notes: result.cable?.condition_notes ?? null,
-        recommendation: result.recommendation?.action ?? "undecided", reason: result.recommendation?.reason ?? result.needs_human_reason ?? null,
+        recommendation: result.recommendation?.action ?? "undecided", reason: result.needs_human_reason || result.recommendation?.reason || null,
+        needs_human_reason: result.needs_human_reason ?? null,
         confidence: result.confidence ?? null, needs_human: result.needs_human ?? false };
     },
     async listBoxes() { return (await serverCall({ method: "GET", path: "/boxes" })).boxes.map(mapBox); },

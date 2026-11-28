@@ -106,13 +106,21 @@ function card(title, message) {
   return panel;
 }
 
-export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly, filters = {}, identification, connection, offline }) {
+export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly, filters = {}, identification, connection, offline, lastUpdated }) {
   const content = element("div", "stack");
   const outboxById = new Map(outbox?.map((record) => [record.id, record]));
   const displayStatus = (item) => itemDisplayStatus(item, outboxById.get(item.id));
   const item = items?.find((entry) => entry.id === id);
   const box = boxes?.find((entry) => entry.id === id);
   if (name === "items") {
+    const refresh = element("button", "cables-button", "Refresh");
+    refresh.type = "button"; refresh.dataset.refresh = ""; refresh.dataset.focus = "refresh";
+    content.append(element("p", "cables-muted", lastUpdated ? `Last updated ${lastUpdated.toLocaleTimeString()}` : "Not updated yet"), refresh);
+    if (itemsError) {
+      const error = card("Couldn’t load items", "The server could not be reached. Photos on this phone are shown below.");
+      const retry = element("button", "cables-button", "Try again"); retry.type = "button"; retry.dataset.refresh = "";
+      error.append(retry); content.append(error);
+    }
     if (items?.length) {
       const controls = element("div", "item-filters");
       for (const [key, label, options] of [
@@ -127,11 +135,8 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       const filtered = filterItems(items, outbox, filters);
       content.append(controls, filtered.length ? itemList(filtered, displayStatus) : card("No matching items", "Change the filters to see more items."));
     }
-    else if (itemsError) {
-      const error = card("Couldn’t load items", "Refresh the outbox to try again.");
-      error.append(route("uploads", "Open uploads"));
-      content.append(error);
-    } else if (!items) content.append(card("Loading items", "Checking for saved photos."));
+    else if (itemsError) { /* The error above remains visible. */ }
+    else if (!items) content.append(card("Loading items", "Checking for saved photos."));
     else content.append(card(localOnly ? "No photos on this phone" : "No items yet", "Take a photo to add a cable."));
   } else if (name === "boxes") {
     const actions = element("div", "cables-flow");

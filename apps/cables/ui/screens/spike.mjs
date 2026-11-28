@@ -90,6 +90,7 @@ export function captureTools(api, refresh, connection, log) {
               <button type="button" class="cables-button" id="refresh" data-focus="refresh">Refresh</button>
             </div>
             <p class="cables-copy" id="upload-message" role="status" hidden></p>
+            <p class="cables-muted" id="last-updated"></p>
             <p class="cables-muted" id="offline-note" hidden>Offline. Photos stay on this phone. Identification updates are paused until you reconnect.</p>
             <p class="cables-copy" id="outbox-empty"></p>
             <ul class="rows" id="outbox"></ul>
@@ -102,6 +103,7 @@ export function captureTools(api, refresh, connection, log) {
         flushButton.onclick = flush;
         main.querySelector("#refresh").onclick = refresh;
         paint = () => {
+          main.querySelector("#last-updated").textContent = model.lastUpdated ? `Last updated ${model.lastUpdated.toLocaleTimeString()}` : "Not updated yet";
           flushButton.disabled = uploading || !model.paired;
           if (!model.paired) { message.hidden = false; message.textContent = "Uploads wait for pairing. Open Settings to pair this phone."; }
           flushButton.textContent = model.outbox?.some(({ state }) => state === "failed") ? "Retry upload" : "Upload now";
