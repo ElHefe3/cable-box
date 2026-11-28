@@ -42,6 +42,8 @@ jobs:
         with:
           node-version: 22
       - run: node --test "apps/cables/ui/dev/*.test.mjs"
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
   app-core:
     name: App core (Rust) tests
     runs-on: windows-latest
