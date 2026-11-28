@@ -85,7 +85,14 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
     get:
-      summary: List items, newest first (phone token)
+      summary: List or search items, newest first (phone token)
+      description: q is a literal, case-insensitive text match on name, notes, type and the agent's result. Filters combine.
+      parameters:
+        - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
+        - { name: box_id, in: query, required: false, schema: { type: string, format: uuid } }
+        - { name: disposition, in: query, required: false, schema: { enum: [undecided, keep, recycle] } }
+        - { name: status, in: query, required: false, schema: { type: string } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
       responses:
         "200":
           description: Items
@@ -96,6 +103,7 @@ paths:
                 required: [items]
                 properties:
                   items: { type: array, items: { $ref: "#/components/schemas/Item" } }
+                  limit: { type: integer }
         "401": { $ref: "#/components/responses/Error" }
   /items/{id}:
     patch:
@@ -177,9 +185,10 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /boxes:
     get:
-      summary: List boxes, or find one by code with ?code= (phone token)
+      summary: List or search boxes, or find one by code with ?code= (phone token)
       parameters:
         - { name: code, in: query, required: false, schema: { type: string } }
+        - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 }, description: Literal text match on label, description or code }
       responses:
         "200":
           description: Boxes
