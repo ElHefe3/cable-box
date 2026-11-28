@@ -40,7 +40,7 @@ Operations and trust
 3. **Identify.** An agent claims the job through the MCP server and returns what the cable is, a confidence, and a keep or recycle suggestion with a reason (stories 4 to 7).
 4. **Review.** The item moves to Needs review. The person taps Keep, Recycle or Leave undecided. Nothing changes until they tap (story 6).
 5. **Sort into boxes.** Cables worth keeping can go into a box, which is optional. The person picks an existing box or creates one (stories 8 and 11).
-6. **Label the box.** A box gets its code when it is created (see below). The person opens the box, chooses QR label and prints it (story 9).
+6. **Label the box.** A box gets its code when it is created (see below). The app offers to print straight after the box is created, or the person opens the box later, chooses QR label and prints it (story 9).
 7. **Find it later.** Boxes, then Scan box QR, opens the box and its contents. If the label is damaged the person types the code instead (story 10).
 
 ### When the box QR exists
@@ -49,7 +49,9 @@ Operations and trust
 - **The QR image is not stored.** The app draws it on demand from the code (`cables://box/<CODE>`) whenever the person opens a box and chooses QR label. It is a pure function of the code, so reprinting always gives an identical result.
 - **It does not depend on the contents.** The QR holds only the code. The contents are looked up when the label is scanned, so the label stays correct as cables are added or removed.
 - **So it can be printed before the box is filled.** The person can create a box, print its label, stick it on, and fill the box afterwards.
-- **Open question:** whether the app should offer "Print label now?" straight after a box is created. It is not designed yet.
+- **The app offers to print straight after a box is created.** A sheet shows the new box name and code with **Print label now** (primary) and **Not now**. It never blocks anything, and the label can be printed any time from the box.
+- **Creating a box needs a connection.** The server assigns the code, so offline the **Create box** action explains this and creates nothing. The app never invents a code.
+- **Printing from the phone is unverified.** Whether the Android WebView can open the system print dialog is not known; a ticket decides the print path, with saving the label as a PDF or image as the fallback.
 
 ## Out of scope for the MVP
 
