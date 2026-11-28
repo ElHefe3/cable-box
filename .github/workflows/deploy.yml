@@ -25,6 +25,6 @@ jobs:
       - name: Build and push
         run: |
           image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cables-api
-          docker build -f deploy/Containerfile --build-arg CABLES_VERSION=${GITHUB_SHA::12} -t $image:${GITHUB_SHA::12} -t $image:production .
+          docker build -f deploy/Containerfile --label org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY} --build-arg CABLES_VERSION=${GITHUB_SHA::12} -t $image:${GITHUB_SHA::12} -t $image:production .
           docker push $image:${GITHUB_SHA::12}
           docker push $image:production
