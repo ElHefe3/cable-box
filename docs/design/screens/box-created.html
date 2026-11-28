@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Box creation wireframes</title>
+  <link rel="stylesheet" href="../../../apps/cables/ui/css/tokens.css">
+  <link rel="stylesheet" href="../../../apps/cables/ui/css/components.css">
+  <link rel="stylesheet" href="wireframes.css">
+  <link rel="stylesheet" href="box-created.css">
+</head>
+<body class="cables-ui">
+<main>
+  <article class="frame" id="created">
+    <header class="app-header"><div class="app-title"><h1>Boxes</h1></div><span class="sync">● Connected</span></header>
+    <div class="screen-body"><div class="cables-card"><strong>Desk cables</strong><span class="cables-muted">BOX-7K3M · 0 items</span></div></div>
+    <footer class="dock"><nav class="tabs" aria-label="App tabs"><a class="cables-button" href="wireframes.html#items-main">Items</a><a class="cables-button cables-button--primary" href="wireframes.html#capture-main">Capture</a><a class="cables-button" href="wireframes.html#boxes-main">Boxes</a></nav></footer>
+    <div class="overlay"><section class="cables-sheet" aria-labelledby="created-title">
+      <h2 class="cables-title" id="created-title">Box created</h2>
+      <div class="box-preview"><img src="qr.svg" alt="Illustrative QR placeholder, not scannable"><div><strong>Desk cables</strong><p class="cables-muted">BOX-7K3M</p></div></div>
+      <p class="cables-copy">Print a label now, or find it later under QR label in this box.</p>
+      <div class="sheet-actions"><a class="cables-button cables-button--primary" href="wireframes.html#label-print">Print label now</a><a class="cables-button" href="wireframes.html#boxes-main">Not now</a></div>
+    </section></div>
+  </article>
+  <article class="frame" id="save">
+    <header class="app-header"><div class="app-title"><h1>Boxes</h1></div><span class="sync">● Connected</span></header>
+    <div class="screen-body"><div class="cables-card"><strong>Desk cables</strong><span class="cables-muted">BOX-7K3M · 0 items</span></div></div>
+    <footer class="dock"><nav class="tabs" aria-label="App tabs"><a class="cables-button" href="wireframes.html#items-main">Items</a><a class="cables-button cables-button--primary" href="wireframes.html#capture-main">Capture</a><a class="cables-button" href="wireframes.html#boxes-main">Boxes</a></nav></footer>
+    <div class="overlay"><section class="cables-sheet" aria-labelledby="save-title">
+      <h2 class="cables-title" id="save-title">Box created</h2>
+      <div class="box-preview"><img src="qr.svg" alt="Illustrative QR placeholder, not scannable"><div><strong>Desk cables</strong><p class="cables-muted">BOX-7K3M</p></div></div>
+      <p class="cables-copy">Printing isn't available here. Save or share the label to print elsewhere.</p>
+      <div class="sheet-actions"><a class="cables-button cables-button--primary" href="../box-label.html">Save label</a><a class="cables-button" href="wireframes.html#boxes-main">Not now</a></div>
+    </section></div>
+  </article>
+  <article class="frame" id="offline">
+    <header class="app-header"><div class="app-title"><a class="cables-button" href="wireframes.html#boxes-offline" aria-label="Back">‹</a><h1>Create box</h1></div><span class="sync">○ Offline</span></header>
+    <div class="screen-body"><div class="cables-field"><label for="box-name">Box name</label><input id="box-name" value="Desk cables"></div><p class="cables-muted">The box code is assigned when the box is created.</p></div>
+    <footer class="dock"><p class="cables-copy" id="offline-message">Needs a connection to get the box code</p><button class="cables-button cables-button--primary" disabled aria-describedby="offline-message">Create box</button><nav class="tabs" aria-label="App tabs"><a class="cables-button" href="wireframes.html#items-offline">Items</a><a class="cables-button cables-button--primary" href="wireframes.html#capture-offline">Capture</a><a class="cables-button" href="wireframes.html#boxes-offline">Boxes</a></nav></footer>
+  </article>
+</main>
+<aside class="bench"><p>Fixed examples · QR artwork is illustrative, not scannable. Actions show navigation only.</p><div class="cables-flow"><a class="cables-button" href="#created">Print available</a><a class="cables-button" href="#save">Save label</a><a class="cables-button" href="#offline">Offline create</a><a class="cables-button" href="index.html">Screen index</a></div></aside>
+</body>
+</html>
