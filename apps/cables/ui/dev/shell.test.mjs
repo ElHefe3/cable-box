@@ -299,7 +299,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000, skip: process
         ["create-box", "Create box"],
         ["scan", "Scan box QR"],
         ["box", "Box details", [
-          ["label", "Box QR label", [["print", "Print preview"]]],
+          ["label", "Box QR label"],
           ["add-items", "Add items"],
           ["move-item", "Move to box"],
         ]],

@@ -152,6 +152,12 @@ export function createTauriAdapter(invoke) {
       displayedItems = new Map(items.map(item => [item.id, item]));
       return items;
     },
+    printLabel: unavailable("printLabel"),
+    async saveLabel(svg, layout) {
+      const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+      const link = document.createElement("a"); link.href = url; link.download = `cables-label-${layout}.svg`; link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000); return { saved: true };
+    },
     createItem: unavailable("createItem"),
     async updateItem(id, changes) {
       const body = Object.fromEntries(["name", "notes", "cable_type", "disposition", "box_id"]

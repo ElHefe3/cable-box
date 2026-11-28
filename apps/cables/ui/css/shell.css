@@ -115,3 +115,9 @@ main {
 .created-dialog[open] { display: grid; }
 .created-dialog::backdrop { background: rgb(0 0 0 / 55%); }
 .created-dialog p, .created-dialog h2 { margin: 0; }
+.label-preview { max-width: 320px; background: white; padding: 12px; border-radius: 6px; }
+.label-preview svg { display: block; width: 100%; height: auto; }
+.scanner-video { width: 100%; min-height: 220px; max-height: 360px; object-fit: cover; background: #202020; border-radius: 8px; }
+
+.scanner-screen input, .label-preview + label select { min-height: 48px; box-sizing: border-box; font: inherit; }
+.label-preview + label select { display: block; width: 100%; margin-top: 8px; }

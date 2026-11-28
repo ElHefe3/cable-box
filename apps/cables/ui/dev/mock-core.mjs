@@ -166,6 +166,7 @@ export function createMockAdapter(requestedFixture = "all", {
   let nextCode = 0;
   return {
     ...createTauriAdapter(invoke),
+    async printLabel() { return { printed: true }; },
     async listItems() {
       return structuredClone(items);
     },
