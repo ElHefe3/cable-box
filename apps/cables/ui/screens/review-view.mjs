@@ -40,8 +40,10 @@ export function mountReview(review, main, actions, { offline, onChange, heading 
     if (item.photos?.[0]?.url) { const image = node('img', 'review-photo'); image.src = item.photos[0].url; image.alt = 'Illustrated cable placeholder'; top.append(image, button('View photo', () => { mode = 'photo'; render(); })); }
     stack.append(top);
     const reason = result.needs_human_reason || result.reason;
-    const panel = card(isHuman ? (/connector/i.test(reason || '') ? 'Check the other connector' : 'Needs your check') : unknown ? 'The AI couldn’t identify this cable' : suggestion ? `Suggested: ${result.recommendation}` : 'No suggestion');
-    panel.append(node('p', 'cables-copy', isHuman ? (reason || 'Check the photo and add any details you know') : unknown ? 'Enter any details you know.' : manual ? 'Details changed. Choose a disposition.' : suggestion ? result.reason : 'No reason was provided'));
+    const failed = item.status === 'identification_failed';
+    const panel = card(failed ? 'Identification failed' : isHuman ? (/connector/i.test(reason || '') ? 'Check the other connector' : 'Needs your check') : unknown ? 'The AI couldn’t identify this cable' : suggestion ? `Suggested: ${result.recommendation}` : 'No suggestion');
+    panel.append(node('p', 'cables-copy', failed ? `${item.job_error || 'The identification job did not finish.'} Retry identification or sort this cable yourself.` : isHuman ? (reason || 'Check the photo and add any details you know') : unknown ? 'Enter any details you know.' : manual ? 'Details changed. Choose a disposition.' : suggestion ? result.reason : 'No reason was provided'));
+    if (failed) { const retry = button(busy ? 'Retrying…' : 'Retry identification', async () => { busy = true; message = 'Retrying identification…'; render(); try { await review.retry(); message = 'Identification queued.'; onChange(review.item); } catch { message = 'Could not retry identification. Check your connection or refresh and try again.'; } busy = false; render(); }); retry.disabled = busy || !connected(); panel.append(retry); }
     if (isHuman) { const retake = button('Retake photo', () => {}); retake.dataset.open = 'capture'; panel.append(retake); }
     if (isHuman || unknown) panel.append(node('p', 'cables-muted', 'No suggestion')); stack.append(panel);
     const details = card(manual ? 'Your identification' : 'AI identification');
@@ -66,7 +68,7 @@ export function mountReview(review, main, actions, { offline, onChange, heading 
       if (value === 'undo') { await review.undo(); message = 'Decision undone'; heading.focus(); }
       else { await review.decide(value); message = value === 'keep' ? 'Marked to keep' : value === 'recycle' ? 'Marked for recycling' : suggestionFor() ? `Suggestion rejected. Disposition is still ${review.item.disposition}.` : 'Review finished'; }
       onChange(review.item);
-    } catch (error) { message = (typeof error === 'string' ? error : error.message) || 'Could not save. Try again.'; }
+    } catch (error) { message = 'Could not save. Check your connection and try again.'; }
     busy = false; render();
   }
   render();

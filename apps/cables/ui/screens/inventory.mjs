@@ -93,8 +93,8 @@ function row(name, id, title, description, status, thumbnail) {
 
 function itemList(items, displayStatus) {
   return list(items.map((item) => row(
-    item.status === "needs_review" ? "review" : "item",
-    item.id, item.name || "Unknown cable", `Disposition · ${dispositions[item.disposition]}`,
+    ["needs_review", "identification_failed"].includes(item.status) ? "review" : "item",
+    item.id, item.name || "Unknown cable", item.status === "identification_failed" ? (item.job_error || "Identification did not finish. Open to retry or sort manually.") : `Disposition · ${dispositions[item.disposition]}`,
     displayStatus(item), photo(item, "thumb"),
   )));
 }

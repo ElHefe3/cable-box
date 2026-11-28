@@ -40,3 +40,4 @@ group :development, :test do
 end
 gem "aws-sdk-s3", require: false
 gem "json_schemer"
+gem "rqrcode"
