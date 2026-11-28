@@ -238,6 +238,71 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
       viewport = { width, height, theme };
       await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
       await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: theme }] });
+      if (process.env.CABLES_SCREENSHOTS === "failed" || (width === 360 && theme === "light")) {
+        await navigate("/?fixture=identification_failed");
+        await contains("main", "No agent finished the job.");
+        await screenshot("items", "failed");
+        await click("cables-sync-indicator button");
+        await contains("#outbox", "Retry identification");
+        await screenshot("uploads", "failed");
+        await evaluate(`(async () => { (await import('/dev/browser-api.mjs')).api.retryIdentification = async () => { throw new Error('Conflict'); }; })()`);
+        await press("Retry identification");
+        await contains("#outbox", "Could not retry identification");
+        await screenshot("uploads-rejected", "failed");
+        await click("#back");
+        await view("Items");
+        await click('[data-open="review"]');
+        await contains("main", "Identification failed");
+        await screenshot("review", "failed");
+        await press("Retry identification");
+        await contains("#screen-actions", "Could not retry identification");
+        await screenshot("review-rejected", "failed");
+        await navigate("/?fixture=identification_failed");
+        await contains("main", "No agent finished the job.");
+        await click('[data-open="review"]');
+        await contains("main", "Identification failed");
+        await press("Retry identification");
+        await contains("#screen-actions", "Identification queued.");
+        await screenshot("review-queued", "failed");
+        await navigate("/?fixture=identification_failed");
+        await contains("main", "No agent finished the job.");
+        await click("cables-sync-indicator button");
+        await contains("#outbox", "Retry identification");
+        await press("Retry identification");
+        await contains("#upload-message", "Identification queued.");
+        await screenshot("uploads-queued", "failed");
+        if (process.env.CABLES_SCREENSHOTS === "failed") continue;
+      }
+      if (process.env.CABLES_SCREENSHOTS === "pairing" || (width === 360 && theme === "light")) {
+        await navigate("/?fixture=all");
+        await contains("main", "USB-C cable");
+        await click('[data-open="settings"]');
+        await click('[data-open="pair"]');
+        await contains("main", "Phone paired");
+        await click("#forget");
+        await contains("main", "One-time code");
+        await evaluate(`(() => {
+          window.scanValue = '';
+          window.BarcodeDetector = class { async detect() { return window.scanValue ? [{rawValue: window.scanValue}] : []; } };
+          const canvas = document.createElement('canvas'); canvas.width = 320; canvas.height = 240;
+          canvas.getContext('2d').fillRect(0, 0, 320, 240);
+          Object.defineProperty(navigator.mediaDevices, 'getUserMedia', { configurable: true, value: async () => canvas.captureStream(10) });
+          HTMLMediaElement.prototype.play = async () => {};
+          window.confirm = message => { window.pairConfirmation = message; return false; };
+        })()`);
+        await press("Scan QR");
+        await contains("#pair-message", "Point the camera at a pairing QR code.");
+        await screenshot("scanning", "pairing");
+        await evaluate(`window.scanValue = 'not a pairing code'`);
+        await contains("#pair-message", "This is not a pairing QR code");
+        await screenshot("wrong-qr", "pairing");
+        await evaluate(`window.scanValue = 'cables-pair://23456789AB?server=https%3A%2F%2Fexample.invalid'`);
+        await until(() => evaluate(`window.pairConfirmation?.includes('https://example.invalid')`));
+        assert.equal(await evaluate(`document.querySelector('#pair-code').value`), '23456789AB');
+        assert.equal(await evaluate(`document.querySelector('#pair-url').value`), 'https://example.invalid');
+        await contains("main", "One-time code");
+        if (process.env.CABLES_SCREENSHOTS === "pairing") continue;
+      }
       if (process.env.CABLES_SCREENSHOTS === "capture") {
         for (const scenario of ["empty", "mixed", "failure", "unpaired"]) {
           await navigate(`/?fixture=empty&capture_scenario=${scenario}`);
