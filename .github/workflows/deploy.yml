@@ -1,0 +1,30 @@
+name: deploy
+# Promotion workflow. GitHub never connects to the server: it only publishes the image
+# and moves the `production` tag. An updater on the server pulls that tag (decl-blr.38).
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type "promote" to publish the image and move the production tag'
+        required: true
+permissions:
+  contents: read
+  packages: write
+jobs:
+  promote:
+    if: inputs.confirm == 'promote'
+    runs-on: ubuntu-latest
+    environment: production   # configure required reviewers on this environment
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        run: |
+          image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/cables-api
+          docker build -f deploy/Containerfile --build-arg CABLES_VERSION=${GITHUB_SHA::12} -t $image:${GITHUB_SHA::12} -t $image:production services/api
+          docker push $image:${GITHUB_SHA::12}
+          docker push $image:production

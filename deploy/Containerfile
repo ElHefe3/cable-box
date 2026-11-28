@@ -1,0 +1,25 @@
+# Build from the repository root: docker build -f deploy/Containerfile -t cables-api services/api
+ARG RUBY_VERSION=3.4
+FROM docker.io/library/ruby:${RUBY_VERSION}-slim AS base
+WORKDIR /rails
+ENV RAILS_ENV=production BUNDLE_DEPLOYMENT=1 BUNDLE_WITHOUT="development:test"
+RUN apt-get update -qq && apt-get install --no-install-recommends -y libpq5 curl && rm -rf /var/lib/apt/lists/*
+
+FROM base AS build
+RUN apt-get update -qq && apt-get install --no-install-recommends -y build-essential libpq-dev git libyaml-dev && rm -rf /var/lib/apt/lists/*
+COPY Gemfile Gemfile.lock ./
+RUN bundle install && rm -rf ~/.bundle "${BUNDLE_PATH}"/ruby/*/cache
+COPY . .
+
+FROM base
+COPY --from=build /usr/local/bundle /usr/local/bundle
+COPY --from=build /rails /rails
+ARG CABLES_VERSION=0.0.0-dev
+ENV CABLES_VERSION=${CABLES_VERSION}
+RUN groupadd --system app && useradd --system --gid app --create-home app \
+ && mkdir -p log tmp storage && chown -R app:app log tmp storage
+USER app
+EXPOSE 3000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD curl -fs http://localhost:3000/health || exit 1
+ENTRYPOINT ["/rails/bin/docker-entrypoint"]
+CMD ["bin/rails", "server", "-b", "0.0.0.0", "-p", "3000"]
