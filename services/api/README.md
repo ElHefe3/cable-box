@@ -22,3 +22,18 @@ bin/rails test
 ```
 
 Verified on Windows with Ruby 3.4 (run `ruby bin/rails ...` if `bin/rails` picks another Ruby). The container image and CI are separate tickets (`decl-blr.34`, `decl-blr.33`).
+
+## Endpoints in the tracer-bullet subset
+
+All except `/health` need `Authorization: Bearer <token>`. `API_TOKEN` is the phone, `MCP_API_TOKEN` is the agent. Errors are `{"error":{"code","message"}}`.
+
+| Call | Who | What |
+| --- | --- | --- |
+| `POST /uploads` | phone | Raw image body with `Idempotency-Key` and `X-Content-SHA256`. Stores the photo once per key, creates an item and a queued job, returns `{id, sha256, job_id}`. |
+| `GET /items`, `GET /items/{id}` | phone | Items with status, disposition and the agent's result. |
+| `GET /jobs/{id}` | both | Job status. |
+| `POST /jobs/claim` | agent | Atomically claims the oldest queued job (204 when none). |
+| `GET /jobs/{id}/photo` | agent | The photo bytes. |
+| `POST /jobs/{id}/result` | agent | JSON validated against `contracts/schemas/identification-result.schema.json`. |
+
+Not yet built: device pairing (`decl-blr.32`), boxes, editing and deleting items, `/capabilities`.
