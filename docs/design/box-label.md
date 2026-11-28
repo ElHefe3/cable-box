@@ -41,7 +41,18 @@ When **Create box** succeeds, a bottom sheet offers to print the label straight 
 - **Actions:** **Print label now** is the primary action and has initial focus. **Not now** dismisses the sheet. Android Back also dismisses it. Nothing prints until the person taps **Print label now**.
 - **Never blocking:** dismissing the sheet leaves the new box in the list. The label stays reachable at any time through the box, then **QR label**. The person can add items first and print later.
 - **Offline:** the server assigns the code, so **Create box** needs a connection. While offline the action is disabled with the message **Needs a connection to get the box code**. The app never invents a code. Capture and browsing are unaffected.
-- **Printing unavailable:** if the device cannot open a print dialog, **Print label now** becomes **Save label**, which saves or shares the label as a PDF or image so it can be printed elsewhere. Which path applies on Android is decided in the printing ticket, because it has not been verified.
+- **Printing unavailable:** if the device cannot open a print dialog, **Print label now** becomes **Save label**, which saves or shares the label as a PDF or image so it can be printed elsewhere. Which path applies on Android was tested on a real phone (see below).
+
+## Printing on Android (decl-blr.65)
+
+Tested on a Nothing Phone (1), Android 15, WebView 157, debug build of the app. `window.print` exists in the app WebView and can be called without an error, but it opens **no print dialog**: the screen does not change. So the browser print path used by the template does not work inside the app.
+
+Decision:
+
+- **Print path:** a small Android plugin hands the label to the system print service (`PrintManager` with the WebView print adapter). That gives the system print dialog, including Save as PDF and any installed printer service. It is built in a separate ticket.
+- **Until then, and when no print service exists:** the button is **Save label** (PDF or image to the share sheet), as already designed.
+- **Always possible:** open the label page in a PC browser and print there. The template does this today.
+- **Not verified:** a physical printer, and whether the plugin can print a vector QR at 300 dpi.
 
 ## Verification
 
