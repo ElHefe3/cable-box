@@ -1,0 +1,10 @@
+[Unit]
+Description=Cable box API updater (pull the promoted image, health check, roll back)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+# Adjust the folder to where compose.yaml and .env live on the server.
+Environment=CABLES_DIR=/srv/cables
+ExecStart=/srv/cables/updater/update.sh

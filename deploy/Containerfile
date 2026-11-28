@@ -1,4 +1,5 @@
-# Build from the repository root: docker build -f deploy/Containerfile -t cables-api services/api
+# Build from the repository root (the image needs contracts/ as well as services/api):
+#   docker build -f deploy/Containerfile -t cables-api .
 ARG RUBY_VERSION=3.4
 FROM docker.io/library/ruby:${RUBY_VERSION}-slim AS base
 WORKDIR /rails
@@ -7,13 +8,15 @@ RUN apt-get update -qq && apt-get install --no-install-recommends -y libpq5 curl
 
 FROM base AS build
 RUN apt-get update -qq && apt-get install --no-install-recommends -y build-essential libpq-dev git libyaml-dev && rm -rf /var/lib/apt/lists/*
-COPY Gemfile Gemfile.lock ./
+COPY services/api/Gemfile services/api/Gemfile.lock ./
 RUN bundle install && rm -rf ~/.bundle "${BUNDLE_PATH}"/ruby/*/cache
-COPY . .
+COPY services/api/ .
 
 FROM base
 COPY --from=build /usr/local/bundle /usr/local/bundle
 COPY --from=build /rails /rails
+COPY contracts/schemas /rails/contracts/schemas
+ENV CABLES_CONTRACTS_DIR=/rails/contracts
 ARG CABLES_VERSION=0.0.0-dev
 ENV CABLES_VERSION=${CABLES_VERSION}
 RUN groupadd --system app && useradd --system --gid app --create-home app \

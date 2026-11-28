@@ -57,4 +57,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f deploy/Containerfile -t cables-api:ci services/api
+      - run: docker build -f deploy/Containerfile -t cables-api:ci .
+      - name: The image boots (loads the app and the contract schema)
+        run: >
+          docker run --rm -e SECRET_KEY_BASE=ci -e DATABASE_URL=postgresql://x:y@localhost/z cables-api:ci
+          bin/rails runner "Rails.application.eager_load!; puts Job::RESULT_SCHEMA.class"

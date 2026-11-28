@@ -1,0 +1,10 @@
+.git
+**/.env
+**/.env.*
+**/log/*
+**/tmp/*
+**/storage/*
+**/config/*.key
+apps
+docs
+node_modules
