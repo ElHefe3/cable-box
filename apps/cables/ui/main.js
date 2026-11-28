@@ -10,6 +10,7 @@ import { labelSvg } from './label.mjs';
 import { captureTools } from "./screens/spike.mjs";
 import { createRefreshSchedule } from "./refresh.mjs";
 import { createPhotoVisit } from './screens/photos.mjs';
+import { reviewSignature } from './review-signature.mjs';
 
 const main = document.querySelector("main");
 const heading = document.querySelector("#title");
@@ -149,6 +150,16 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     }
     if (showingTools) tools.update();
     else if (current && !["review", "manual", "item", "create-box", "add-items", "move-item", "label", "scan"].includes(current?.name)) updateInventory();
+    // The open Review screen shows an identification; rebuild it when the agent finished or a new photo
+    // sent the job back to the queue, unless the person is typing.
+    if (current?.name === "review" && reviewVisit?.review) {
+      const fresh = model.items?.find((entry) => entry.id === current.id);
+      const typing = main.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+      if (fresh && reviewSignature(fresh) !== reviewVisit.sig && !typing) {
+        reviewVisit = undefined;
+        navigation.rerender();
+      }
+    }
     updateSync();
     schedule.update(model.items);
   }
@@ -179,6 +190,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
           const visit = reviewVisit;
           main.textContent = "Loading review?";
           const item = model.items?.find((entry) => entry.id === frame.id);
+          visit.sig = reviewSignature(item);
           if (item) createReview(api, item).then((review) => {
             if (reviewVisit !== visit || current?.key !== frame.key) return;
             visit.review = review;
