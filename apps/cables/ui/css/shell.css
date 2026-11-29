@@ -246,3 +246,7 @@ main > .cables-card + .cables-card, main > section.cables-card + section.cables-
 .outcome:disabled { opacity: .55; }
 .cables-button--quiet { border-color: transparent; background: transparent; text-decoration: underline; }
 #screen-actions .outcomes { grid-column: 1 / -1; }
+
+/* The camera: a round accent button in the middle of the island. */
+.dock nav > .nav-camera { flex: 0 0 auto; inline-size: 64px; min-inline-size: 64px; block-size: 52px; padding: 0; justify-self: center; }
+.dock nav > .nav-camera .icon { inline-size: 26px; block-size: 26px; }
