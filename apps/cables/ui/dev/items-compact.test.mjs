@@ -12,7 +12,7 @@ test("compact items controls and visible rows", async t => {
   await b.click('[data-toggle-filters]');
   assert.equal(await b.evaluate(`document.querySelector('[data-toggle-filters]').getAttribute('aria-expanded')`), 'true');
   await b.evaluate(`document.querySelector('#filter-disposition').value='keep'; document.querySelector('#filter-disposition').dispatchEvent(new Event('change', {bubbles:true}))`);
-  await b.contains('[data-toggle-filters]', 'Filters (1)');
+  assert.equal(await b.evaluate(`document.querySelector('[data-toggle-filters]').getAttribute('aria-label')`), 'Filters (1)');
   assert.equal(await b.evaluate(`document.querySelector('[data-toggle-filters]').getAttribute('aria-expanded')`), 'true');
   await b.click('[data-toggle-filters]');
   await b.contains('main', 'Keep');

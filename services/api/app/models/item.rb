@@ -6,6 +6,7 @@ class Item < ApplicationRecord
   has_many :extra_photos, -> { order(:created_at) }, class_name: "ItemPhoto", dependent: :destroy
 
   # What the owner decided. The agent only ever suggests keep, recycle or undecided.
+  OWNER_STATUSES = %w[needs_review confirmed].freeze
   DISPOSITIONS = %w[undecided keep sell donate recycle discard].freeze
   validates :disposition, inclusion: { in: DISPOSITIONS }
 

@@ -207,7 +207,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   await contains('main', 'The photo is too dark.');
   await contains('main', 'The agent will look again');
   assert.equal(await evaluate(`document.querySelector('.photo-section input[capture="environment"]') !== null`), true);
-  for (const [fixture, text] of [["review_keep", "Suggested: keep"], ["review_human", "Check the other connector"], ["review_unknown", "identify this item"], ["review_no_reason", "No reason was provided"], ["review_offline", "Connect to save changes"]]) {
+  for (const [fixture, text] of [["review_keep", "AI suggestion"], ["review_human", "Check the other connector"], ["review_unknown", "identify this item"], ["review_no_reason", "No reason was provided"], ["review_offline", "Connect to save changes"]]) {
     await navigate(`/?fixture=${fixture}`);
     await contains("main", fixture === "review_unknown" || fixture === "review_human" ? "Unknown item" : "USB-C cable");
     await click('[data-open="review"]');
@@ -217,8 +217,8 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   await navigate("/?fixture=review_prior");
   await contains("main", "USB-C cable");
   await click('[data-open="review"]');
-  await contains("main", "Suggested: recycle");
-  await press("Reject suggestion");
+  await contains("main", "AI suggestion");
+  await press("Not sure");
   await contains("#screen-actions", "Disposition is still keep");
   await press("Undo");
   await contains("main", "Disposition");
@@ -343,7 +343,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
         for (const [name, title, children = []] of routes) {
           await click(`main [data-open="${name}"], header [data-open="${name}"], nav [data-open="${name}"]`);
           await view(title);
-          if (name === "review") await contains("main", "Suggested: recycle");
+          if (name === "review") await contains("main", "AI suggestion");
           await screenshot(name);
           if (name === "review") {
             await screenshot("review", "review");

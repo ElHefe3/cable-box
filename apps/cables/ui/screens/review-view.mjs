@@ -1,4 +1,5 @@
 ﻿import { renderFields, createFieldsEditor, itemTitle } from '../fields.mjs';
+import { icon } from '../components/icons.mjs';
 
 const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const button = (label, action) => { const b = node('button', 'cables-button', label); b.type = 'button'; b.addEventListener('click', action); return b; };
@@ -52,7 +53,7 @@ export function mountReview(review, main, actions, { offline, onChange, heading,
     stack.append(top);
     const reason = result.needs_human_reason || result.reason;
     const failed = item.status === 'identification_failed';
-    const panel = card(failed ? 'Identification failed' : isHuman ? (/connector/i.test(reason || '') ? 'Check the other connector' : 'Needs your check') : unknown() ? 'The AI couldn’t identify this item' : suggestion ? `Suggested: ${result.recommendation}` : 'No suggestion');
+    const panel = card(failed ? 'Identification failed' : isHuman ? (/connector/i.test(reason || '') ? 'Check the other connector' : 'Needs your check') : unknown() ? 'The AI couldn’t identify this item' : suggestion ? 'AI suggestion' : 'No suggestion');
     panel.append(node('p', 'cables-copy', failed ? `${item.job_error || 'The identification job did not finish.'} Retry identification or sort this item yourself.` : isHuman ? (reason || 'Check the photo and add any details you know') : unknown() ? 'Enter any details you know.' : edited() ? 'Details changed. Choose a disposition.' : suggestion ? result.reason : 'No reason was provided'));
     if (failed) { const retry = button(busy ? 'Retrying…' : 'Retry identification', async () => { busy = true; message = 'Retrying identification…'; render(); try { await review.retry(); message = 'Identification queued.'; onChange(review.item); } catch { message = 'Could not retry identification. Check your connection or refresh and try again.'; } busy = false; render(); }); retry.disabled = busy || !connected(); panel.append(retry); }
     if (isHuman || unknown()) panel.append(node('p', 'cables-muted', 'No suggestion')); stack.append(panel);
@@ -70,16 +71,21 @@ export function mountReview(review, main, actions, { offline, onChange, heading,
     const remove = button('Delete item', () => {}); remove.classList.add('cables-button--danger'); remove.dataset.deleteItem = item.id; remove.dataset.focus = `delete:${item.id}`;
     remove.disabled = busy || !connected(); stack.append(remove);
     if (message) { const p = node('p', 'cables-copy', message); p.setAttribute('role', 'status'); actions.append(p); }
-    if (review.canUndo) { const undo = button('Undo', () => write('undo')); undo.disabled = busy || !connected(); actions.append(undo); }
-    else {
-      // Keep and Recycle are the two common calls; the other outcomes sit behind one line so the screen stays short.
-      const more = document.createElement('details'); more.className = 'more-outcomes';
-      const summary = document.createElement('summary'); summary.textContent = 'Other outcomes'; more.append(summary);
-      for (const [label, value] of [['Keep', 'keep'], ['Sell', 'sell'], ['Donate', 'donate'], ['Recycle', 'recycle'], ['Discard', 'discard'], [suggestion ? 'Reject suggestion' : item.disposition === 'undecided' ? 'Leave undecided' : 'Finish review', null]]) {
-        const b = button(label, () => write(value)); b.disabled = busy || !connected();
-        if (['sell', 'donate', 'discard'].includes(value)) { const row = document.createElement('div'); row.className = 'cables-flow'; if (!more.lastElementChild?.classList.contains('cables-flow')) more.append(row); more.lastElementChild.append(b); } else actions.append(b);
+    {
+      // One row of outcomes. The one the agent suggests is marked with a spark; a confirmed outcome is filled.
+      const grid = node('div', 'outcomes'); grid.setAttribute('role', 'group'); grid.setAttribute('aria-label', 'Decision');
+      for (const [label, value] of [['Keep', 'keep'], ['Sell', 'sell'], ['Donate', 'donate'], ['Recycle', 'recycle'], ['Discard', 'discard']]) {
+        const b = node('button', 'outcome'); b.type = 'button'; b.append(icon(value), node('span', '', label));
+        const suggestedHere = suggestion && result.recommendation === value;
+        if (suggestedHere) { b.dataset.suggested = ''; const mark = node('span', 'outcome__spark'); mark.append(icon('spark')); b.append(mark); b.setAttribute('aria-label', `${label}, suggested by the AI`); }
+        b.setAttribute('aria-pressed', String(item.status === 'confirmed' && item.disposition === value));
+        b.addEventListener('click', () => write(value)); b.disabled = busy || !connected();
+        grid.append(b);
       }
-      actions.append(more);
+      const later = button(suggestion ? 'Not sure' : item.disposition === 'undecided' ? 'Leave undecided' : 'Finish review', () => write(null));
+      later.classList.add('cables-button--quiet'); later.disabled = busy || !connected();
+      if (review.canUndo) { const undo = button('Undo', () => write('undo')); undo.classList.add('cables-button--quiet'); undo.disabled = busy || !connected(); actions.append(grid, undo); }
+      else actions.append(grid, later);
     }
     if (!connected()) actions.append(node('p', 'cables-muted', 'Connect to save changes'));
   }

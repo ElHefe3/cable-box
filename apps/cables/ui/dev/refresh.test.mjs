@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createTauriAdapter } from '../api.mjs';
 import { createRefreshSchedule } from '../refresh.mjs';
 
-test('fake invoke result arrives on the pending timer and polling stops', async () => {
+test('fake invoke result arrives on the timer and the list keeps refreshing', async () => {
   let result = null, callback, calls = 0;
   const api = createTauriAdapter(async command => {
     if (command === 'fetch_items') { calls++; return { items: [{ id: 'one', created_at: '2026-01-01', disposition: 'undecided', result }] }; }
@@ -19,7 +19,7 @@ test('fake invoke result arrives on the pending timer and polling stops', async 
   await callback();
   assert.equal(items[0].status, 'needs_review');
   assert.equal(calls, 2);
-  assert.equal(callback, undefined);
+  assert.equal(typeof callback, 'function', 'it keeps refreshing slowly after the work is done');
   schedule.update([{ status: 'identifying' }]);
   schedule.visibility(false);
   assert.equal(callback, undefined);

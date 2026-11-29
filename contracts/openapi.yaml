@@ -432,6 +432,7 @@ components:
           description: "The owner's complete list of field edits and additions. A field with the same key as the agent's replaces it; the rest are added. Send the whole list; an empty list clears every edit."
           items: { $ref: "#/components/schemas/ItemField" }
         disposition: { enum: [undecided, keep, sell, donate, recycle, discard] }
+        status: { enum: [needs_review, confirmed], description: The owner marks a review done or reopens it }
         box_id: { type: [string, "null"], format: uuid, description: null removes the item from its box }
     Capabilities:
       type: object

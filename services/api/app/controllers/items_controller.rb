@@ -35,7 +35,11 @@ class ItemsController < ApplicationController
   # Disposition and details are the owner's; they never touch the identification result.
   def update
     item = Item.find(params[:id])
-    attrs = params.permit(:name, :notes, :cable_type, :kind, :disposition, :box_id).to_h
+    attrs = params.permit(:name, :notes, :cable_type, :kind, :disposition, :box_id, :status).to_h
+    # The owner can mark a review done or reopen it, nothing else about the status is theirs to set.
+    if attrs.key?("status") && !Item::OWNER_STATUSES.include?(attrs["status"])
+      return render_error(:unprocessable_entity, "invalid", "Status can only be needs_review or confirmed")
+    end
     attrs["details"] = owner_fields(params[:fields]) if params.key?(:fields)
     # Match on the id column explicitly: a bare exists?(value) lets the value's type decide the query.
     if attrs["box_id"].present? && !Box.exists?(id: attrs["box_id"].to_s)

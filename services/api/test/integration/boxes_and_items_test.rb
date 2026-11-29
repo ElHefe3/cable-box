@@ -164,4 +164,17 @@ class BoxesAndItemsTest < ActionDispatch::IntegrationTest
     patch "/items/#{id}", params: { disposition: "list_on_marketplace" }.to_json, headers: device.merge("Content-Type" => "application/json")
     assert_response :unprocessable_entity
   end
+
+  test "the owner can confirm a review and reopen it, but not set other statuses" do
+    upload
+    id = response.parsed_body["id"]
+    json = device.merge("Content-Type" => "application/json")
+    patch "/items/#{id}", params: { status: "confirmed", disposition: "keep" }.to_json, headers: json
+    assert_response :success
+    assert_equal %w[confirmed keep], response.parsed_body.values_at("status", "disposition")
+    patch "/items/#{id}", params: { status: "needs_review" }.to_json, headers: json
+    assert_equal "needs_review", response.parsed_body["status"]
+    patch "/items/#{id}", params: { status: "identification_failed" }.to_json, headers: json
+    assert_response :unprocessable_entity
+  end
 end
