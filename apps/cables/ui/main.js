@@ -343,6 +343,18 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     if (event.target.closest("[data-toggle-filters]")) { model.filtersOpen = !model.filtersOpen; updateInventory(); main.querySelector("[data-toggle-filters]")?.focus(); }
     if (event.target.closest("[data-clear-search]")) { model.searches[current.name] = ""; clearTimeout(searchTimer); updateInventory(); main.querySelector("[data-search]")?.focus(); void search(); }
     if (event.target.closest("[data-refresh]")) void refresh();
+    const quick = event.target.closest("[data-quick]");
+    if (quick) {
+      const [key, value] = quick.dataset.quick.split(":");
+      model.filters[key] = model.filters[key] === value ? "" : value; model.itemResults = null; updateInventory(); void search();
+      main.querySelector(`[data-quick="${quick.dataset.quick}"]`)?.focus();
+    }
+    if (event.target.closest("[data-select-all]")) {
+      for (const row of main.querySelectorAll(".cables-row[data-deletable][data-id]")) model.selected.add(row.dataset.id);
+      updateInventory();
+    }
+    const everyone = event.target.closest("[data-identify-all]");
+    if (everyone && !everyone.disabled) void identifyWaiting(everyone);
     const nudge = event.target.closest("[data-identify-now]");
     if (nudge && !nudge.disabled) void identifyNow(nudge);
     const remove = event.target.closest("[data-delete-item]");
@@ -442,6 +454,19 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     } catch (error) {
       log(`Identify error: ${error}`);
       model.notice = "Could not reach the agent. The item stays queued; try again later.";
+    }
+    updateInventory();
+  }
+  // One webhook covers every queued job, because the agent claims them all.
+  async function identifyWaiting(button) {
+    const waiting = (model.items || []).filter(item => item.job_status === "queued" && !item.outbox_only);
+    button.disabled = true;
+    try {
+      await api.identifyNow(waiting[0].id);
+      model.notice = `Asked the agent to identify ${waiting.length} ${waiting.length === 1 ? "item" : "items"}. Refresh in a minute.`;
+    } catch (error) {
+      log(`Identify error: ${error}`);
+      model.notice = "Could not reach the agent. The items stay queued; try again later.";
     }
     updateInventory();
   }
