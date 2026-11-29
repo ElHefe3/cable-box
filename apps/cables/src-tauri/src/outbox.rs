@@ -11,6 +11,11 @@
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+
+/// Lower-case hex of a digest. (`{:x}` stopped working on digests in sha2 0.11.)
+pub fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -118,7 +123,7 @@ impl Outbox {
             name: name.to_string(),
             content_type: content_type.to_string(),
             size: bytes.len() as u64,
-            sha256: format!("{:x}", Sha256::digest(bytes)),
+            sha256: hex(&Sha256::digest(bytes)),
             created_at: now_secs(),
             state: State::Queued,
             attempts: 0,
@@ -207,7 +212,7 @@ mod tests {
         assert_eq!(item.state, State::Queued);
         assert_eq!(item.size, 11);
         assert_eq!(outbox.read_bytes(&item.id).unwrap(), b"hello photo");
-        assert_eq!(item.sha256, format!("{:x}", Sha256::digest(b"hello photo")));
+        assert_eq!(item.sha256, hex(&Sha256::digest(b"hello photo")));
         let _ = fs::remove_dir_all(&dir);
     }
 
