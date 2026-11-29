@@ -50,7 +50,8 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     const sequence = ++searchSequence, q = model.searches[name].trim();
     try {
       if (!connected()) throw new Error("offline");
-      const result = name === "items" ? await api.listItems({ q, ...model.filters }) : await api.listBoxes({ q });
+      const found = name === "items" ? await api.listItems({ q, ...model.filters }) : await api.listBoxes({ q });
+      const hidden = pendingIds(), result = name === "items" && hidden.size ? found.filter(entry => !hidden.has(entry.id)) : found;
       if (sequence !== searchSequence) return;
       if (name === "items") { const known = new Set((model.items || []).map(item => item.id)); model.items = [...(model.items || []), ...result.filter(item => !known.has(item.id))]; }
       model[name === "items" ? "itemResults" : "boxResults"] = result; model.searchOffline = false;
@@ -135,10 +136,11 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     model.itemsError = items.status === "rejected" && (!model.localOnly || model.outboxError);
     if (items.status === "fulfilled") {
       model.lastUpdated = new Date();
-      model.items = items.value;
+      const hidden = pendingIds();
+      model.items = hidden.size ? items.value.filter(entry => !hidden.has(entry.id)) : items.value;
       if (outbox.status === "fulfilled") {
         const ids = new Set(model.items.map(item => item.id));
-        model.items = [...model.items, ...outbox.value.filter(record => record.state !== "uploaded" && !ids.has(record.id) && !ids.has(record.server_id)).map(itemFromOutbox)];
+        model.items = [...model.items, ...outbox.value.filter(record => record.state !== "uploaded" && !ids.has(record.id) && !ids.has(record.server_id) && !hidden.has(record.id) && !hidden.has(record.server_id)).map(itemFromOutbox)];
       }
     } else if (model.localOnly && outbox.status === "fulfilled") {
       model.items = outbox.value.map(itemFromOutbox)
@@ -353,34 +355,63 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     if (many && !many.disabled) void deleteIds([...model.selected]);
   });
 
-  // Delete one or more items after one confirmation. Returns the ids that are gone, or null if declined.
-  async function removeItems(ids) {
-    const first = model.items?.find(entry => entry.id === ids[0])?.name || "this item";
-    const what = ids.length === 1 ? first : `${ids.length} items`;
-    if (!confirm(`Delete ${what}? Photos and identifications are removed from the server and this cannot be undone.`)) return null;
-    const gone = [];
-    for (const id of ids) {
-      try { await api.deleteItem(id); gone.push(id); } catch (error) { log(`Delete error: ${error}`); }
+  // Deleting items is undoable for a few seconds: they leave the screen at once, and the server is only
+  // told when the Undo bar times out. Closing the app inside that window deletes nothing.
+  const UNDO_MS = () => Number(globalThis.CABLES_UNDO_MS ?? 7000);
+  let undo = null;   // { ids, items, links, timer, bar }
+  const pendingIds = () => new Set(undo?.ids ?? []);
+
+  async function commitUndo() {
+    const pending = undo; if (!pending) return;
+    undo = null; clearTimeout(pending.timer); pending.bar.remove();
+    const failed = [];
+    for (const id of pending.ids) {
+      try { await api.deleteItem(id); } catch (error) { log(`Delete error: ${error}`); failed.push(id); }
     }
-    const goneSet = new Set(gone);
+    if (failed.length) {
+      model.notice = `Could not delete ${failed.length} of ${pending.ids.length}. They are back in the list.`;
+      restoreItems(pending.items.filter(entry => failed.includes(entry.id)), pending.links);
+      updateInventory();
+    }
+    void refresh();
+  }
+  function restoreItems(items, links) {
+    const have = new Set((model.items || []).map(entry => entry.id));
+    model.items = [...(model.items || []), ...items.filter(entry => !have.has(entry.id))]
+      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    for (const box of model.boxes || []) for (const item of items) if (links.get(item.id) === box.id && !box.item_ids.includes(item.id)) box.item_ids.push(item.id);
+  }
+  function undoDelete() {
+    const pending = undo; if (!pending) return;
+    undo = null; clearTimeout(pending.timer); pending.bar.remove();
+    restoreItems(pending.items, pending.links);
+    updateInventory(); void refresh();
+  }
+  // Hide the items now and show the Undo bar. A second delete first finishes the earlier one. Returns the ids hidden.
+  async function removeItems(ids) {
+    await commitUndo();
+    const items = (model.items || []).filter(entry => ids.includes(entry.id));
+    const links = new Map(items.map(entry => [entry.id, entry.box_id]));
+    const goneSet = new Set(ids);
     model.items = (model.items || []).filter(entry => !goneSet.has(entry.id));
     if (model.itemResults) model.itemResults = model.itemResults.filter(entry => !goneSet.has(entry.id));
     for (const box of model.boxes || []) box.item_ids = box.item_ids.filter(entry => !goneSet.has(entry));
-    for (const id of gone) model.selected.delete(id);
+    for (const id of ids) model.selected.delete(id);
     photoVisit = undefined;
-    return gone;
+    const bar = document.createElement("div"); bar.className = "undo-bar"; bar.setAttribute("role", "status");
+    const text = document.createElement("span");
+    text.textContent = ids.length === 1 ? `Deleted ${items[0]?.name || "item"}` : `Deleted ${ids.length} items`;
+    const button = document.createElement("button"); button.type = "button"; button.className = "cables-button"; button.textContent = "Undo";
+    button.onclick = undoDelete;
+    bar.append(text, button); document.body.append(bar);
+    undo = { ids: [...ids], items, links, bar, timer: setTimeout(() => void commitUndo(), UNDO_MS()) };
+    return [...ids];
   }
+  addEventListener("pagehide", () => { if (undo) clearTimeout(undo.timer); });
   async function deleteItem(button) {
     const id = button.dataset.deleteItem;
     button.disabled = true;
-    const gone = await removeItems([id]);
-    if (!gone) { button.disabled = false; return; }
-    if (!gone.length) {
-      button.disabled = false;
-      const note = document.createElement("p"); note.className = "cables-muted"; note.setAttribute("role", "alert");
-      note.textContent = "Could not delete the item. Check the connection and try again.";
-      button.after(note); return;
-    }
+    await removeItems([id]);
     navigation.back();
     void refresh();
   }
@@ -429,11 +460,12 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     void refresh();
   }
   async function deleteIds(ids) {
-    const gone = await (current?.name === "boxes" ? removeBoxes(ids) : removeItems(ids));
+    const boxes = current?.name === "boxes";
+    const gone = await (boxes ? removeBoxes(ids) : removeItems(ids));
     if (!gone) return;
     model.notice = gone.length === ids.length ? "" : `Could not delete ${ids.length - gone.length} of ${ids.length}. Check the connection and try again.`;
     if (gone.length === ids.length) { model.selecting = false; model.selected.clear(); }
-    updateInventory(); void refresh();
+    updateInventory(); if (boxes) void refresh();
   }
   function startSelecting(id) {
     model.selecting = true; model.selectionScreen = current?.name; model.selected = new Set(id ? [id] : []); model.notice = "";
