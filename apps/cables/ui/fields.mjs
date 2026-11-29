@@ -160,7 +160,7 @@ export function createFieldsEditor(original, { onChange } = {}) {
 
 /** Everything about an item the owner could search for, lower-cased. */
 export function searchText(item) {
-  const parts = [item.name, item.notes, item.kind, item.cable_type];
+  const parts = [item.name, item.notes, item.kind];
   for (const field of item.fields || []) parts.push(field.label, formatValue(field) === "Unknown" ? "" : formatValue(field));
   return parts.filter(Boolean).join(" ").toLowerCase();
 }

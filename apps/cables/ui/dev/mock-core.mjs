@@ -186,7 +186,7 @@ export function createMockAdapter(requestedFixture = "all", {
     ...createTauriAdapter(invoke),
     async printLabel() { return { printed: true }; },
     async listItems({ q = "", boxId = "", disposition = "", status = "" } = {}) {
-      return structuredClone(items.filter(item => (!q || [item.name, item.notes, item.cable_type].some(value => value?.toLowerCase().includes(q.toLowerCase()))) && (!boxId || item.box_id === boxId) && (!disposition || item.disposition === disposition) && (!status || itemDisplayStatus(item, records.find(record => record.id === item.id)) === status)));
+      return structuredClone(items.filter(item => (!q || [item.name, item.notes, item.kind].some(value => value?.toLowerCase().includes(q.toLowerCase()))) && (!boxId || item.box_id === boxId) && (!disposition || item.disposition === disposition) && (!status || itemDisplayStatus(item, records.find(record => record.id === item.id)) === status)));
     },
     async loadItemPhotos(id) {
       const item = items.find(entry => entry.id === id);

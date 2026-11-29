@@ -9,12 +9,10 @@
  * @property {Photo[]} photos
  * @property {string | null} [name]
  * @property {string | null} [notes]
- * @property {string | null} [cable_type] Deprecated: use kind.
  * @property {string | null} [kind] What the item is, from the AI or the owner.
  * @property {ItemField[]} [fields] The details to show, in order.
  * @property {ItemStatus} status
  * @property {Disposition} disposition
- * @property {object | null} [manual_identification] Provisional user-entered review facts.
  * @property {string | null} [box_id]
  * @property {string} created_at ISO 8601 date and time.
  *
@@ -29,7 +27,6 @@
  * @typedef {object} IdentificationResult
  * @property {string} job_id
  * @property {"queued" | "claimed" | "done" | "failed" | "needs-human"} status
- * @property {string | null} [cable_type]
  * @property {string[]} connectors
  * @property {string | null} [length]
  * @property {string | null} [standard]
@@ -63,7 +60,7 @@
  * @typedef {{data_dir: string, outbox_count: number}} AppInfo
  * @typedef {{uploaded: number, failed: number, remaining: number}} FlushReport
  * @typedef {Pick<Item, "name" | "notes" | "kind" | "box_id"> & {fields?: ItemField[]}} NewItem
- * @typedef {Partial<NewItem & Pick<Item, "disposition" | "status" | "manual_identification">>} ItemChanges
+ * @typedef {Partial<NewItem & Pick<Item, "disposition" | "status">>} ItemChanges
  * @typedef {Pick<Box, "label" | "description">} NewBox
  *
  * @typedef {object} CableApi
@@ -112,14 +109,12 @@ function unavailable(operation) {
 export function createTauriAdapter(invoke) {
   let serverItems = [];
   let photoUrls = [];
-  const localDetails = new Map();
   let displayedItems = new Map();
   const attempts = new WeakMap();
   const mapItem = (item, photos = []) => ({ id: item.id, name: item.name, notes: item.notes,
-    cable_type: item.cable_type, kind: item.kind ?? null, fields: item.fields ?? [], box_id: item.box_id, disposition: item.disposition,
+    kind: item.kind ?? null, fields: item.fields ?? [], box_id: item.box_id, disposition: item.disposition,
     created_at: item.created_at, photos, status: item.status === "identification_failed" ? "identification_failed" : ["queued", "claimed"].includes(item.job_status) ? "identifying" : item.result ? "needs_review" : !item.job_status && item.status === "draft" ? "draft" : "identifying",
-    job_status: item.job_status ?? null, job_error: item.job_error ?? null,
-    ...(localDetails.has(item.id) ? { manual_identification: structuredClone(localDetails.get(item.id)) } : {}) });
+    job_status: item.job_status ?? null, job_error: item.job_error ?? null });
   const mapBox = ({ id, label, description, code, item_ids, created_at }) =>
     ({ id, label, description, code, item_ids, created_at });
   async function serverCall(args) {
@@ -137,7 +132,7 @@ export function createTauriAdapter(invoke) {
       const value = await invoke("server_status");
       return { paired: value.paired, base_url: value.base_url ?? null };
     },
-    async unpair() { await invoke("unpair"); serverItems = []; displayedItems.clear(); localDetails.clear(); },
+    async unpair() { await invoke("unpair"); serverItems = []; displayedItems.clear(); },
     appInfo: async () => invoke("app_info"),
     listOutbox: async () => invoke("list_outbox"),
     // Tauri cannot send raw request bodies on Android (the WebView cannot read them), so the
@@ -237,8 +232,6 @@ export function createTauriAdapter(invoke) {
         serverItems = [...serverItems.filter(entry => entry.id !== id), item];
       }
       if (!item) throw new Error("Item not found.");
-      // The server has no manual identification field; keep it only in this session.
-      if (Object.hasOwn(changes, "manual_identification")) localDetails.set(id, structuredClone(changes.manual_identification));
       const mapped = mapItem(item, displayedItems.get(id)?.photos ?? []);
       displayedItems.set(id, mapped);
       return mapped;
@@ -257,7 +250,7 @@ export function createTauriAdapter(invoke) {
     async deleteItem(id) {
       await serverCall({ method: "DELETE", path: `/items/${id}` });
       serverItems = serverItems.filter(entry => entry.id !== id);
-      displayedItems.delete(id); localDetails.delete(id);
+      displayedItems.delete(id);
     },
     async getIdentification(itemId) {
       const result = serverItems.find(item => item.id === itemId)?.result;
