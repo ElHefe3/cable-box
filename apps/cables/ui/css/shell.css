@@ -250,3 +250,9 @@ main > .cables-card + .cables-card, main > section.cables-card + section.cables-
 /* The camera: a round accent button in the middle of the island. */
 .dock nav > .nav-camera { flex: 0 0 auto; inline-size: 64px; min-inline-size: 64px; block-size: 52px; padding: 0; justify-self: center; }
 .dock nav > .nav-camera .icon { inline-size: 26px; block-size: 26px; }
+
+/* Header icons line up with the title; the decision bar has room above it */
+.app-title .icon-button { flex: none; align-self: center; }
+.app-title h1 { line-height: 48px; }
+.dock #screen-actions { padding-block-start: var(--space-3); }
+.dock #screen-actions .outcomes { margin-block-start: var(--space-1); }
