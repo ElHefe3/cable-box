@@ -282,7 +282,7 @@ dependencies = [
 name = "cables"
 version = "0.1.0"
 dependencies = [
- "base64 0.22.1",
+ "base64 0.23.1",
  "log",
  "regress",
  "reqwest 0.12.28",
