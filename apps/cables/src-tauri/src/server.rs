@@ -177,7 +177,7 @@ impl Server {
         let (base, token) = self.credentials().ok_or("not paired")?;
         let sha = {
             use sha2::{Digest, Sha256};
-            format!("{:x}", Sha256::digest(&bytes))
+            crate::outbox::hex(&Sha256::digest(&bytes))
         };
         let resp = client()?
             .post(format!("{base}/items/{item_id}/photos"))
@@ -405,7 +405,7 @@ mod tests {
         let bytes = b"PNGDATA".to_vec();
         let expected = {
             use sha2::{Digest, Sha256};
-            format!("{:x}", Sha256::digest(&bytes))
+            crate::outbox::hex(&Sha256::digest(&bytes))
         };
         let (url, seen, handle) = serve(vec![
             (201, r#"{"device_id":"d1","token":"tok"}"#.into()),
