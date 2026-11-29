@@ -67,7 +67,7 @@ jobs:
           if [ "$HAS_KEYSTORE" = "true" ]; then cp "$apk" "dist/$name.apk"; else cp "$apk" "dist/$name-UNSIGNED.apk"; fi
           ls -la dist
           sha256sum dist/*.apk | tee dist/SHA256SUMS
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: android-apk
           path: dist/
