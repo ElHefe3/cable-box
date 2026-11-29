@@ -5,7 +5,8 @@ class Item < ApplicationRecord
   has_one :job, dependent: :destroy
   has_many :extra_photos, -> { order(:created_at) }, class_name: "ItemPhoto", dependent: :destroy
 
-  DISPOSITIONS = %w[undecided keep recycle].freeze
+  # What the owner decided. The agent only ever suggests keep, recycle or undecided.
+  DISPOSITIONS = %w[undecided keep sell donate recycle discard].freeze
   validates :disposition, inclusion: { in: DISPOSITIONS }
 
   FIELDS_SCHEMA = JSONSchemer.schema(JSON.parse(Cables::CONTRACTS_DIR.join("schemas/identification-result.schema.json").read).dig("properties", "fields"))

@@ -11,7 +11,7 @@ export const statuses = {
   confirmed: ["Reviewed", "✓", "success"],
 };
 
-export const dispositions = { undecided: "Undecided", keep: "Keep", recycle: "Recycle" };
+export const dispositions = { undecided: "Undecided", keep: "Keep", sell: "Sell", donate: "Donate", recycle: "Recycle", discard: "Discard" };
 
 export function statusChip(status) {
   const [label, icon, tone] = statuses[status] ?? ["Status unknown", "?", "info"];

@@ -207,7 +207,10 @@
           "enum": [
             "undecided",
             "keep",
-            "recycle"
+            "sell",
+            "donate",
+            "recycle",
+            "discard"
           ]
         },
         "box_id": {
@@ -460,7 +463,10 @@
           "enum": [
             "undecided",
             "keep",
-            "recycle"
+            "sell",
+            "donate",
+            "recycle",
+            "discard"
           ]
         },
         "name": {

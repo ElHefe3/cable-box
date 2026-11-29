@@ -1,7 +1,7 @@
 /**
  * Provisional screen data. Replace these definitions here when the generated
  * contract types are available.
- * @typedef {"undecided" | "keep" | "recycle"} Disposition
+ * @typedef {"undecided" | "keep" | "sell" | "donate" | "recycle" | "discard"} Disposition
  * @typedef {"draft" | "identifying" | "needs_review" | "confirmed"} ItemStatus
  * @typedef {{id: string, url: string}} Photo
  * @typedef {object} Item

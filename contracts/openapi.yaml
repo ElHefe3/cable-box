@@ -90,7 +90,7 @@ paths:
       parameters:
         - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
         - { name: box_id, in: query, required: false, schema: { type: string, format: uuid } }
-        - { name: disposition, in: query, required: false, schema: { enum: [undecided, keep, recycle] } }
+        - { name: disposition, in: query, required: false, schema: { enum: [undecided, keep, sell, donate, recycle, discard] } }
         - { name: status, in: query, required: false, schema: { type: string } }
         - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
       responses:
@@ -431,7 +431,7 @@ components:
           maxItems: 20
           description: "The owner's complete list of field edits and additions. A field with the same key as the agent's replaces it; the rest are added. Send the whole list; an empty list clears every edit."
           items: { $ref: "#/components/schemas/ItemField" }
-        disposition: { enum: [undecided, keep, recycle] }
+        disposition: { enum: [undecided, keep, sell, donate, recycle, discard] }
         box_id: { type: [string, "null"], format: uuid, description: null removes the item from its box }
     Capabilities:
       type: object
@@ -506,7 +506,7 @@ components:
       properties:
         id: { type: string, format: uuid }
         status: { type: string }
-        disposition: { enum: [undecided, keep, recycle] }
+        disposition: { enum: [undecided, keep, sell, donate, recycle, discard] }
         name: { type: [string, "null"] }
         notes: { type: [string, "null"] }
         cable_type: { type: [string, "null"], description: "Deprecated. Use kind." }

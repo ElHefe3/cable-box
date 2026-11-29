@@ -150,6 +150,8 @@ function quickBar(items, displayStatus, filters, webhook, connection, selecting)
   const chips = [
     ["To review", "status", "needs_review", items.filter(item => displayStatus(item) === "needs_review").length],
     ["Waiting", "status", "job_queued", waiting],
+    ["Undecided", "disposition", "undecided", items.filter(item => item.disposition === "undecided" && displayStatus(item) !== "job_queued" && !["identifying", "queued", "uploading", "failed"].includes(displayStatus(item))).length],
+    ["Sell", "disposition", "sell", items.filter(item => item.disposition === "sell").length],
     ["Recycle", "disposition", "recycle", items.filter(item => item.disposition === "recycle").length],
   ].filter(([, key, value, count]) => count || filters[key] === value);
   const nodes = [];
@@ -213,7 +215,7 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       const selected = [];
       for (const [key, label, options] of [
         ["boxId", "Box", [["", "All boxes"], ...(boxes || []).map(box => [box.id, box.label])]],
-        ["disposition", "Disposition", [["", "All dispositions"], ["undecided", "Undecided"], ["keep", "Keep"], ["recycle", "Recycle"]]],
+        ["disposition", "Disposition", [["", "All dispositions"], ["undecided", "Undecided"], ["keep", "Keep"], ["sell", "Sell"], ["donate", "Donate"], ["recycle", "Recycle"], ["discard", "Discard"]]],
         ["status", "Status", [["", "All statuses"], ["queued", "Queued"], ["uploading", "Uploading"], ["failed", "Failed"], ["draft", "Draft"], ["job_queued", "Waiting for identification"], ["identifying", "Identifying"], ["needs_review", "Needs review"], ["confirmed", "Reviewed"]]],
       ]) {
         const field = element("div", "cables-field"), caption = element("label", "", label), select = element("select");
