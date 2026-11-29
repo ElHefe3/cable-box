@@ -1,4 +1,5 @@
 import { icon } from '../components/icons.mjs';
+import { togglePhotoMenu } from '../components/photo-menu.mjs';
 // A visit owns the selected file so a failed upload can be retried with the same key.
 export function createPhotoVisit(api, item, onUpdate) {
   const state = { item, file: null, busy: false, message: '' };
@@ -40,12 +41,10 @@ export function createPhotoVisit(api, item, onUpdate) {
           dialog.append(image, close); document.body.append(dialog); dialog.addEventListener('close', () => { dialog.remove(); button.focus(); }); dialog.showModal(); close.focus();
         }); strip.append(button);
       });
-      // One dashed tile with a plus: the phone's own picker offers the camera and the gallery.
-      const picker = document.createElement('input'); picker.type = 'file'; picker.accept = 'image/*'; picker.hidden = true;
-      picker.addEventListener('change', () => { if (picker.files[0]) { state.file = picker.files[0]; void upload(); } });
+      // One dashed tile with a plus: it opens the same gallery / camera menu as the dock's camera button.
       const add = document.createElement('button'); add.type = 'button'; add.className = 'photo-add'; add.setAttribute('aria-label', human ? 'Retake or add a photo' : 'Add a photo'); add.disabled = state.busy;
-      add.append(icon('plus')); add.onclick = () => picker.click();
-      strip.append(add, picker);
+      add.append(icon('plus')); add.onclick = event => { event.stopPropagation(); togglePhotoMenu(add, { multiple: false, onFiles: files => { state.file = files[0]; void upload(); } }); };
+      strip.append(add);
       section.append(strip);
       if (human) { const hint = document.createElement('p'); hint.className = 'cables-muted'; hint.textContent = 'The agent will look again'; section.append(hint); }
       if (state.message) { const message = document.createElement('p'); message.setAttribute('role', 'status'); message.className = 'cables-muted'; message.textContent = state.message; section.append(message); }

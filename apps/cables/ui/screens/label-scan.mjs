@@ -1,4 +1,5 @@
 import { labelSvg } from '../label.mjs';
+import { themedSelect } from '../components/select-sheet.mjs';
 import { createScanner } from '../scanner.mjs';
 
 export function mountLabel(box, api) {
@@ -9,7 +10,7 @@ export function mountLabel(box, api) {
   const field=document.createElement('label');field.textContent='Label layout';
   const select=document.createElement('select');select.setAttribute('aria-label','Label layout');
   for(const [value,text] of [['sticker','50 × 30 mm sticker'],['sheet','A4 sheet · 24 labels']]){const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);}
-  field.append(select);
+  field.append(themedSelect(select));
   const status=document.createElement('p');status.setAttribute('role','status');
   const print=document.createElement('button');print.className='cables-button cables-button--primary';print.textContent='Print label now';
   const save=document.createElement('button');save.className='cables-button';save.textContent='Save label';

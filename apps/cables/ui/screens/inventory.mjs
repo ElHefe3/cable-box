@@ -1,4 +1,5 @@
 import { filterItems } from "./items.mjs";
+import { themedSelect } from "../components/select-sheet.mjs";
 import { dispositions, statusChip } from "../components/status.mjs";
 import { itemDisplayStatus } from "../api.mjs";
 import { renderFields, searchText, itemTitle } from "../fields.mjs";
@@ -261,7 +262,7 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
         const field = element("div", "cables-field"), caption = element("label", "", label), select = element("select");
         select.id = `filter-${key}`; select.dataset.filter = key; caption.htmlFor = select.id;
         for (const [value, text] of options) { const option = element("option", "", text); option.value = value; select.append(option); }
-        select.value = filters[key] || ""; select.dataset.focus = `filter-${key}`; if (select.value) selected.push(`${label}: ${select.selectedOptions[0].textContent}`); field.append(caption, select); controls.append(field);
+        select.value = filters[key] || ""; select.dataset.focus = `filter-${key}`; if (select.value) selected.push(`${label}: ${select.selectedOptions[0].textContent}`); field.append(caption, themedSelect(select)); controls.append(field);
       }
       const query = (searches.items || "").trim().toLowerCase();
       const local = filterItems(items || [], outbox, filters).filter(item => !query || searchText(item).includes(query));
