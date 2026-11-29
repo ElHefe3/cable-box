@@ -1,6 +1,6 @@
-# Project Instructions for AI Agents
+# Claude Code instructions
 
-This file provides instructions and context for AI coding agents working on this project.
+Read and follow @AGENTS.md: it holds the project rules, process and precedence. Build, test and architecture are in the README.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->
 ## Beads Issue Tracker
@@ -56,16 +56,3 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 - Do not commit or push without clear authority from the active profile or the current user request.
 - If a required sync or push is blocked, stop and report the exact command and error.
 <!-- END BEADS INTEGRATION -->
-
-
-## Build & Test
-
-Nothing is runnable yet. See the README's Run and Test sections for what is planned and which ticket delivers it. Tool versions are pinned in `mise.toml`.
-
-## Architecture Overview
-
-Tauri 2 Android app, Rails API with PostgreSQL, photos in an S3-compatible bucket, an MCP server over the identification job queue, and pull-based deploys from GHCR. Diagram and layout are in the README; decisions are in `docs/adr/`.
-
-## Conventions & Patterns
-
-The project rules in `AGENTS.md` apply to every agent, including this one: contract first, evidence before closing tickets, no secrets or lab details in the public repo, and no commits or pushes unless asked.

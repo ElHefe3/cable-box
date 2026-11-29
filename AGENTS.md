@@ -1,29 +1,11 @@
 # Agent Instructions
 
-This project uses **bd** (beads) for issue tracking. Run `bd prime` for full workflow context.
+**Way of working:** [agent-playbooks](https://github.com/ElHefe3/agent-playbooks) personal profile, plus the workspace rules in `../AGENTS.md`.
 
-> **Architecture in one line:** Issues live in a local Dolt database
-> (`.beads/dolt/`); cross-machine sync uses `bd dolt push/pull` (a
-> git-compatible protocol), stored under `refs/dolt/data` on your git
-> remote — separate from `refs/heads/*` where your code lives.
-> `.beads/issues.jsonl` is a passive export, not the wire protocol.
->
-> See [sync-concepts](https://github.com/gastownhall/beads/blob/main/docs/core-concepts/sync-concepts.md)
-> for the one-screen overview and anti-patterns (don't treat JSONL as the
-> source of truth; don't `bd import` during normal operation; don't
-> reach for third-party Dolt hosting before trying the default).
-
-## Quick Reference
-
-```bash
-bd ready              # Find available work
-bd show <id>          # View issue details
-bd update <id> --claim  # Claim work atomically
-bd close <id>         # Complete work
-bd dolt push          # Push beads data to remote
-```
+**Precedence:** the owner's instructions in chat, then the project rules below, then the workspace `../AGENTS.md`, then the tool-generated beads blocks at the end of this file. The beads blocks are maintained by `bd setup` (do not hand-edit them); where they differ from the project rules, the project rules win. Run `bd prime` for the full beads workflow.
 
 ## Project rules
+
 
 Read the README and `docs/adr/` before changing a component boundary, the contract or the deploy path.
 
@@ -37,29 +19,9 @@ Read the README and `docs/adr/` before changing a component boundary, the contra
 - **README:** keep the Run and Test sections accurate in the same change that alters them.
 - **Process:** follow `docs/process.md`: align on decisions first, keep the spec in `docs/spec/`, slice work into vertical tickets, build test-first, keep modules deep. Tickets name the user stories they serve.
 
-## Non-Interactive Shell Commands
+## Non-interactive shell commands
 
-**ALWAYS use non-interactive flags** with file operations to avoid hanging on confirmation prompts.
-
-Shell commands like `cp`, `mv`, and `rm` may be aliased to include `-i` (interactive) mode on some systems, causing the agent to hang indefinitely waiting for y/n input.
-
-**Use these forms instead:**
-```bash
-# Force overwrite without prompting
-cp -f source dest           # NOT: cp source dest
-mv -f source dest           # NOT: mv source dest
-rm -f file                  # NOT: rm file
-
-# For recursive operations
-rm -rf directory            # NOT: rm -r directory
-cp -rf source dest          # NOT: cp -r source dest
-```
-
-**Other commands that may prompt:**
-- `scp` - use `-o BatchMode=yes` for non-interactive
-- `ssh` - use `-o BatchMode=yes` to fail instead of prompting
-- `apt-get` - use `-y` flag
-- `brew` - use `HOMEBREW_NO_AUTO_UPDATE=1` env var
+Never wait on a prompt: an interactive command hangs an agent. Use `cp -f`, `mv -f`, `rm -f`, `rm -rf`, `cp -rf`; `ssh`/`scp -o BatchMode=yes`; `apt-get -y`; `HOMEBREW_NO_AUTO_UPDATE=1` for brew. Aliases may add `-i` silently.
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->
 ## Beads Issue Tracker
