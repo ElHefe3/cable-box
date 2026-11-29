@@ -143,7 +143,7 @@ test("items list, detail and edit in Chrome", { timeout: 90000 }, async (t) => {
       await contains('main', 'Unknown');
       await screenshot('detail', 'items');
       await click('[data-open="manual"]');
-      await view('Cable details');
+      await view('Edit details');
       await screenshot('edit', 'items');
       await evaluate(`document.querySelector('#item-name').value='Invented cable'; document.querySelector('#item-name').dispatchEvent(new Event('input', {bubbles:true})); document.querySelector('form').requestSubmit()`);
       await view('Item details');

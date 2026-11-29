@@ -12,7 +12,7 @@ class ItemsController < ApplicationController
     if params[:q].present?
       like = "%#{Item.sanitize_sql_like(params[:q].to_s.strip.first(100))}%"
       items = items.where(
-        "items.name ILIKE :q OR items.notes ILIKE :q OR items.cable_type ILIKE :q OR jobs.result::text ILIKE :q", q: like
+        "items.name ILIKE :q OR items.notes ILIKE :q OR items.cable_type ILIKE :q OR items.kind ILIKE :q OR items.details::text ILIKE :q OR jobs.result::text ILIKE :q", q: like
       )
     end
     render json: { items: items.map(&:as_api), limit: limit }
@@ -22,7 +22,9 @@ class ItemsController < ApplicationController
 
   # An item made by hand, without a photo. It has no identification job.
   def create
-    item = Item.new(params.permit(:name, :notes, :cable_type).to_h)
+    attrs = params.permit(:name, :notes, :cable_type, :kind).to_h
+    attrs["details"] = owner_fields(params[:fields]) if params.key?(:fields)
+    item = Item.new(attrs)
     if item.save
       render json: item.as_api, status: :created
     else
@@ -33,7 +35,8 @@ class ItemsController < ApplicationController
   # Disposition and details are the owner's; they never touch the identification result.
   def update
     item = Item.find(params[:id])
-    attrs = params.permit(:name, :notes, :cable_type, :disposition, :box_id).to_h
+    attrs = params.permit(:name, :notes, :cable_type, :kind, :disposition, :box_id).to_h
+    attrs["details"] = owner_fields(params[:fields]) if params.key?(:fields)
     # Match on the id column explicitly: a bare exists?(value) lets the value's type decide the query.
     if attrs["box_id"].present? && !Box.exists?(id: attrs["box_id"].to_s)
       return render_error(:unprocessable_entity, "invalid", "Box does not exist")
@@ -62,5 +65,13 @@ class ItemsController < ApplicationController
   def photo
     blob = Item.find(params[:id]).photo
     send_data blob.download, type: blob.content_type, disposition: "inline"
+  end
+
+  private
+
+  # The owner's field edits arrive as an array of hashes with mixed value types, so read the raw JSON.
+  def owner_fields(raw)
+    list = raw.respond_to?(:map) ? raw.map { |field| field.respond_to?(:to_unsafe_h) ? field.to_unsafe_h : field } : raw
+    Array(list).map { |field| field.is_a?(Hash) ? field.slice(*Item::FIELD_KEYS) : field }
   end
 end

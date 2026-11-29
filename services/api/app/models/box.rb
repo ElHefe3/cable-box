@@ -1,5 +1,6 @@
 # A physical box. The code is assigned here, never by a client, and never changes (ADR 0004).
-# Boxes are not deleted in the MVP, so a code is never reused.
+# A deleted box leaves its items in place, unboxed. Its code could in theory be drawn again later
+# (one in 810,000), so a label printed for a deleted box should be thrown away.
 class Box < ApplicationRecord
   ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ".chars.freeze
 

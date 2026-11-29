@@ -163,14 +163,14 @@ test("box flows in Chrome", { timeout: 90000 }, async (t) => {
       await evaluate(`Array.from(document.querySelectorAll('[data-open="box"]')).find(b => b.textContent.includes('Workshop')).click()`);
       await view('Box details'); await screenshot('detail-empty', 'boxes');
       await click('[data-open="add-items"]'); await view('Add items'); await screenshot('add', 'boxes');
-      await click('main button'); await view('Box details'); await contains('main', 'Unknown cable');
+      await click('main button'); await view('Box details'); await contains('main', 'Unknown item');
       await screenshot('detail', 'boxes');
       await click('[data-open="move-item"]'); await view('Move to box'); await screenshot('move', 'boxes');
       await evaluate(`Array.from(document.querySelectorAll('main button')).find(b => b.textContent === 'Desk cables').click()`);
-      await view('Box details'); await contains('main', 'No cables in this box');
+      await view('Box details'); await contains('main', 'No items in this box');
       await back('Boxes');
       await evaluate(`Array.from(document.querySelectorAll('[data-open="box"]')).find(b => b.textContent.includes('Desk cables')).click()`);
-      await view('Box details'); await contains('main', 'Unknown cable');
+      await view('Box details'); await contains('main', 'Unknown item');
       await click('[data-open="move-item"]'); await view('Move to box'); await click('main button');
       await view('Box details');
       await navigate('/?fixture=all'); await contains('main', 'USB-C cable');
@@ -201,7 +201,7 @@ test("box flows in Chrome", { timeout: 90000 }, async (t) => {
       await until(() => evaluate(`document.querySelector('dialog[open]')?.textContent.includes('Back test')`));
       await evaluate('history.back()'); await until(() => evaluate(`!document.querySelector('dialog')`));
       await view('Boxes'); await contains('main', 'Back test');
-      await navigate('/?fixture=offline'); await contains('main', 'Unknown cable');
+      await navigate('/?fixture=offline'); await contains('main', 'Unknown item');
       await click('[data-tab="boxes"]'); await view('Boxes'); await contains('main', 'Needs a connection to get the box code');
       assert.equal(await evaluate(`document.querySelector('[data-open="create-box"]').disabled`), true);
       await screenshot('offline', 'boxes');

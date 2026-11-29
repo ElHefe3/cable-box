@@ -38,6 +38,9 @@ All except `/health` need `Authorization: Bearer <token>`. Phones use a token fr
 | `POST /jobs/{id}/result` | agent | JSON validated against `contracts/schemas/identification-result.schema.json`. |
 | `POST /jobs/{id}/fail` | agent | Marks a claimed job failed with a reason. A claim older than 15 minutes is taken back automatically; after 3 abandoned attempts the job fails by itself. |
 | `POST /items/{id}/retry` | phone | Puts a failed identification back in the queue. |
+| `PATCH /items/{id}` | phone | The owner's edits: `name`, `notes`, `kind`, `disposition`, `box_id` and `fields` (the owner's changes and additions to the agent's fields, see [ADR 0006](../../docs/adr/0006-any-item-and-ai-chosen-fields.md)). Items read back with `kind` and the merged `fields`, each marked `ai` or `owner`. Never changes the agent's result. |
+| `DELETE /items/{id}` | phone | Deletes the item, its photos and its job. |
+| `DELETE /boxes/{id}` | phone | Deletes a box. Its items stay and are no longer in a box. |
 | `POST /items` | phone | Creates an item by hand (name, notes, cable_type), with no photo and no identification job. |
 | `POST /items/{id}/photos` | phone | Adds another photo (same headers as `/uploads`). An unsure or failed identification goes back to the queue. `GET /items/{id}/photos/{photo_id}` returns it; agents use `GET /jobs/{id}/photos/{photo_id}`. |
 

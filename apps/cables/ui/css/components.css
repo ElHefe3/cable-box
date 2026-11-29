@@ -60,6 +60,12 @@
   border-color: var(--color-accent-pressed);
 }
 
+.cables-button--danger:enabled {
+  background: var(--color-danger-bg);
+  border-color: var(--color-danger-text);
+  color: var(--color-danger-text);
+}
+
 .cables-icon-button {
   padding-inline: var(--space-2);
   font-size: var(--text-lg);

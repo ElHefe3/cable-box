@@ -34,7 +34,7 @@ export function createPhotoVisit(api, item, onUpdate) {
         const img = document.createElement('img'); img.src = photo.url; img.alt = ''; button.append(img);
         button.addEventListener('click', () => {
           const dialog = document.createElement('dialog'); dialog.className = 'cables-sheet photo-dialog';
-          const image = document.createElement('img'); image.className = 'photo'; image.src = photo.url; image.alt = `Cable photo ${index + 1}`;
+          const image = document.createElement('img'); image.className = 'photo'; image.src = photo.url; image.alt = `Photo ${index + 1}`;
           const close = document.createElement('button'); close.className = 'cables-button'; close.textContent = 'Close photo'; close.onclick = () => dialog.close();
           dialog.append(image, close); document.body.append(dialog); dialog.addEventListener('close', () => { dialog.remove(); button.focus(); }); dialog.showModal(); close.focus();
         }); strip.append(button);

@@ -13,9 +13,9 @@ test('add a photo to the same item and view it at both sizes and themes', async 
     await browser.send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: true });
     await browser.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: theme }] });
     await browser.navigate('/?fixture=review_human');
-    await browser.contains('main', 'Unknown cable');
+    await browser.contains('main', 'Unknown item');
     await browser.click('[data-open="review"]');
-    await browser.view('Review cable');
+    await browser.view('Review item');
     await browser.contains('main', 'The agent will look again');
     assert.equal(await browser.evaluate(`document.querySelector('input[capture="environment"]').accept`), 'image/*');
     const { root } = await browser.send('DOM.getDocument');

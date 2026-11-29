@@ -140,20 +140,20 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   const scroll = await evaluate(`document.querySelector("main").scrollTop`);
   assert.ok(scroll > 0);
   await evaluate(`const row = document.querySelector('[data-open="review"]'); row.focus({ preventScroll: true }); row.click()`);
-  await view("Review cable");
+  await view("Review item");
   await click('[data-tab="boxes"]');
   await view("Boxes");
   await click('[data-open="box"]');
   await view("Box details");
   await click('[data-tab="items"]');
-  await view("Review cable");
+  await view("Review item");
   await click('[data-open="capture"]');
   await view("Capture");
   await click("cables-sync-indicator button");
   await view("Uploads and identification");
   await click("#back");
   await view("Capture");
-  await back("Review cable");
+  await back("Review item");
   await back("Items");
   assert.equal(await evaluate("document.activeElement.dataset.open"), "review");
   assert.equal(await evaluate(`document.querySelector("main").scrollTop`), scroll);
@@ -201,15 +201,15 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
 
   const press = (label) => evaluate(`Array.from(document.querySelectorAll("button")).find(b => b.textContent === ${JSON.stringify(label)}).click()`);
   await navigate('/?fixture=review_dark');
-  await contains('main', 'Unknown cable');
+  await contains('main', 'Unknown item');
   await click('[data-open="review"]');
   await contains('main', 'Needs your check');
   await contains('main', 'The photo is too dark.');
   await contains('main', 'The agent will look again');
   assert.equal(await evaluate(`document.querySelector('.photo-section input[capture="environment"]') !== null`), true);
-  for (const [fixture, text] of [["review_keep", "Suggested: keep"], ["review_human", "Check the other connector"], ["review_unknown", "identify this cable"], ["review_no_reason", "No reason was provided"], ["review_offline", "Connect to save changes"]]) {
+  for (const [fixture, text] of [["review_keep", "Suggested: keep"], ["review_human", "Check the other connector"], ["review_unknown", "identify this item"], ["review_no_reason", "No reason was provided"], ["review_offline", "Connect to save changes"]]) {
     await navigate(`/?fixture=${fixture}`);
-    await contains("main", fixture === "review_unknown" || fixture === "review_human" ? "Unknown cable" : "USB-C cable");
+    await contains("main", fixture === "review_unknown" || fixture === "review_human" ? "Unknown item" : "USB-C cable");
     await click('[data-open="review"]');
     await contains("main", text);
     if (fixture === "review_offline") assert.equal(await evaluate(`Array.from(document.querySelectorAll("#screen-actions button")).every(b => b.disabled)`), true);
@@ -223,7 +223,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   await press("Undo");
   await contains("main", "Disposition");
   await press("Edit details");
-  await evaluate(`document.querySelector("#review-condition_notes").value = "Jacket intact"; document.querySelector("#review-condition_notes").dispatchEvent(new Event("input"))`);
+  await evaluate(`(() => { const l = [...document.querySelectorAll("main label")].find(x => x.textContent === "Condition"); const i = document.getElementById(l.htmlFor); i.value = "Jacket intact"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
   await press("Save details");
   await contains("main", "Details changed. Choose a disposition");
   await contains("main", "Your identification");
@@ -317,7 +317,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
       }
       for (const fixture of ["review_dark", "review_laptop"]) {
         await navigate(`/?fixture=${fixture}`);
-        await contains("main", "Unknown cable");
+        await contains("main", "Unknown item");
         await click('[data-open="review"]');
         await contains("main", "Needs your check");
         await screenshot(fixture, "review");
@@ -366,7 +366,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
         ["capture", "Capture"],
         ["uploads", "Uploads and identification"],
         ["settings", "Settings", [["pair", "Pair this phone"]]],
-        ["review", "Review cable"],
+        ["review", "Review item"],
         ["item", "Item details"],
       ]);
       await click('[data-tab="boxes"]');

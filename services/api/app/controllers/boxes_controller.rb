@@ -23,6 +23,12 @@ class BoxesController < ApplicationController
     box.update(box_params) ? render(json: box.as_api) : invalid(box)
   end
 
+  # The box goes; its items stay and are no longer in a box (the foreign key nullifies them).
+  def destroy
+    Box.find(params[:id]).destroy!
+    head :no_content
+  end
+
   private
 
   def box_params = params.permit(:label, :description)

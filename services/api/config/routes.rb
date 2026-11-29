@@ -5,7 +5,7 @@ Rails.application.routes.draw do
 
   post "pairing/redeem" => "pairing#redeem"
   post "uploads" => "uploads#create"
-  resources :boxes, only: %i[index show create]
+  resources :boxes, only: %i[index show create destroy]
   patch "boxes/:id" => "boxes#update"
   patch "items/:id" => "items#update"
   resources :items, only: %i[index show destroy create] do

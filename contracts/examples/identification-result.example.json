@@ -1,14 +1,37 @@
 {
   "job_id": "0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11",
   "status": "identified",
-  "cable": {
-    "type": "USB cable",
-    "connectors": ["USB-A", "USB-C"],
-    "visible_length_cm": 100,
-    "markings": null,
-    "likely_standard": "USB 2.0",
-    "condition_notes": "The outer jacket appears split near one connector."
-  },
+  "kind": "USB cable",
+  "fields": [
+    {
+      "key": "connectors",
+      "label": "Connectors",
+      "type": "list",
+      "value": [
+        "USB-A",
+        "USB-C"
+      ]
+    },
+    {
+      "key": "length",
+      "label": "Visible length",
+      "type": "number",
+      "value": 100,
+      "unit": "cm"
+    },
+    {
+      "key": "standard",
+      "label": "Likely standard",
+      "type": "text",
+      "value": "USB 2.0"
+    },
+    {
+      "key": "condition",
+      "label": "Condition",
+      "type": "text",
+      "value": "The outer jacket appears split near one connector."
+    }
+  ],
   "recommendation": {
     "action": "recycle",
     "reason": "The outer jacket appears split near one connector, which may expose the wires."

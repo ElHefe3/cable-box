@@ -1,59 +1,74 @@
-﻿const fields = [['cable_type', 'Cable type'], ['connectors', 'Connectors'], ['length', 'Visible length'], ['standard', 'Likely standard'], ['condition_notes', 'Condition notes']];
+﻿import { renderFields, createFieldsEditor } from '../fields.mjs';
+
 const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const button = (label, action) => { const b = node('button', 'cables-button', label); b.type = 'button'; b.addEventListener('click', action); return b; };
 const card = (title) => { const c = node('section', 'cables-card'); c.append(node('h2', 'cables-title', title)); return c; };
-const fact = (value) => Array.isArray(value) ? value.join(' to ') || 'Unknown' : value || 'Unknown';
 
 export function mountReview(review, main, actions, { offline, onChange, heading, photos }) {
-  let mode = 'review', message = '', busy = false, draft;
+  let mode = 'review', message = '', busy = false, edit = null;
   const result = review.result || {};
   const isHuman = result.status === 'needs-human' || result.needs_human;
-  const unknown = result.status === 'done' && !result.cable_type && !result.connectors?.length;
-  const suggestionFor = () => !isHuman && !unknown && !review.item.manual_identification && ['keep', 'recycle'].includes(result.recommendation) && result.reason?.trim();
+  const hasFacts = () => Boolean(review.item.kind || review.item.fields?.length);
+  const unknown = () => result.status === 'done' && !hasFacts();
+  // The owner has corrected or added something: the AI's suggestion no longer describes what is shown.
+  const edited = () => review.item.fields?.some(field => field.source === 'owner') || Boolean(review.item.kind && result.kind && review.item.kind !== result.kind);
+  const suggestionFor = () => !isHuman && !unknown() && !edited() && ['keep', 'recycle'].includes(result.recommendation) && result.reason?.trim();
   const connected = () => !offline() && navigator.onLine;
+  const startEdit = () => {
+    const state = { dirty: false, kind: review.item.kind || '', notes: review.item.notes || '' };
+    state.editor = createFieldsEditor(review.item.fields, { onChange: () => { state.dirty = true; } });
+    edit = state; mode = 'edit'; render();
+  };
   function render() {
-    const manual = review.item.manual_identification;
     const suggestion = suggestionFor();
     main.replaceChildren(); actions.replaceChildren(); actions.hidden = false;
     const stack = node('div', 'stack'); main.append(stack);
     if (mode === 'photo') {
-      const img = node('img', 'photo'); img.src = review.item.photos?.[0]?.url || ''; img.alt = 'Illustrated cable placeholder'; stack.append(img, button('Back to review', () => { mode = 'review'; render(); })); return;
+      const img = node('img', 'photo'); img.src = review.item.photos?.[0]?.url || ''; img.alt = 'Illustrated item placeholder'; stack.append(img, button('Back to review', () => { mode = 'review'; render(); })); return;
     }
     if (mode === 'edit') {
       stack.append(node('p', 'cables-muted', `Disposition · ${review.item.disposition}`));
-      for (const [key, label] of fields) {
-        const wrap = node('div', 'cables-field'), input = node('input');
-        input.id = `review-${key}`; input.value = draft[key] ?? ''; input.placeholder = 'Unknown';
-        input.addEventListener('input', () => { draft[key] = input.value; });
-        const l = node('label', '', label); l.htmlFor = input.id; wrap.append(l, input); stack.append(wrap);
-      }
-      const notes = node('div', 'cables-field'), input = node('textarea'); input.id = 'review-notes'; input.value = draft.notes ?? ''; input.addEventListener('input', () => { draft.notes = input.value; });
+      const kindWrap = node('div', 'cables-field'), kind = node('input'); kind.id = 'review-kind'; kind.value = edit.kind; kind.placeholder = 'Unknown'; kind.maxLength = 80;
+      kind.addEventListener('input', () => { edit.kind = kind.value; edit.dirty = true; });
+      const kindLabel = node('label', '', 'What it is'); kindLabel.htmlFor = kind.id; kindWrap.append(kindLabel, kind); stack.append(kindWrap);
+      stack.append(edit.editor.element);
+      const notes = node('div', 'cables-field'), input = node('textarea'); input.id = 'review-notes'; input.value = edit.notes; input.addEventListener('input', () => { edit.notes = input.value; edit.dirty = true; });
       const label = node('label', '', 'Notes'); label.htmlFor = input.id; notes.append(label, input); stack.append(notes);
-      const save = button('Save details', async () => { busy = true; render(); try { await review.saveDetails({...draft}); mode = 'review'; message = 'Details saved'; onChange(review.item); } catch { message = 'Could not save details. Try again.'; } busy = false; render(); });
-      save.disabled = busy || !connected(); actions.append(save, button('Cancel', () => { if (JSON.stringify(draft) !== initial && !confirm('Discard unsaved changes?')) return; mode = 'review'; render(); }));
+      const save = button('Save details', async () => {
+        let fields;
+        try { fields = edit.editor.read(); } catch (error) { message = error.message; render(); return; }
+        busy = true; render();
+        try { await review.saveDetails({ kind: edit.kind.trim() || null, notes: edit.notes.trim() || null, fields }); mode = 'review'; edit = null; message = 'Details saved'; onChange(review.item); } catch { message = 'Could not save details. Try again.'; }
+        busy = false; render();
+      });
+      save.disabled = busy || !connected(); actions.append(save, button('Cancel', () => { if (edit.dirty && !confirm('Discard unsaved changes?')) return; mode = 'review'; edit = null; render(); }));
       if (!connected()) stack.append(node('p', 'cables-muted', 'Connect to save changes'));
-      if (message) stack.append(node('p', 'cables-copy', message)); return;
+      if (message) { const p = node('p', 'cables-copy', message); p.setAttribute('role', 'status'); stack.append(p); } return;
     }
     if (!connected()) stack.append(node('p', 'cables-muted', 'Offline · Connect to save changes'));
-    const item = review.item, top = card(item.name || 'Unknown cable');
+    const item = review.item, top = card(item.name || 'Unknown item');
     top.append(node('p', 'cables-copy', `${item.status === 'confirmed' ? 'Reviewed' : 'Needs review'} · Disposition · ${item.disposition}`));
-    if (item.photos?.[0]?.url) { const image = node('img', 'review-photo'); image.src = item.photos[0].url; image.alt = 'Illustrated cable placeholder'; top.append(image, button('View photo', () => { mode = 'photo'; render(); })); }
+    if (item.photos?.[0]?.url) { const image = node('img', 'review-photo'); image.src = item.photos[0].url; image.alt = 'Illustrated item placeholder'; top.append(image, button('View photo', () => { mode = 'photo'; render(); })); }
     stack.append(top);
     const reason = result.needs_human_reason || result.reason;
     const failed = item.status === 'identification_failed';
-    const panel = card(failed ? 'Identification failed' : isHuman ? (/connector/i.test(reason || '') ? 'Check the other connector' : 'Needs your check') : unknown ? 'The AI couldn’t identify this cable' : suggestion ? `Suggested: ${result.recommendation}` : 'No suggestion');
-    panel.append(node('p', 'cables-copy', failed ? `${item.job_error || 'The identification job did not finish.'} Retry identification or sort this cable yourself.` : isHuman ? (reason || 'Check the photo and add any details you know') : unknown ? 'Enter any details you know.' : manual ? 'Details changed. Choose a disposition.' : suggestion ? result.reason : 'No reason was provided'));
+    const panel = card(failed ? 'Identification failed' : isHuman ? (/connector/i.test(reason || '') ? 'Check the other connector' : 'Needs your check') : unknown() ? 'The AI couldn’t identify this item' : suggestion ? `Suggested: ${result.recommendation}` : 'No suggestion');
+    panel.append(node('p', 'cables-copy', failed ? `${item.job_error || 'The identification job did not finish.'} Retry identification or sort this item yourself.` : isHuman ? (reason || 'Check the photo and add any details you know') : unknown() ? 'Enter any details you know.' : edited() ? 'Details changed. Choose a disposition.' : suggestion ? result.reason : 'No reason was provided'));
     if (failed) { const retry = button(busy ? 'Retrying…' : 'Retry identification', async () => { busy = true; message = 'Retrying identification…'; render(); try { await review.retry(); message = 'Identification queued.'; onChange(review.item); } catch { message = 'Could not retry identification. Check your connection or refresh and try again.'; } busy = false; render(); }); retry.disabled = busy || !connected(); panel.append(retry); }
-    if (isHuman || unknown) panel.append(node('p', 'cables-muted', 'No suggestion')); stack.append(panel);
+    if (isHuman || unknown()) panel.append(node('p', 'cables-muted', 'No suggestion')); stack.append(panel);
     photos?.mount(stack, { human: isHuman });
-    const details = card(manual ? 'Your identification' : 'AI identification');
-    const dl = node('dl', 'review-facts');
-    if (!manual) { const n = result.confidence; const confidence = typeof n !== 'number' || n < 0 || n > 1 ? 'Not provided' : n < .5 ? 'Low' : n < .8 ? 'Moderate' : 'High'; const dt = node('dt', '', 'AI identification confidence'), dd = node('dd', '', confidence); dl.append(dt, dd); }
-    for (const [key, label] of fields) dl.append(node('dt', '', label), node('dd', '', fact((manual || result)[key])));
-    if (manual?.notes) dl.append(node('dt', '', 'Notes'), node('dd', '', manual.notes));
-    details.append(dl, button(unknown ? 'Enter details' : 'Edit details', () => { draft = Object.fromEntries(fields.map(([key]) => [key, (manual || result)[key] instanceof Array ? (manual || result)[key].join(' to ') : (manual || result)[key] || ''])); draft.notes = manual?.notes || ''; initial = JSON.stringify(draft); mode = 'edit'; render(); }));
-    if (manual) { details.append(node('p', 'cables-muted', 'Saved on this phone only')); const original = node('details'); original.append(node('summary', 'cables-button', 'Original AI result')); for (const [key, label] of fields) original.append(node('p', 'cables-copy', `${label}: ${fact(result[key])}`)); details.append(original); }
+    const details = card(edited() ? 'Your identification' : 'AI identification');
+    const dl = renderFields(item.fields);
+    const lead = [];
+    if (!edited()) { const n = result.confidence; const confidence = typeof n !== 'number' || n < 0 || n > 1 ? 'Not provided' : n < .5 ? 'Low' : n < .8 ? 'Moderate' : 'High'; lead.push(node('dt', '', 'AI identification confidence'), node('dd', '', confidence)); }
+    lead.push(node('dt', '', 'Kind'), node('dd', '', item.kind || 'Unknown'));
+    dl.prepend(...lead);
+    if (item.notes) dl.append(node('dt', '', 'Notes'), node('dd', '', item.notes));
+    details.append(dl, button(unknown() ? 'Enter details' : 'Edit details', startEdit));
     stack.append(details);
+    // The click bubbles to the handler in main.js, which asks first and then deletes.
+    const remove = button('Delete item', () => {}); remove.classList.add('cables-button--danger'); remove.dataset.deleteItem = item.id; remove.dataset.focus = `delete:${item.id}`;
+    remove.disabled = busy || !connected(); stack.append(remove);
     if (message) { const p = node('p', 'cables-copy', message); p.setAttribute('role', 'status'); actions.append(p); }
     if (review.canUndo) { const undo = button('Undo', () => write('undo')); undo.disabled = busy || !connected(); actions.append(undo); }
     else {
@@ -61,7 +76,6 @@ export function mountReview(review, main, actions, { offline, onChange, heading,
     }
     if (!connected()) actions.append(node('p', 'cables-muted', 'Connect to save changes'));
   }
-  let initial = '';
   async function write(value) {
     busy = true; message = 'Saving decision…'; render();
     try {
@@ -74,7 +88,7 @@ export function mountReview(review, main, actions, { offline, onChange, heading,
   render();
   return () => {
     if (mode === 'review') return false;
-    if (mode === 'edit' && JSON.stringify(draft) !== initial && !confirm('Discard unsaved changes?')) return true;
-    mode = 'review'; render(); heading.focus(); return true;
+    if (mode === 'edit' && edit?.dirty && !confirm('Discard unsaved changes?')) return true;
+    mode = 'review'; edit = null; render(); heading.focus(); return true;
   };
 }

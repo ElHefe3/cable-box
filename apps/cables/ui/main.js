@@ -9,6 +9,7 @@ import { mountLabel, mountScanner } from './screens/label-scan.mjs';
 import { labelSvg } from './label.mjs';
 import { captureTools } from "./screens/spike.mjs";
 import { createRefreshSchedule } from "./refresh.mjs";
+import { createFieldsEditor } from "./fields.mjs";
 import { createPhotoVisit } from './screens/photos.mjs';
 import { reviewSignature } from './review-signature.mjs';
 
@@ -32,6 +33,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     captureIllustration,
     offline,
     filters: {}, filtersOpen: false, searches: { items: "", boxes: "" },
+    selecting: false, selected: new Set(), notice: "",
   };
   const connected = () => navigator.onLine && !offline && model.connection === "connected";
   const boxesService = createBoxes(api, connected);
@@ -96,6 +98,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   }
 
   function updateInventory() {
+    if (dragging) return;
     const focused = main.contains(document.activeElement) && document.activeElement.dataset.focus;
     const scroll = main.scrollTop;
     main.replaceChildren(inventoryScreen(current, model));
@@ -134,7 +137,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       model.items = items.value;
       if (outbox.status === "fulfilled") {
         const ids = new Set(model.items.map(item => item.id));
-        model.items = [...model.items, ...outbox.value.filter(record => !ids.has(record.id) && !ids.has(record.server_id)).map(itemFromOutbox)];
+        model.items = [...model.items, ...outbox.value.filter(record => record.state !== "uploaded" && !ids.has(record.id) && !ids.has(record.server_id)).map(itemFromOutbox)];
       }
     } else if (model.localOnly && outbox.status === "fulfilled") {
       model.items = outbox.value.map(itemFromOutbox)
@@ -170,6 +173,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     main, heading,
     render(frame, { tab, overlay, canBack }) {
       if (scanVisit) { scanVisit.stop(); scanVisit = undefined; }
+      if (model.selecting && model.selectionScreen !== frame.name) { model.selecting = false; model.selected.clear(); model.notice = ""; }
       current = frame;
       if (frame.name === "items" || frame.name === "uploads") { model.itemResults = null; void refresh(); }
       heading.textContent = screenTitles[frame.name];
@@ -204,28 +208,36 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       } else if (!showingTools && frame.name === "manual") {
         reviewVisit = undefined;
         const creating = !frame.id;
-        const item = creating ? {} : model.items?.find(entry => entry.id === frame.id);
+        const item = creating ? { fields: [] } : model.items?.find(entry => entry.id === frame.id);
         if (!item) { main.textContent = "Item unavailable"; return; }
-        if (!manualVisit || manualVisit.key !== frame.key) manualVisit = { key: frame.key, draft: { name: item.name || "", cable_type: item.manual_identification?.cable_type || item.cable_type || model.identification?.cable_type || "", notes: item.notes || "", connectors: item.manual_identification?.connectors || model.identification?.connectors?.join(" to ") || "", length: item.manual_identification?.length || model.identification?.length || "", standard: item.manual_identification?.standard || model.identification?.standard || "", condition_notes: item.manual_identification?.condition_notes || model.identification?.condition_notes || "" } };
+        if (!manualVisit || manualVisit.key !== frame.key) {
+          manualVisit = { key: frame.key, draft: { name: item.name || "", kind: item.kind || model.identification?.kind || "", notes: item.notes || "" }, touched: false };
+          manualVisit.editor = createFieldsEditor(item.fields, { onChange: () => { manualVisit.touched = true; } });
+        }
         if (!manualVisit.initial) manualVisit.initial = JSON.stringify(manualVisit.draft);
         const visit = manualVisit;
         const form = document.createElement("form"); form.className = "stack";
-        for (const [key, label] of (creating ? [["name", "Name"], ["cable_type", "Cable type"], ["notes", "Notes"]] : [["name", "Name"], ["cable_type", "Cable type"], ["connectors", "Connectors"], ["length", "Visible length"], ["standard", "Likely standard"], ["condition_notes", "Condition"], ["notes", "Notes"]])) {
+        const addInput = (key, label, tag = "input") => {
           const field = document.createElement("div"); field.className = "cables-field";
           const caption = document.createElement("label"); caption.textContent = label; caption.htmlFor = `item-${key}`;
-          const input = document.createElement(key === "notes" ? "textarea" : "input"); input.id = caption.htmlFor; input.value = visit.draft[key]; input.placeholder = "Unknown"; if (creating && key === "name") input.required = true;
+          const input = document.createElement(tag); input.id = caption.htmlFor; input.value = visit.draft[key]; input.placeholder = "Unknown";
+          if (creating && key === "name") input.required = true;
+          if (key === "kind") input.maxLength = 80;
           input.addEventListener("input", () => { visit.draft[key] = input.value; }); field.append(caption, input); form.append(field);
-        }
-        const notice = document.createElement("p"); notice.className = "cables-muted"; notice.textContent = "Connectors, length, standard and condition: Saved on this phone only"; if (!creating) form.append(notice);
+        };
+        addInput("name", "Name"); addInput("kind", "What it is");
+        form.append(visit.editor.element);
+        addInput("notes", "Notes", "textarea");
         const message = document.createElement("p"); message.setAttribute("role", "status"); form.append(message);
         const save = document.createElement("button"); save.type = "submit"; save.className = "cables-button cables-button--primary"; save.textContent = "Save details"; form.append(save);
         form.addEventListener("submit", async event => {
-          event.preventDefault(); save.disabled = true; message.textContent = "Saving?";
+          event.preventDefault(); save.disabled = true; message.textContent = "Saving\u2026";
           try {
             const clean = Object.fromEntries(Object.entries(visit.draft).map(([key, value]) => [key, value.trim() || null]));
             if (creating && !clean.name) { message.textContent = "Enter a name."; save.disabled = false; return; }
-            const updated = creating ? await api.createItem({ name: clean.name, notes: clean.notes, cable_type: clean.cable_type }) : await api.updateItem(item.id, { name: clean.name, cable_type: clean.cable_type, notes: clean.notes,
-              manual_identification: { ...item.manual_identification, cable_type: clean.cable_type, connectors: clean.connectors, length: clean.length, standard: clean.standard, condition_notes: clean.condition_notes, notes: clean.notes } });
+            let fields;
+            try { fields = visit.editor.read(); } catch (error) { message.textContent = error.message; save.disabled = false; return; }
+            const updated = creating ? await api.createItem({ name: clean.name, notes: clean.notes, kind: clean.kind, fields }) : await api.updateItem(item.id, { name: clean.name, kind: clean.kind, notes: clean.notes, fields });
             model.items = creating ? [updated, ...(model.items || [])] : model.items.map(entry => entry.id === updated.id ? updated : entry); manualVisit = undefined; navigation.back();
           } catch { message.textContent = "Could not save details. Try again."; save.disabled = false; }
         });
@@ -277,7 +289,8 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   }
   // One place for every kind of Back: header arrow, gesture, hardware key, browser history.
   navigation.setBlocker(() => {
-    if (current?.name === "manual" && manualVisit && JSON.stringify(manualVisit.draft) !== manualVisit.initial) {
+    if (model.selecting && LISTS.has(current?.name)) { endSelecting(); return true; }
+    if (current?.name === "manual" && manualVisit && (manualVisit.touched || JSON.stringify(manualVisit.draft) !== manualVisit.initial)) {
       return !confirm("Discard unsaved changes?");
     }
     return current?.name === "review" && Boolean(reviewVisit?.back?.());
@@ -326,7 +339,150 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     if (event.target.closest("[data-toggle-filters]")) { model.filtersOpen = !model.filtersOpen; updateInventory(); main.querySelector("[data-toggle-filters]")?.focus(); }
     if (event.target.closest("[data-clear-search]")) { model.searches[current.name] = ""; clearTimeout(searchTimer); updateInventory(); main.querySelector("[data-search]")?.focus(); void search(); }
     if (event.target.closest("[data-refresh]")) void refresh();
+    const remove = event.target.closest("[data-delete-item]");
+    if (remove && !remove.disabled) void deleteItem(remove);
+    const removeBoxButton = event.target.closest("[data-delete-box]");
+    if (removeBoxButton && !removeBoxButton.disabled) void deleteBox(removeBoxButton);
+    if (event.target.closest("[data-toggle-select]")) { if (model.selecting) endSelecting(); else startSelecting(); }
+    if (event.target.closest("[data-cancel-select]")) endSelecting();
+    const many = event.target.closest("[data-delete-selected]");
+    if (many && !many.disabled) void deleteIds([...model.selected]);
   });
+
+  // Delete one or more items after one confirmation. Returns the ids that are gone, or null if declined.
+  async function removeItems(ids) {
+    const first = model.items?.find(entry => entry.id === ids[0])?.name || "this item";
+    const what = ids.length === 1 ? first : `${ids.length} items`;
+    if (!confirm(`Delete ${what}? Photos and identifications are removed from the server and this cannot be undone.`)) return null;
+    const gone = [];
+    for (const id of ids) {
+      try { await api.deleteItem(id); gone.push(id); } catch (error) { log(`Delete error: ${error}`); }
+    }
+    const goneSet = new Set(gone);
+    model.items = (model.items || []).filter(entry => !goneSet.has(entry.id));
+    if (model.itemResults) model.itemResults = model.itemResults.filter(entry => !goneSet.has(entry.id));
+    for (const box of model.boxes || []) box.item_ids = box.item_ids.filter(entry => !goneSet.has(entry));
+    for (const id of gone) model.selected.delete(id);
+    photoVisit = undefined;
+    return gone;
+  }
+  async function deleteItem(button) {
+    const id = button.dataset.deleteItem;
+    button.disabled = true;
+    const gone = await removeItems([id]);
+    if (!gone) { button.disabled = false; return; }
+    if (!gone.length) {
+      button.disabled = false;
+      const note = document.createElement("p"); note.className = "cables-muted"; note.setAttribute("role", "alert");
+      note.textContent = "Could not delete the item. Check the connection and try again.";
+      button.after(note); return;
+    }
+    navigation.back();
+    void refresh();
+  }
+  // Delete boxes after one confirmation. Their items stay and become unboxed.
+  async function removeBoxes(ids) {
+    const boxes = ids.map(id => model.boxes?.find(entry => entry.id === id)).filter(Boolean);
+    const inside = boxes.reduce((sum, entry) => sum + (entry.item_ids?.length || 0), 0);
+    const what = ids.length === 1 ? (boxes[0]?.label || "this box") : `${ids.length} boxes`;
+    const items = inside ? ` ${inside === 1 ? "Its 1 item stays" : `Their ${inside} items stay`} and ${inside === 1 ? "is" : "are"} no longer in a box.` : "";
+    if (!confirm(`Delete ${what}?${items} The printed QR label will stop working. This cannot be undone.`)) return null;
+    const gone = [];
+    for (const id of ids) {
+      try { await api.deleteBox(id); gone.push(id); } catch (error) { log(`Delete error: ${error}`); }
+    }
+    const goneSet = new Set(gone);
+    model.boxes = (model.boxes || []).filter(entry => !goneSet.has(entry.id));
+    if (model.boxResults) model.boxResults = model.boxResults.filter(entry => !goneSet.has(entry.id));
+    for (const item of model.items || []) if (goneSet.has(item.box_id)) item.box_id = null;
+    for (const id of gone) model.selected.delete(id);
+    return gone;
+  }
+  async function deleteBox(button) {
+    const id = button.dataset.deleteBox;
+    button.disabled = true;
+    const gone = await removeBoxes([id]);
+    if (!gone) { button.disabled = false; return; }
+    if (!gone.length) {
+      button.disabled = false;
+      const note = document.createElement("p"); note.className = "cables-muted"; note.setAttribute("role", "alert");
+      note.textContent = "Could not delete the box. Check the connection and try again.";
+      button.after(note); return;
+    }
+    navigation.back();
+    void refresh();
+  }
+  async function deleteIds(ids) {
+    const gone = await (current?.name === "boxes" ? removeBoxes(ids) : removeItems(ids));
+    if (!gone) return;
+    model.notice = gone.length === ids.length ? "" : `Could not delete ${ids.length - gone.length} of ${ids.length}. Check the connection and try again.`;
+    if (gone.length === ids.length) { model.selecting = false; model.selected.clear(); }
+    updateInventory(); void refresh();
+  }
+  function startSelecting(id) {
+    model.selecting = true; model.selectionScreen = current?.name; model.selected = new Set(id ? [id] : []); model.notice = "";
+    updateInventory();
+  }
+  function endSelecting() { model.selecting = false; model.selected.clear(); model.notice = ""; updateInventory(); }
+
+  // Gestures on the items and boxes lists: long press selects, swipe left deletes. Both need the server.
+  const LONG_PRESS_MS = 500, MOVE_PX = 10, SWIPE_PX = 96;
+  const LISTS = new Set(["items", "boxes"]);
+  let press = null, swallowClick = false, dragging = false;
+  const gestureRow = event => LISTS.has(current?.name) && !model.selecting && connected() ? event.target.closest(".cables-row[data-deletable]") : null;
+  const settle = () => setTimeout(() => { swallowClick = false; }, 350);
+  main.addEventListener("contextmenu", event => { if (event.target.closest(".cables-row[data-deletable]")) event.preventDefault(); });
+  main.addEventListener("pointerdown", event => {
+    const row = gestureRow(event);
+    if (!row || (event.pointerType === "mouse" && event.button !== 0)) return;
+    const state = { row, id: row.dataset.id, x: event.clientX, y: event.clientY, mode: null, dx: 0 };
+    state.timer = setTimeout(() => {
+      if (press !== state || state.mode) return;
+      state.mode = "long"; swallowClick = true; navigator.vibrate?.(20); press = null; startSelecting(state.id);
+    }, LONG_PRESS_MS);
+    press = state;
+  });
+  main.addEventListener("pointermove", event => {
+    if (!press || press.mode === "long") return;
+    const dx = event.clientX - press.x, dy = event.clientY - press.y;
+    if (!press.mode) {
+      if (Math.abs(dx) < MOVE_PX && Math.abs(dy) < MOVE_PX) return;
+      clearTimeout(press.timer);
+      if (Math.abs(dx) > Math.abs(dy) && dx < 0) {
+        press.mode = "swipe"; dragging = true; press.row.classList.add("dragging");
+        try { press.row.setPointerCapture(event.pointerId); } catch { /* the swipe still follows the events it gets */ }
+      } else { press = null; return; }
+    }
+    press.dx = Math.min(0, dx);
+    press.row.style.transform = `translateX(${press.dx}px)`;
+    press.row.parentElement.classList.toggle("armed", press.dx <= -SWIPE_PX);
+  });
+  const release = async (event) => {
+    const state = press; press = null;
+    settle();
+    if (!state) return;
+    clearTimeout(state.timer);
+    if (state.mode !== "swipe") return;
+    swallowClick = true;
+    const armed = event.type === "pointerup" && state.dx <= -SWIPE_PX;
+    state.row.classList.remove("dragging"); state.row.style.transform = ""; state.row.parentElement.classList.remove("armed");
+    dragging = false;
+    if (armed) await deleteIds([state.id]);
+    else updateInventory();
+  };
+  main.addEventListener("pointerup", release);
+  main.addEventListener("pointercancel", release);
+  // The click that ends a long press or a swipe must not open the item; in selection mode a tap toggles it.
+  main.addEventListener("click", event => {
+    if (swallowClick) { swallowClick = false; event.preventDefault(); event.stopPropagation(); return; }
+    const row = model.selecting && LISTS.has(current?.name) ? event.target.closest(".cables-row[data-open]") : null;
+    if (!row) return;
+    event.preventDefault(); event.stopPropagation();
+    if (!Object.hasOwn(row.dataset, "deletable")) return;
+    const id = row.dataset.id;
+    if (model.selected.has(id)) model.selected.delete(id); else model.selected.add(id);
+    updateInventory();
+  }, true);
   document.addEventListener("visibilitychange", () => { void schedule.visibility(!document.hidden); });
   document.querySelector(".app").addEventListener("click", (event) => {
     const trigger = event.target.closest("[data-open], [data-tab], #back");

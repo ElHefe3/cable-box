@@ -72,10 +72,10 @@ test("fixture inventory separates item, identification and upload state", async 
   assert.equal(box.code, "BOX-7K3M");
   assert.deepEqual(box.item_ids, items.filter(({ box_id }) => box_id === box.id).map(({ id }) => id));
   items[0].photos.length = 0;
-  result.connectors.length = 0;
+  result.kind = "mutated";
   box.item_ids.length = 0;
   assert.ok((await mock.listItems())[0].photos.length);
-  assert.ok((await mock.getIdentification(review.id)).connectors.length);
+  assert.equal((await mock.getIdentification(review.id)).kind, "USB-C cable");
   assert.ok((await mock.listBoxes())[0].item_ids.length);
 });
 
@@ -105,7 +105,7 @@ test("native outbox records can project local drafts without inventing a job", (
   const record = { id: "local-photo", created_at: 1795770000, state: "uploaded" };
   const item = itemFromOutbox(record);
   assert.deepEqual(item, {
-    id: "local-photo", created_at: "2026-11-27T09:00:00.000Z", photos: [], status: "draft", disposition: "undecided",
+    id: "local-photo", created_at: "2026-11-27T09:00:00.000Z", photos: [], status: "draft", disposition: "undecided", outbox_only: true,
   });
   assert.equal(itemDisplayStatus(item, record), "uploaded");
 });
@@ -133,10 +133,7 @@ test("native server inventory and pairing are adapted without exposing credentia
   assert.equal(items[1].status, "draft");
   assert.deepEqual(items[1].photos, []);
   const mapped = await native.getIdentification("one");
-  assert.equal(mapped.cable_type, "USB cable");
-  assert.deepEqual(mapped.connectors, ["USB-A", "USB-C"]);
-  assert.equal(mapped.length, "100 cm");
-  assert.equal(mapped.standard, "USB 2.0");
+  assert.equal(mapped.kind, "USB cable");
   assert.equal(mapped.recommendation, "recycle");
   assert.equal(mapped.reason, result.recommendation.reason);
   assert.equal(await native.getIdentification("two"), null);
@@ -161,8 +158,8 @@ test("native writes map supported fields, preserve session details and server re
     if (args?.method === "PATCH") { item = { ...item, ...args.body, disposition: "keep" }; return item; }
   });
   await api.listItems();
-  const updated = await api.updateItem("one", { name: "New", notes: "note", cable_type: "USB", box_id: null, disposition: "recycle", status: "confirmed", manual_identification: { length: "1m" } });
-  assert.deepEqual(calls.at(-1), ["server_call", { method: "PATCH", path: "/items/one", body: { name: "New", notes: "note", cable_type: "USB", box_id: null, disposition: "recycle" } }]);
+  const updated = await api.updateItem("one", { name: "New", notes: "note", kind: "USB", fields: [{ key: "length", label: "Length", value: "1m" }], box_id: null, disposition: "recycle", status: "confirmed", manual_identification: { length: "1m" } });
+  assert.deepEqual(calls.at(-1), ["server_call", { method: "PATCH", path: "/items/one", body: { name: "New", notes: "note", kind: "USB", fields: [{ key: "length", label: "Length", value: "1m" }], box_id: null, disposition: "recycle" } }]);
   assert.equal(updated.disposition, "keep"); assert.equal(updated.box_id, null);
   assert.deepEqual((await api.listItems())[0].manual_identification, { length: "1m" });
   assert.deepEqual(await api.listBoxes(), [{ id: "box", label: "Desk", description: null, code: "BOX-2345", item_ids: ["one"], created_at: "today" }]);
@@ -205,4 +202,46 @@ test("printLabel reports NOT_IMPLEMENTED when there is no bridge or it refuses",
   globalThis.AndroidPrint = { isAvailable: () => true, printHtml: () => false };
   try { await assert.rejects(() => api.printLabel("<svg></svg>", "sticker"), { code: "NOT_IMPLEMENTED" }); }
   finally { delete globalThis.AndroidPrint; }
+});
+
+test("deleting an item calls the server and forgets it, in both adapters", async () => {
+  const calls = [];
+  const api = createTauriAdapter(async (command, args) => {
+    calls.push([command, args]);
+    if (command === "fetch_items") return { items: [{ id: "one", disposition: "undecided", result: null }] };
+    if (command === "fetch_photo") throw "missing";
+    return null;
+  });
+  await api.listItems();
+  await api.deleteItem("one");
+  assert.deepEqual(calls.at(-1), ["server_call", { method: "DELETE", path: "/items/one" }]);
+  await assert.rejects(api.updateItem("one", { name: "x", manual_identification: undefined }), /Item not found|undefined/);
+  const failing = createTauriAdapter(async () => { throw "Item not found (404 Not Found)"; });
+  await assert.rejects(failing.deleteItem("one"), /404/);
+  const mock = createMockAdapter("all");
+  const [first] = await mock.listItems();
+  await mock.deleteItem(first.id);
+  assert.ok(!(await mock.listItems()).some(item => item.id === first.id));
+  await assert.rejects(mock.deleteItem(first.id), /not found/);
+  assert.equal(itemFromOutbox({ id: "a", created_at: 1 }).outbox_only, true);
+});
+
+test("deleting a box calls the server and leaves its items unboxed in both adapters", async () => {
+  const calls = [];
+  const api = createTauriAdapter(async (command, args) => {
+    calls.push([command, args]);
+    if (command === "fetch_items") return { items: [{ id: "one", box_id: "box", disposition: "undecided", result: null }] };
+    if (command === "fetch_photo") throw "missing";
+    return null;
+  });
+  await api.listItems();
+  await api.deleteBox("box");
+  assert.deepEqual(calls.at(-1), ["server_call", { method: "DELETE", path: "/boxes/box" }]);
+  assert.equal((await api.updateItem("one", {})).box_id, null);
+  const mock = createMockAdapter("all");
+  const [box] = await mock.listBoxes();
+  await mock.deleteBox(box.id);
+  assert.deepEqual(await mock.listBoxes(), []);
+  assert.ok((await mock.listItems()).every((item) => item.box_id == null));
+  await assert.rejects(mock.deleteBox(box.id), /not found/);
 });
