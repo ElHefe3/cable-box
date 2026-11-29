@@ -165,13 +165,32 @@ function quickBar(items, displayStatus, filters, webhook, connection, selecting)
     }
     nodes.push(strip);
   }
+  return nodes;
+}
+
+// The summary card at the top of Items: how much is identified, and the Identify button when the server has a webhook.
+function heroCard(items, displayStatus, webhook, connection, selecting) {
+  if (selecting || !items.length) return null;
+  const states = items.map(displayStatus);
+  const done = states.filter(status => ["needs_review", "confirmed"].includes(status)).length;
+  const waiting = items.filter((item, index) => states[index] === "job_queued" && !item.outbox_only).length;
+  const review = states.filter(status => status === "needs_review").length;
+  const percent = Math.round((done / items.length) * 100);
+  const card = element("section", "hero"); card.setAttribute("aria-label", "Summary");
+  const text = element("div", "hero__text");
+  text.append(element("p", "hero__label", "Your items"));
+  const parts = [`${done} identified`]; if (waiting) parts.push(`${waiting} waiting`); if (review) parts.push(`${review} to review`);
+  text.append(element("p", "", parts.join(" · ")));
+  card.append(element("p", "hero__big", String(items.length)), text);
+  const bar = element("div", "hero__bar"); bar.setAttribute("role", "img"); bar.setAttribute("aria-label", `${percent}% identified`);
+  const fill = element("span"); fill.style.inlineSize = `${percent}%`; bar.append(fill); card.append(bar);
   if (webhook?.configured && waiting) {
-    const go = element("button", "cables-button cables-button--primary", `Identify ${waiting} waiting`);
+    const go = element("button", "cables-button", `Identify ${waiting} waiting`);
     go.type = "button"; go.dataset.identifyAll = ""; go.dataset.focus = "identify-all";
     go.disabled = connection !== "connected" || !navigator.onLine;
-    nodes.push(go);
+    card.append(go);
   }
-  return nodes;
+  return card;
 }
 
 function card(title, message) {
@@ -195,6 +214,8 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
     field.append(label, input, clear); content.append(field);
   }
   if (name === "items") {
+    const hero = heroCard(items || [], displayStatus, webhook, connection, selecting);
+    if (hero) content.prepend(hero);
     const toolbar = element("div", "items-toolbar");
     const active = Object.values(filters).filter(Boolean).length;
     const toggle = element("button", "cables-button", active ? `Filters (${active})` : "Filters");

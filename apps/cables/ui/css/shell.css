@@ -166,7 +166,7 @@ main {
 .items-list .rows { gap: 0; }
 .items-list .rows li { border-bottom: 1px solid var(--color-line); }
 .items-list .rows li:last-child { border-bottom: 0; }
-.items-list .cables-row { border: 0; border-radius: 0; background: transparent; padding-block: var(--space-3); }
+.items-list .cables-row { border: 0; border-radius: 0; background: var(--color-canvas); padding-block: var(--space-3); }
 .items-list .cables-row[aria-pressed="true"] { background: var(--color-raised); }
 .quick-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .quick-chips .cables-button { min-height: 48px; padding-block: 0; border-radius: 999px; }
@@ -191,3 +191,28 @@ main {
 .undo-bar > span { flex: 1 1 auto; font-weight: var(--weight-strong); }
 
 .more-outcomes > summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: var(--weight-strong); }
+
+/* ---- Look: soft canvas, floating dark island navigation, a hero summary (after a logistics app reference). ---- */
+body.cables-ui { background: var(--color-canvas); color: var(--color-text); }
+.app-header { background: transparent; border-block-end: 0; }
+.dock { background: transparent; border-block-start: 0; padding-block: 0 max(var(--space-2), env(safe-area-inset-bottom)); }
+.dock nav {
+  inline-size: min(100%, 26rem); margin-inline: auto; box-sizing: border-box;
+  padding: 6px; gap: 4px; background: var(--color-ink); border-radius: var(--radius-pill); box-shadow: var(--elevation-overlay);
+}
+.dock nav > button { min-block-size: 48px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-on-ink); }
+.dock nav > button[aria-current="page"] { background: rgb(255 255 255 / 16%); }
+.dock nav > button.cables-button--primary:enabled { background: var(--color-accent); color: var(--color-on-accent); }
+.cables-card { border-color: transparent; }
+.items-list .rows li { border-color: color-mix(in srgb, var(--color-line) 55%, transparent); }
+
+.hero { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--space-1) var(--space-3); padding: var(--space-2) var(--space-4); border-radius: var(--radius-panel); background: var(--color-hero); color: var(--color-on-hero); }
+.hero p { margin: 0; }
+.hero__label { font-size: var(--text-sm); font-weight: var(--weight-strong); }
+.hero__big { font-size: var(--text-xl); font-weight: var(--weight-strong); line-height: 1; }
+.hero__bar, .hero .cables-button { grid-column: 1 / -1; }
+.hero__bar { block-size: 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--color-on-hero) 18%, transparent); overflow: hidden; }
+.hero__bar > span { display: block; block-size: 100%; background: var(--color-on-hero); border-radius: inherit; }
+.hero .cables-button { background: var(--color-ink); color: var(--color-on-ink); border-color: var(--color-ink); }
+.hero .cables-button:disabled { opacity: .6; }
+.items-list .rows li.swipe { border-radius: 0; }
