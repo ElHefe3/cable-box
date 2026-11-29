@@ -1,6 +1,8 @@
 // Small stroke icons, drawn inline so they take the text colour and need no files. Always decorative:
 // the button that holds one carries the accessible name.
 const paths = {
+  back: '<path d="M15 5l-7 7 7 7"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
   select: '<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',

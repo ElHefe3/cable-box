@@ -123,7 +123,7 @@ export function createTauriAdapter(invoke) {
   const attempts = new WeakMap();
   const mapItem = (item, photos = []) => ({ id: item.id, name: item.name, notes: item.notes,
     kind: item.kind ?? null, fields: item.fields ?? [], box_id: item.box_id, disposition: item.disposition,
-    created_at: item.created_at, photos, status: item.status === "identification_failed" ? "identification_failed" : item.status === "confirmed" ? "confirmed" : ["queued", "claimed"].includes(item.job_status) ? "identifying" : item.result ? "needs_review" : !item.job_status && item.status === "draft" ? "draft" : "identifying",
+    created_at: item.created_at, photos, status: item.status === "identification_failed" ? "identification_failed" : item.status === "confirmed" || (item.result && item.disposition && item.disposition !== "undecided") ? "confirmed" : ["queued", "claimed"].includes(item.job_status) ? "identifying" : item.result ? "needs_review" : !item.job_status && item.status === "draft" ? "draft" : "identifying",
     job_status: item.job_status ?? null, job_error: item.job_error ?? null });
   const mapBox = ({ id, label, description, code, item_ids, created_at }) =>
     ({ id, label, description, code, item_ids, created_at });

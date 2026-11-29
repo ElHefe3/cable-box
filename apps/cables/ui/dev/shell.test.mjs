@@ -136,6 +136,8 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   }
   await click("#back");
   await view("Items");
+  // A short screen so the (now compact) list scrolls.
+  await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 520, deviceScaleFactor: 1, mobile: true });
   await evaluate(`document.querySelector("main").scrollTop = 120`);
   const scroll = await evaluate(`document.querySelector("main").scrollTop`);
   assert.ok(scroll > 0);
@@ -156,7 +158,8 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   await back("Review item");
   await back("Items");
   assert.equal(await evaluate("document.activeElement.dataset.open"), "review");
-  assert.equal(await evaluate(`document.querySelector("main").scrollTop`), scroll);
+  await until(async () => (await evaluate(`document.querySelector("main").scrollTop`)) === scroll);
+  await send("Emulation.setDeviceMetricsOverride", { width: 360, height: 800, deviceScaleFactor: 1, mobile: true });
   await click('[data-tab="boxes"]');
   await view("Box details");
   await back("Boxes");
@@ -219,19 +222,19 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   await click('[data-open="review"]');
   await contains("main", "AI suggestion");
   await press("Not sure");
-  await contains("#screen-actions", "Disposition is still keep");
+  await contains("#screen-actions", "Undo");
   await press("Undo");
-  await contains("main", "Disposition");
+  await contains("main", "Keep");
   await press("Edit details");
   await evaluate(`(() => { const l = [...document.querySelectorAll("main label")].find(x => x.textContent === "Condition"); const i = document.getElementById(l.htmlFor); i.value = "Jacket intact"; i.dispatchEvent(new Event("input", { bubbles: true })); })()`);
   await press("Save details");
   await contains("main", "Details changed. Choose a disposition");
   await contains("main", "Your identification");
-  await contains("main", "Disposition");
+  await contains("main", "Needs review");
   await press("Recycle");
-  await contains("main", "Disposition");
+  await contains("main", "Reviewed · Recycle");
   await press("Undo");
-  await contains("main", "Disposition");
+  await contains("main", "Needs review");
 
   for (const [width, height] of [[360, 800], [412, 915]]) {
     for (const theme of ["light", "dark"]) {

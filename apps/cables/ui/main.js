@@ -18,6 +18,11 @@ const main = document.querySelector("main");
 const heading = document.querySelector("#title");
 const back = document.querySelector("#back");
 const settings = document.querySelector('[data-open="settings"]');
+// Back and Settings are round icon buttons that line up with the title.
+for (const [element, name, label] of [[document.querySelector("#back"), "back", "Back"], [settings, "settings", "Settings"]]) {
+  if (!element) continue;
+  element.replaceChildren(icon(name)); element.setAttribute("aria-label", label); element.title = label; element.classList.add("icon-button");
+}
 // Capture is a camera icon in the middle of the navigation island; the label stays for screen readers.
 {
   const capture = document.querySelector('nav [data-open="capture"]');

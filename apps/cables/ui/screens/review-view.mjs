@@ -48,7 +48,7 @@ export function mountReview(review, main, actions, { offline, onChange, heading,
     }
     if (!connected()) stack.append(node('p', 'cables-muted', 'Offline · Connect to save changes'));
     const item = review.item, top = card(itemTitle(item));
-    top.append(node('p', 'cables-copy', `${item.status === 'confirmed' ? 'Reviewed' : 'Needs review'} · Disposition · ${item.disposition}`));
+    top.append(node('p', 'cables-copy', [item.status === 'confirmed' ? 'Reviewed' : 'Needs review', item.disposition !== 'undecided' ? item.disposition[0].toUpperCase() + item.disposition.slice(1) : null].filter(Boolean).join(' · ')));
     if (item.photos?.[0]?.url) { const image = node('img', 'review-photo'); image.src = item.photos[0].url; image.alt = 'Illustrated item placeholder'; top.append(image, button('View photo', () => { mode = 'photo'; render(); })); }
     stack.append(top);
     const reason = result.needs_human_reason || result.reason;
@@ -90,10 +90,10 @@ export function mountReview(review, main, actions, { offline, onChange, heading,
     if (!connected()) actions.append(node('p', 'cables-muted', 'Connect to save changes'));
   }
   async function write(value) {
-    busy = true; message = 'Saving decision…'; render();
+    busy = true; message = ''; render();
     try {
-      if (value === 'undo') { await review.undo(); message = 'Decision undone'; heading.focus(); }
-      else { await review.decide(value); message = { keep: 'Marked to keep', sell: 'Marked to sell', donate: 'Marked to donate', recycle: 'Marked for recycling', discard: 'Marked to discard' }[value] ?? suggestionFor() ? `Suggestion rejected. Disposition is still ${review.item.disposition}.` : 'Review finished'; }
+      if (value === 'undo') { await review.undo(); message = ''; heading.focus(); }
+      else { await review.decide(value); message = ''; }
       onChange(review.item);
     } catch (error) { message = 'Could not save. Check your connection and try again.'; }
     busy = false; render();
