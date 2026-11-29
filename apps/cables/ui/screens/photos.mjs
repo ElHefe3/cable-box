@@ -48,7 +48,7 @@ export function createPhotoVisit(api, item, onUpdate) {
       strip.append(add, picker);
       section.append(strip);
       if (human) { const hint = document.createElement('p'); hint.className = 'cables-muted'; hint.textContent = 'The agent will look again'; section.append(hint); }
-      const message = document.createElement('p'); message.setAttribute('role', 'status'); message.textContent = state.message; section.append(message);
+      if (state.message) { const message = document.createElement('p'); message.setAttribute('role', 'status'); message.className = 'cables-muted'; message.textContent = state.message; section.append(message); }
       if (state.file && !state.busy) { const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'cables-button'; retry.textContent = 'Retry'; retry.onclick = upload; section.append(retry); }
     };
     state.render();

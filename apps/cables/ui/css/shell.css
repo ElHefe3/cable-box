@@ -269,3 +269,13 @@ main > .cables-card + .cables-card, main > section.cables-card + section.cables-
 .photo-strip { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .photo-add { inline-size: 72px; block-size: 72px; display: grid; place-items: center; border: 2px dashed var(--color-control); border-radius: var(--radius-control); background: transparent; color: var(--color-muted); cursor: pointer; }
 .photo-add:disabled { opacity: .5; }
+
+/* Spacing: every control in a form and every row of buttons has a gap */
+.fields-editor { gap: var(--space-4); }
+.fields-editor .cables-field { display: grid; gap: var(--space-2); }
+.fields-editor .quick-add { margin-block-start: var(--space-3); }
+.fields-editor .cables-field > button { margin-block-start: var(--space-1); }
+.photo-section { gap: var(--space-3); }
+.photo-section > p:empty { display: none; }
+.item-card > .cables-button { justify-self: start; }
+.stack > .cables-button--danger { margin-block-start: var(--space-2); }

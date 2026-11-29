@@ -220,7 +220,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   await contains("main", "USB-C cable");
   await click('[data-open="review"]');
   await contains("main", "USB-C cable");
-  await press("Not sure");
+  await press("Donate");
   await contains("#screen-actions", "Undo");
   await press("Undo");
   await contains("main", "Keep");
