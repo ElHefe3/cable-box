@@ -10,6 +10,7 @@ import { labelSvg } from './label.mjs';
 import { captureTools } from "./screens/spike.mjs";
 import { createRefreshSchedule } from "./refresh.mjs";
 import { createFieldsEditor, itemTitle } from "./fields.mjs";
+import { icon } from "./components/icons.mjs";
 import { createPhotoVisit } from './screens/photos.mjs';
 import { reviewSignature } from './review-signature.mjs';
 
@@ -17,6 +18,11 @@ const main = document.querySelector("main");
 const heading = document.querySelector("#title");
 const back = document.querySelector("#back");
 const settings = document.querySelector('[data-open="settings"]');
+// Capture is a camera icon in the middle of the navigation island; the label stays for screen readers.
+{
+  const capture = document.querySelector('nav [data-open="capture"]');
+  if (capture) { capture.replaceChildren(icon("camera")); capture.setAttribute("aria-label", "Capture"); capture.title = "Capture"; capture.classList.add("nav-camera"); }
+}
 const sync = document.querySelector("cables-sync-indicator");
 const tabs = document.querySelector("nav");
 const actions = document.querySelector("#screen-actions");
