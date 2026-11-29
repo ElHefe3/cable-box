@@ -169,7 +169,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     else if (current && !["review", "manual", "item", "create-box", "add-items", "move-item", "label", "scan"].includes(current?.name)) updateInventory();
     // The open Review screen shows an identification; rebuild it when the agent finished or a new photo
     // sent the job back to the queue, unless the person is typing.
-    if (current?.name === "review" && reviewVisit?.review) {
+    if (["review", "item"].includes(current?.name) && reviewVisit?.review) {
       const fresh = model.items?.find((entry) => entry.id === current.id);
       const typing = main.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
       if (fresh && reviewSignature(fresh) !== reviewVisit.sig && !typing) {
@@ -204,7 +204,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       }
       actions.replaceChildren();
       showingTools = tools.mount(frame.name, main, actions, model);
-      if (!showingTools && frame.name === "review") {
+      if (!showingTools && ["review", "item"].includes(frame.name)) {
         if (!reviewVisit || reviewVisit.key !== frame.key) {
           reviewVisit = { key: frame.key };
           const visit = reviewVisit;
@@ -214,12 +214,12 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
           if (item) createReview(api, item).then((review) => {
             if (reviewVisit !== visit || current?.key !== frame.key) return;
             visit.review = review;
-            visit.back = mountReview(review, main, actions, { photos: photosFor(frame, item), offline: () => offline || model.connection !== "connected", heading,
+            visit.back = mountReview(review, main, actions, { webhook: () => model.webhook, box: () => boxOf(frame.id), photos: photosFor(frame, item), offline: () => offline || model.connection !== "connected", heading,
               onChange: (updated) => { const index = model.items.findIndex((entry) => entry.id === updated.id); if (index >= 0) model.items[index] = updated; } });
             actions.hidden = false;
           }).catch(() => { if (current?.key === frame.key) main.textContent = "Could not load identification."; });
           else main.textContent = "Item unavailable";
-        } else if (reviewVisit.review) reviewVisit.back = mountReview(reviewVisit.review, main, actions, { photos: photosFor(frame, reviewVisit.review.item), offline: () => offline || model.connection !== "connected", heading, onChange: (updated) => { const index = model.items.findIndex((entry) => entry.id === updated.id); if (index >= 0) model.items[index] = updated; } });
+        } else if (reviewVisit.review) reviewVisit.back = mountReview(reviewVisit.review, main, actions, { webhook: () => model.webhook, box: () => boxOf(frame.id), photos: photosFor(frame, reviewVisit.review.item), offline: () => offline || model.connection !== "connected", heading, onChange: (updated) => { const index = model.items.findIndex((entry) => entry.id === updated.id); if (index >= 0) model.items[index] = updated; } });
       } else if (!showingTools && frame.name === "manual") {
         reviewVisit = undefined;
         const creating = !frame.id;
@@ -308,7 +308,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     if (current?.name === "manual" && manualVisit && (manualVisit.touched || JSON.stringify(manualVisit.draft) !== manualVisit.initial)) {
       return !confirm("Discard unsaved changes?");
     }
-    return current?.name === "review" && Boolean(reviewVisit?.back?.());
+    return ["review", "item"].includes(current?.name) && Boolean(reviewVisit?.back?.());
   });
 
   function showCreated(box) {
@@ -364,6 +364,8 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       for (const row of main.querySelectorAll(".cables-row[data-deletable][data-id]")) model.selected.add(row.dataset.id);
       updateInventory();
     }
+    const unbox = event.target.closest("[data-remove-from-box]");
+    if (unbox) void removeFromBox(unbox.dataset.removeFromBox);
     const outcome = event.target.closest("[data-bulk-disposition]");
     if (outcome) void bulkUpdate({ disposition: outcome.dataset.bulkDisposition }, outcome.textContent);
     const moveTo = event.target.closest("[data-bulk-box]");
@@ -465,12 +467,20 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     button.disabled = true;
     try {
       await api.identifyNow(button.dataset.identifyNow);
-      model.notice = "Asked the agent to start. Pull to refresh in a minute.";
+      model.notice = "Asked the agent to start. It will show up here when it is done.";
+      button.textContent = "Asked the agent to start";
     } catch (error) {
       log(`Identify error: ${error}`);
       model.notice = "Could not reach the agent. The item stays queued; try again later.";
     }
     updateInventory();
+  }
+  const boxOf = (itemId) => model.boxes?.find(entry => entry.id === model.items?.find(item => item.id === itemId)?.box_id) ?? null;
+  // Take an item out of its box from the item screen.
+  async function removeFromBox(id) {
+    try { const updated = await api.updateItem(id, { box_id: null }); const index = model.items.findIndex(entry => entry.id === id); if (index >= 0) model.items[index] = { ...model.items[index], ...updated, box_id: null }; }
+    catch (error) { log(`Update error: ${error}`); return; }
+    reviewVisit = undefined; navigation.rerender(); void refresh();
   }
   // Apply one change (an outcome, or a box) to every selected item.
   async function bulkUpdate(changes, label) {

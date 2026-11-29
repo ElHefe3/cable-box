@@ -174,7 +174,7 @@ test("box flows in Chrome", { timeout: 90000 }, async (t) => {
       await click('[data-open="move-item"]'); await view('Move to box'); await click('main button');
       await view('Box details');
       await navigate('/?fixture=all'); await contains('main', 'USB-C cable');
-      await click('[data-open="item"]'); await view('Item details'); await contains('main', 'Box'); await screenshot('item-detail', 'boxes');
+      await click('[data-open="item"]'); await view('Item details'); await contains('main', 'Add to box'); await screenshot('item-detail', 'boxes');
       await click('[data-open="move-item"]'); await view('Move to box');
       await click('[data-tab="boxes"]'); await view('Boxes');
       await click('[data-open="create-box"]'); await view('Create box');

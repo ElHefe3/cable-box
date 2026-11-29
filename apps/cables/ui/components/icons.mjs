@@ -1,6 +1,7 @@
 // Small stroke icons, drawn inline so they take the text colour and need no files. Always decorative:
 // the button that holds one carries the accessible name.
 const paths = {
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4"/>',
   back: '<path d="M15 5l-7 7 7 7"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M5.600 18.400 7 17M17 7l1.400-1.400"/>',
   filter: '<path d="M4 6h16M7 12h10M10 18h4"/>',
@@ -36,6 +37,7 @@ export function icon(name) {
 export function iconButton(name, label, className = "cables-icon-button") {
   const button = document.createElement("button");
   button.type = "button"; button.className = `${className} icon-button`; button.setAttribute("aria-label", label); button.title = label;
-  button.append(icon(name));
+  const text = document.createElement("span"); text.className = "visually-hidden"; text.textContent = label;
+  button.append(icon(name), text);
   return button;
 }
