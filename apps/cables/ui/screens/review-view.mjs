@@ -1,11 +1,21 @@
 ﻿import { renderFields, createFieldsEditor, itemTitle } from '../fields.mjs';
-import { icon } from '../components/icons.mjs';
+import { icon, iconButton } from '../components/icons.mjs';
+
+// Tap the photo to see it large; tap outside it or press Close to dismiss.
+function openPhoto(url) {
+  const dialog = document.createElement('dialog'); dialog.className = 'cables-sheet photo-dialog';
+  const image = document.createElement('img'); image.className = 'photo'; image.src = url; image.alt = 'Photo';
+  const close = document.createElement('button'); close.type = 'button'; close.className = 'cables-button'; close.textContent = 'Close photo'; close.onclick = () => dialog.close();
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  dialog.append(image, close); document.body.append(dialog); dialog.addEventListener('close', () => dialog.remove()); dialog.showModal(); close.focus();
+}
+
 
 const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const button = (label, action) => { const b = node('button', 'cables-button', label); b.type = 'button'; b.addEventListener('click', action); return b; };
 const card = (title) => { const c = node('section', 'cables-card'); c.append(node('h2', 'cables-title', title)); return c; };
 
-export function mountReview(review, main, actions, { offline, onChange, heading, photos }) {
+export function mountReview(review, main, actions, { offline, onChange, heading, photos, box: getBox, webhook: getWebhook }) {
   let mode = 'review', message = '', busy = false, edit = null;
   const result = review.result || {};
   const isHuman = result.status === 'needs-human' || result.needs_human;
@@ -47,26 +57,48 @@ export function mountReview(review, main, actions, { offline, onChange, heading,
       if (message) { const p = node('p', 'cables-copy', message); p.setAttribute('role', 'status'); stack.append(p); } return;
     }
     if (!connected()) stack.append(node('p', 'cables-muted', 'Offline · Connect to save changes'));
-    const item = review.item, top = card(itemTitle(item));
-    top.append(node('p', 'cables-copy', [item.status === 'confirmed' ? 'Reviewed' : 'Needs review', item.disposition !== 'undecided' ? item.disposition[0].toUpperCase() + item.disposition.slice(1) : null].filter(Boolean).join(' · ')));
-    if (item.photos?.[0]?.url) { const image = node('img', 'review-photo'); image.src = item.photos[0].url; image.alt = 'Illustrated item placeholder'; top.append(image, button('View photo', () => { mode = 'photo'; render(); })); }
-    stack.append(top);
+    const item = review.item;
     const reason = result.needs_human_reason || result.reason;
     const failed = item.status === 'identification_failed';
-    const panel = card(failed ? 'Identification failed' : isHuman ? (/connector/i.test(reason || '') ? 'Check the other connector' : 'Needs your check') : unknown() ? 'The AI couldn’t identify this item' : suggestion ? 'AI suggestion' : 'No suggestion');
-    panel.append(node('p', 'cables-copy', failed ? `${item.job_error || 'The identification job did not finish.'} Retry identification or sort this item yourself.` : isHuman ? (reason || 'Check the photo and add any details you know') : unknown() ? 'Enter any details you know.' : edited() ? 'Details changed. Choose a disposition.' : suggestion ? result.reason : 'No reason was provided'));
-    if (failed) { const retry = button(busy ? 'Retrying…' : 'Retry identification', async () => { busy = true; message = 'Retrying identification…'; render(); try { await review.retry(); message = 'Identification queued.'; onChange(review.item); } catch { message = 'Could not retry identification. Check your connection or refresh and try again.'; } busy = false; render(); }); retry.disabled = busy || !connected(); panel.append(retry); }
-    if (isHuman || unknown()) panel.append(node('p', 'cables-muted', 'No suggestion')); stack.append(panel);
-    photos?.mount(stack, { human: isHuman });
-    const details = card(edited() ? 'Your identification' : 'AI identification');
+    const hero = node('section', 'cables-card item-card');
+    if (item.photos?.[0]?.url) {
+      const shot = node('button', 'item-photo'); shot.type = 'button'; shot.setAttribute('aria-label', 'Enlarge photo');
+      const img = node('img'); img.src = item.photos[0].url; img.alt = ''; shot.append(img);
+      shot.addEventListener('click', () => openPhoto(item.photos[0].url)); hero.append(shot);
+    }
+    const head = node('div', 'item-head'), text = node('div', 'item-head__text');
+    text.append(node('h2', 'cables-title', itemTitle(item)), node('p', 'cables-muted', [item.status === 'confirmed' ? 'Reviewed' : (!item.job_status && !item.result && !result.status) ? 'Draft' : 'Needs review', item.disposition !== 'undecided' ? item.disposition[0].toUpperCase() + item.disposition.slice(1) : null].filter(Boolean).join(' · ')));
+    // The pencil opens the full editor (name, kind, details, notes).
+    const pencil = iconButton('edit', unknown() ? 'Enter details' : 'Edit details'); pencil.dataset.open = 'manual'; pencil.dataset.id = item.id; pencil.dataset.focus = `manual:${item.id}`;
+    head.append(text, pencil); hero.append(head);
+    const why = failed ? `${item.job_error || 'The identification job did not finish.'} Retry identification or sort this item yourself.` : isHuman ? (reason || 'Check the photo and add any details you know') : unknown() ? 'Enter any details you know. The AI couldn’t identify this item.' : edited() ? 'Details changed. Choose a disposition.' : suggestion ? result.reason : reason || 'No reason was provided';
+    hero.append(node('p', 'cables-copy', why));
+    if (!item.photos?.length) hero.append(node('p', 'cables-muted', 'This item has no photo. Tap + under Photos to add one.'));
+    if (getWebhook?.()?.configured && item.job_status === 'queued') {
+      const now = button('Identify now', () => {}); now.classList.add('cables-button--primary'); now.dataset.identifyNow = item.id; now.dataset.focus = `identify:${item.id}`; now.disabled = !connected(); hero.append(now);
+    }
+    if (failed) {
+      const retry = button(busy ? 'Retrying…' : 'Retry identification', async () => { busy = true; message = 'Retrying identification…'; render(); try { await review.retry(); message = 'Identification queued.'; onChange(review.item); } catch { message = 'Could not retry identification. Check your connection or refresh and try again.'; } busy = false; render(); });
+      retry.disabled = busy || !connected(); hero.append(retry);
+    }
     const dl = renderFields(item.fields);
     const lead = [];
-    if (!edited()) { const n = result.confidence; const confidence = typeof n !== 'number' || n < 0 || n > 1 ? 'Not provided' : n < .5 ? 'Low' : n < .8 ? 'Moderate' : 'High'; lead.push(node('dt', '', 'AI identification confidence'), node('dd', '', confidence)); }
-    lead.push(node('dt', '', 'Kind'), node('dd', '', item.kind || 'Unknown'));
+    if (!edited() && result.status) { const n = result.confidence; const confidence = typeof n !== 'number' || n < 0 || n > 1 ? 'Not provided' : n < .5 ? 'Low' : n < .8 ? 'Moderate' : 'High'; lead.push(node('dt', '', 'AI confidence'), node('dd', '', confidence)); }
+    if (item.kind && item.kind !== itemTitle({ name: item.name })) lead.push(node('dt', '', 'Kind'), node('dd', '', item.kind));
     dl.prepend(...lead);
     if (item.notes) dl.append(node('dt', '', 'Notes'), node('dd', '', item.notes));
-    details.append(dl, button(unknown() ? 'Enter details' : 'Edit details', startEdit));
-    stack.append(details);
+    if (dl.childElementCount) hero.append(dl);
+    const boxInfo = getBox?.();
+    const boxRow = node('div', 'item-box');
+    if (boxInfo) {
+      const chip = node('span', 'box-chip'); chip.append(icon('box'), node('span', '', boxInfo.label));
+      const out = iconButton('close', `Remove from ${boxInfo.label}`, 'cables-icon-button'); out.dataset.removeFromBox = item.id; out.disabled = !connected(); chip.append(out); boxRow.append(chip);
+    } else {
+      const add = button('Add to box', () => {}); add.dataset.open = 'move-item'; add.dataset.id = item.id; add.prepend(icon('box')); add.classList.add('cables-button--quiet'); boxRow.append(add);
+    }
+    hero.append(boxRow);
+    stack.append(hero);
+    photos?.mount(stack, { human: isHuman });
     // The click bubbles to the handler in main.js, which asks first and then deletes.
     const remove = button('Delete item', () => {}); remove.classList.add('cables-button--danger'); remove.dataset.deleteItem = item.id; remove.dataset.focus = `delete:${item.id}`;
     remove.disabled = busy || !connected(); stack.append(remove);

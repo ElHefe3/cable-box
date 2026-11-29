@@ -148,7 +148,7 @@ test("items list, detail and edit in Chrome", { timeout: 90000 }, async (t) => {
       await evaluate(`document.querySelector('#item-name').value='Invented cable'; document.querySelector('#item-name').dispatchEvent(new Event('input', {bubbles:true})); document.querySelector('form').requestSubmit()`);
       await view('Item details');
       await contains('main', 'Invented cable');
-      assert.equal(await evaluate(`document.querySelector('main').textContent.includes('Undecided')`), true);
+      assert.equal(await evaluate(`document.querySelector('main').textContent.includes('Draft')`), true);
     }
   }
   assert.deepEqual(exceptions, []);

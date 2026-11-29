@@ -256,3 +256,16 @@ main > .cables-card + .cables-card, main > section.cables-card + section.cables-
 .app-title h1 { line-height: 48px; }
 .dock #screen-actions { padding-block-start: var(--space-3); }
 .dock #screen-actions .outcomes { margin-block-start: var(--space-1); }
+
+/* One item screen: a single card with the photo, the title and edit pencil, the facts and the box */
+.item-card { gap: var(--space-3); }
+.item-photo { display: block; inline-size: 100%; padding: 0; border: 0; border-radius: var(--radius-control); background: var(--color-raised); overflow: hidden; cursor: zoom-in; }
+.item-photo img { display: block; inline-size: 100%; max-block-size: 18rem; object-fit: cover; }
+.item-head { display: flex; align-items: flex-start; gap: var(--space-3); }
+.item-head__text { flex: 1 1 auto; min-inline-size: 0; display: grid; gap: var(--space-1); }
+.item-box { display: flex; align-items: center; }
+.box-chip { display: inline-flex; align-items: center; gap: var(--space-2); padding-inline: var(--space-3) var(--space-1); min-block-size: 40px; border-radius: var(--radius-pill); background: var(--color-raised); font-weight: var(--weight-strong); }
+.box-chip .icon-button { inline-size: 40px; min-inline-size: 40px; block-size: 40px; border: 0; background: transparent; }
+.photo-strip { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.photo-add { inline-size: 72px; block-size: 72px; display: grid; place-items: center; border: 2px dashed var(--color-control); border-radius: var(--radius-control); background: transparent; color: var(--color-muted); cursor: pointer; }
+.photo-add:disabled { opacity: .5; }

@@ -17,9 +17,10 @@ test('add a photo to the same item and view it at both sizes and themes', async 
     await browser.click('[data-open="review"]');
     await browser.view('Review item');
     await browser.contains('main', 'The agent will look again');
-    assert.equal(await browser.evaluate(`document.querySelector('input[capture="environment"]').accept`), 'image/*');
+    assert.equal(await browser.evaluate(`document.querySelectorAll('.photo-add').length`), 1, 'one add tile');
+    assert.equal(await browser.evaluate(`document.querySelector('.photo-section input[type=file]').accept`), 'image/*');
     const { root } = await browser.send('DOM.getDocument');
-    const { nodeId } = await browser.send('DOM.querySelector', { nodeId: root.nodeId, selector: '.photo-section input:not([capture])' });
+    const { nodeId } = await browser.send('DOM.querySelector', { nodeId: root.nodeId, selector: '.photo-section input[type=file]' });
     await browser.send('DOM.setFileInputFiles', { nodeId, files: [fileURLToPath(new URL('./cable.svg', import.meta.url))] });
     await browser.contains('.photo-section', 'Photo added.');
     assert.equal(await browser.evaluate(`document.querySelectorAll('.photo-thumb').length`), 2);
@@ -28,7 +29,7 @@ test('add a photo to the same item and view it at both sizes and themes', async 
     await browser.evaluate(`document.querySelector('.photo-section').scrollIntoView({block:'start'})`);
     const { data } = await browser.send('Page.captureScreenshot', { format: 'png' });
     await writeFile(resolve(folder, `review-${width}x${height}-${theme}.png`), Buffer.from(data, 'base64'));
-    await browser.click('.photo-thumb:last-child');
+    await browser.click('.photo-strip .photo-thumb:nth-child(2)');
     assert.equal(await browser.evaluate('document.querySelector("dialog").open'), true);
     await browser.click('dialog button');
   }

@@ -27,10 +27,9 @@ test("the review screen shows the kind and the AI's fields, and edits are marked
     l.value = "Brand"; v.value = "Belkin"; })()`);
   await clickText(b, ".fields-editor button", "Add");
   await b.contains("main", "Brand");
-  await clickText(b, "#screen-actions button", "Save details");
+  await clickText(b, "main button", "Save details");
   await b.contains("main", "Belkin");
   await b.contains("main", "2 m");
-  await b.contains("main", "Your identification");
   assert.equal(await b.evaluate(`document.querySelectorAll("main dd .cables-chip").length`), 2, "the changed and the added field are marked");
   assert.equal(await b.evaluate(`[...document.querySelectorAll("main dt")].some(x => x.textContent === "Connectors")`), true, "untouched fields stay");
   assert.deepEqual(b.exceptions, []);

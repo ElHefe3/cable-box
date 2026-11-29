@@ -1,3 +1,4 @@
+import { icon } from '../components/icons.mjs';
 // A visit owns the selected file so a failed upload can be retried with the same key.
 export function createPhotoVisit(api, item, onUpdate) {
   const state = { item, file: null, busy: false, message: '' };
@@ -39,15 +40,14 @@ export function createPhotoVisit(api, item, onUpdate) {
           dialog.append(image, close); document.body.append(dialog); dialog.addEventListener('close', () => { dialog.remove(); button.focus(); }); dialog.showModal(); close.focus();
         }); strip.append(button);
       });
+      // One dashed tile with a plus: the phone's own picker offers the camera and the gallery.
+      const picker = document.createElement('input'); picker.type = 'file'; picker.accept = 'image/*'; picker.hidden = true;
+      picker.addEventListener('change', () => { if (picker.files[0]) { state.file = picker.files[0]; void upload(); } });
+      const add = document.createElement('button'); add.type = 'button'; add.className = 'photo-add'; add.setAttribute('aria-label', human ? 'Retake or add a photo' : 'Add a photo'); add.disabled = state.busy;
+      add.append(icon('plus')); add.onclick = () => picker.click();
+      strip.append(add, picker);
       section.append(strip);
       if (human) { const hint = document.createElement('p'); hint.className = 'cables-muted'; hint.textContent = 'The agent will look again'; section.append(hint); }
-      const controls = document.createElement('div'); controls.className = 'cables-flow';
-      for (const [label, capture] of [...(human ? [['Retake photo', true]] : []), ['Add another photo', true], ['Choose from gallery', false]]) {
-        const input = document.createElement('input'); input.type = 'file'; input.accept = 'image/*'; input.hidden = true; if (capture) input.setAttribute('capture', 'environment');
-        input.addEventListener('change', () => { if (input.files[0]) { state.file = input.files[0]; void upload(); } });
-        const button = document.createElement('button'); button.type = 'button'; button.className = 'cables-button'; button.textContent = label; button.disabled = state.busy; button.onclick = () => input.click(); controls.append(button, input);
-      }
-      section.append(controls);
       const message = document.createElement('p'); message.setAttribute('role', 'status'); message.textContent = state.message; section.append(message);
       if (state.file && !state.busy) { const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'cables-button'; retry.textContent = 'Retry'; retry.onclick = upload; section.append(retry); }
     };

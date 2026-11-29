@@ -7,7 +7,7 @@ test("Identify now appears only when the server has a webhook, and only for a qu
   await b.navigate("/?fixture=identifying");
   await b.contains("main", "Unknown");
   await b.evaluate(`document.querySelector('main .cables-row[data-open]').click()`);
-  await b.contains("main", "Identification");
+  await b.view("Item details");
   assert.equal(await b.evaluate(`[...document.querySelectorAll("main button")].some(x => x.textContent === "Identify now")`), false, "no webhook, no button");
   assert.deepEqual(b.exceptions, []);
 });
