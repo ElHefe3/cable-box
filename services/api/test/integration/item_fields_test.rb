@@ -57,6 +57,24 @@ class ItemFieldsTest < ActionDispatch::IntegrationTest
     assert_equal "Sony", item["result"]["fields"].first["value"]
   end
 
+  test "a later result from the agent never overwrites what the owner confirmed" do
+    id = identified_item("kind" => "Remote", "fields" => FIELDS)
+    patch_item id, { "kind" => "TV remote", "fields" => [ { "key" => "brand", "label" => "Brand", "value" => "Samsung" } ] }
+    job = Item.find(id).job
+    job.update!(status: "claimed")   # a new photo or a retry sent the job around again
+    again = { "job_id" => job.id, "status" => "identified", "kind" => "Remote control",
+              "fields" => [ { "key" => "brand", "label" => "Brand", "value" => "LG" }, { "key" => "model", "label" => "Model", "value" => "AKB75095307" } ] }
+    post "/jobs/#{job.id}/result", params: again.to_json, headers: agent.merge(JSON_HEADERS)
+    assert_response :success, response.body
+    get "/items/#{id}", headers: device
+    item = response.parsed_body
+    assert_equal "TV remote", item["kind"], "the owner's kind wins"
+    brand = item["fields"].find { _1["key"] == "brand" }
+    assert_equal [ "Samsung", "owner" ], brand.values_at("value", "source")
+    assert_equal [ "AKB75095307", "ai" ], item["fields"].find { _1["key"] == "model" }.values_at("value", "source"), "new agent facts still appear"
+    assert_equal "LG", item["result"]["fields"].first["value"], "the new result is kept as the agent's view"
+  end
+
   test "sending the fields back as they were read does not break and an empty list clears the edits" do
     id = identified_item("fields" => FIELDS)
     get "/items/#{id}", headers: device
