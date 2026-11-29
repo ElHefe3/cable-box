@@ -28,9 +28,19 @@ Gaps against the notes, in the order they matter:
 | 4 | Capture is one photo per tap. | Stacked goods need fast repeat capture. | Medium |
 | 5 | One phone, one server. | Family members will join later. | Large, deliberately deferred |
 
+## What established practice adds
+
+Full notes with sources: [established-systems.md](design/research/established-systems.md).
+
+- **The photo is itself part of letting go.** Research on downsizing (Cornell, Penn State and Texas field studies) found that photographing an item before it leaves, or keeping a photo or memento, makes giving it up easier. Capture-first is therefore not only a data step, it is the emotional step. Keep it fast and never gate it behind decisions.
+- **Defer, do not force.** Four-box sorting (keep, donate, sell, discard) and the "maybe box" both give hard items a calm holding state. Undecided must be a first-class, easy-to-revisit outcome with no deadlines.
+- **Record first, put away later.** Warehouse receiving and putaway separate "it arrived" from "it has a place". Our unknown location and optional box match that.
+- **Counts of real things.** Cycle counting verifies a box at a time rather than stopping for a full audit; progress feedback (goal gradient) helps when it states facts and does not invent targets. Show items cleared, money received and space freed separately, only after something has left.
+- **Skip what does not fit.** ABC ranking, FIFO and lot genealogy suit stock, not heirlooms. Existing open-source projects (Homebox, InvenTree, Grocy) show that asset-admin breadth is what to avoid; Homebox's locations and QR labels are the part worth matching, which we already have.
+
 ## Proposed order
 
-1. Dispositions: add sell, donate, discard (decl ticket).
+1. Dispositions: add sell, donate, discard, and an Undecided filter chip so deferred items are easy to revisit.
 2. Quick fields: suggest price, size and location on the item screen.
 3. Progress: items cleared by outcome, with money and space listed side by side once the fields exist.
 4. Rapid capture session.
