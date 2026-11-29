@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="translate(512 512) scale(.78) translate(-512 -512)">
+  <path d="M 650 452 C 617 360 544 310 457 329 C 365 349 313 431 330 518 C 347 608 433 668 523 649 C 585 636 628 596 642 540" fill="none" stroke="#17614b" stroke-width="57" stroke-linecap="round"/>
+  <path d="M 642 540 C 650 509 665 491 689 482" fill="none" stroke="#17614b" stroke-width="57" stroke-linecap="round"/>
+  <path d="M 672 442 L 738 418 L 761 480 L 695 504 Z" fill="#17614b" stroke="#17614b" stroke-width="18" stroke-linejoin="round"/>
+  <path d="M 737 433 L 759 425 M 746 458 L 768 450" fill="none" stroke="#17614b" stroke-width="17" stroke-linecap="round"/>
+  </g>
+</svg>
