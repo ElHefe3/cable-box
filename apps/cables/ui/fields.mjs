@@ -73,6 +73,13 @@ function inputToValue(type, text) {
  * or added, nothing else, so untouched AI suggestions stay the AI's. It throws an Error with a message
  * the person can read when a value is not valid.
  */
+// Details people nearly always want when sorting a household: one tap adds them, no typing of the name.
+const QUICK_FIELDS = [
+  { key: "asking_price", label: "Asking price", type: "number", unit: "R" },
+  { key: "size", label: "Size", type: "text" },
+  { key: "location", label: "Where it is", type: "text" },
+];
+
 export function createFieldsEditor(original, { onChange } = {}) {
   const root = node("div", "stack fields-editor");
   const rows = [];
@@ -101,7 +108,7 @@ export function createFieldsEditor(original, { onChange } = {}) {
     if (added || field.source === "owner") {
       const remove = node("button", "cables-button", "Remove"); remove.type = "button";
       remove.setAttribute("aria-label", `Remove ${field.label}`);
-      remove.addEventListener("click", () => { row.removed = true; wrap.remove(); onChange?.(); });
+      remove.addEventListener("click", () => { row.removed = true; wrap.remove(); refreshQuick(); onChange?.(); });
       wrap.append(remove);
     }
     row.text = input.value; row.unit = field.unit || "";
@@ -121,7 +128,18 @@ export function createFieldsEditor(original, { onChange } = {}) {
   const problem = node("p", "cables-muted"); problem.setAttribute("role", "status");
   const buttons = node("div", "cables-flow"); buttons.append(confirm, cancel);
   form.append(labelField, valueField, buttons, problem);
-  adder.append(addButton, form);
+  const quick = node("div", "cables-flow quick-add");
+  function refreshQuick() {
+    quick.replaceChildren();
+    if (rows.filter(row => !row.removed).length >= MAX_FIELDS) return;
+    for (const suggestion of QUICK_FIELDS) {
+      if (rows.some(row => !row.removed && row.field.key === suggestion.key)) continue;
+      const chip = node("button", "cables-button", `+ ${suggestion.label}`); chip.type = "button";
+      chip.addEventListener("click", () => { const input = addRow({ ...suggestion, value: null, source: "owner" }, { added: true }); refreshQuick(); onChange?.(); input.focus(); });
+      quick.append(chip);
+    }
+  }
+  adder.append(addButton, form, quick);
   const closeForm = () => { form.hidden = true; addButton.hidden = false; labelInput.value = valueInput.value = ""; problem.textContent = ""; };
   addButton.addEventListener("click", () => {
     if (rows.filter(row => !row.removed).length >= MAX_FIELDS) { addButton.textContent = `Limit of ${MAX_FIELDS} details reached`; addButton.disabled = true; return; }
@@ -138,6 +156,7 @@ export function createFieldsEditor(original, { onChange } = {}) {
 
   root.append(adder);
   for (const field of original || []) addRow(field);
+  refreshQuick();
 
   return {
     element: root,
