@@ -30,6 +30,7 @@ export function captureTools(api, refresh, connection, log) {
     mount(name, main, actions, model) {
       pairScanner?.stop(); pairScanner = undefined;
       paint = () => {};
+      if (name !== "capture") model.captureAuto = false;
       if (name === "capture") {
         activeModel = model;
         main.innerHTML = `
@@ -55,6 +56,9 @@ export function captureTools(api, refresh, connection, log) {
           input.onchange = () => { const files = [...input.files]; input.value = ""; void session.select(files); };
           input.oncancel = () => { void session.select([]); };
         }
+        // Opening Capture goes straight to the camera, like the phone's own camera button: the tap that opened
+        // this screen is the gesture that allows it. Coming back from the camera does not open it again.
+        if (!model.captureAuto) { model.captureAuto = true; try { main.querySelector("#cam").click(); } catch { /* the Take photo button still works */ } }
         main.querySelector("#retry-save").onclick = () => void session.retry();
         main.querySelector("#capture-upload").onclick = () => void session.upload();
         paint = () => {

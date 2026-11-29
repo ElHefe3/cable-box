@@ -2,6 +2,7 @@ import { filterItems } from "./items.mjs";
 import { dispositions, statusChip } from "../components/status.mjs";
 import { itemDisplayStatus } from "../api.mjs";
 import { renderFields, searchText, itemTitle } from "../fields.mjs";
+import { icon, iconButton } from "../components/icons.mjs";
 
 export const screenTitles = {
   items: "Items",
@@ -112,20 +113,38 @@ function swipeable(ul, selecting) {
 }
 
 function selectButton(selecting) {
-  const select = element("button", "cables-button", selecting ? "Done" : "Select");
-  select.type = "button"; select.dataset.toggleSelect = ""; select.dataset.focus = "select-toggle"; select.setAttribute("aria-pressed", String(selecting));
+  const select = iconButton("select", selecting ? "Stop selecting" : "Select items");
+  select.dataset.toggleSelect = ""; select.dataset.focus = "select-toggle"; select.setAttribute("aria-pressed", String(selecting));
   return select;
 }
 
-function selectionBar(picked, connection) {
+// A small menu: an icon button that opens a list of choices. Choices are buttons carrying data-* attributes.
+function menu(iconName, label, choices, { disabled = false } = {}) {
+  const wrap = element("details", "pop");
+  const summary = element("summary", "icon-button cables-icon-button"); summary.setAttribute("aria-label", label); summary.title = label; summary.append(icon(iconName));
+  if (disabled) { wrap.classList.add("pop--disabled"); summary.setAttribute("aria-disabled", "true"); }
+  const panel = element("div", "pop__panel");
+  for (const [text, data] of choices) { const choice = element("button", "cables-button", text); choice.type = "button"; for (const [key, value] of Object.entries(data)) choice.dataset[key] = value; panel.append(choice); }
+  wrap.append(summary, panel);
+  return wrap;
+}
+
+const OUTCOMES = [["Keep", "keep"], ["Sell", "sell"], ["Donate", "donate"], ["Recycle", "recycle"], ["Discard", "discard"], ["Undecided", "undecided"]];
+
+// Actions for what is selected: select all, set the outcome, move to a box, delete, and close.
+function selectionBar(picked, connection, { boxes = [], kind = "items" } = {}) {
   const bar = element("div", "selection-bar");
   const count = element("span", "", picked.size ? `${picked.size} selected` : "Tap to select"); count.setAttribute("role", "status"); count.setAttribute("aria-live", "polite");
-  const remove = element("button", "cables-button cables-button--danger", picked.size ? `Delete (${picked.size})` : "Delete");
-  remove.type = "button"; remove.dataset.deleteSelected = ""; remove.dataset.focus = "delete-selected";
-  remove.disabled = !picked.size || connection !== "connected" || !navigator.onLine;
-  const all = element("button", "cables-button", "All"); all.type = "button"; all.dataset.selectAll = ""; all.dataset.focus = "select-all"; all.setAttribute("aria-label", "Select all shown");
-  const cancel = element("button", "cables-button", "Cancel"); cancel.type = "button"; cancel.dataset.cancelSelect = ""; cancel.dataset.focus = "cancel-select";
-  bar.append(count, all, remove, cancel);
+  const live = !picked.size || connection !== "connected" || !navigator.onLine;
+  const all = iconButton("all", "Select all shown"); all.dataset.selectAll = ""; all.dataset.focus = "select-all";
+  const remove = iconButton("trash", picked.size ? `Delete ${picked.size}` : "Delete", "cables-icon-button cables-icon-button--danger"); remove.dataset.deleteSelected = ""; remove.dataset.focus = "delete-selected"; remove.disabled = live;
+  const cancel = iconButton("close", "Cancel selection"); cancel.dataset.cancelSelect = ""; cancel.dataset.focus = "cancel-select";
+  bar.append(count, all);
+  if (kind === "items") {
+    bar.append(menu("tag", "Set outcome", OUTCOMES.map(([text, value]) => [text, { bulkDisposition: value }]), { disabled: live }));
+    bar.append(menu("box", "Move to box", [["No box", { bulkBox: "" }], ...boxes.map(box => [box.label, { bulkBox: box.id }])], { disabled: live }));
+  }
+  bar.append(remove, cancel);
   return bar;
 }
 
@@ -206,8 +225,9 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
   const displayStatus = (item) => itemDisplayStatus(item, outboxById.get(item.id));
   const item = items?.find((entry) => entry.id === id);
   const box = boxes?.find((entry) => entry.id === id);
+  let searchFieldNode;
   if (["items", "boxes"].includes(name)) {
-    const field = element("div", "cables-field search-field");
+    const field = element("div", "cables-field search-field"); searchFieldNode = field;
     const label = element("label", "visually-hidden", `Search ${name}`); label.htmlFor = `search-${name}`;
     const input = element("input"); input.id = label.htmlFor; input.type = "search"; input.placeholder = `Search ${name}`; input.maxLength = 300; input.value = searches[name] || ""; input.dataset.search = name; input.dataset.focus = `search-${name}`;
     const clear = element("button", "search-clear", "\u2715"); clear.type = "button"; clear.dataset.clearSearch = ""; clear.setAttribute("aria-label", "Clear search"); clear.hidden = !input.value;
@@ -216,15 +236,14 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
   if (name === "items") {
     const hero = heroCard(items || [], displayStatus, webhook, connection, selecting);
     if (hero) content.prepend(hero);
-    const toolbar = element("div", "items-toolbar");
     const active = Object.values(filters).filter(Boolean).length;
-    const toggle = element("button", "cables-button", active ? `Filters (${active})` : "Filters");
-    toggle.type = "button"; toggle.dataset.toggleFilters = ""; toggle.dataset.focus = "filters-toggle"; toggle.setAttribute("aria-expanded", String(filtersOpen)); toggle.setAttribute("aria-controls", "item-filters");
-    const refresh = element("button", "cables-icon-button", "\u21bb");
-    refresh.type = "button"; refresh.dataset.refresh = ""; refresh.dataset.focus = "refresh"; refresh.setAttribute("aria-label", "Refresh");
-    const add = route("manual", "Add"); add.setAttribute("aria-label", "Add item without a photo");
-    toolbar.append(toggle, selectButton(selecting), refresh, add); content.append(toolbar);
-    if (selecting) content.append(selectionBar(picked, connection));
+    const toggle = iconButton("filter", active ? `Filters (${active})` : "Filters");
+    toggle.dataset.toggleFilters = ""; toggle.dataset.focus = "filters-toggle"; toggle.setAttribute("aria-expanded", String(filtersOpen)); toggle.setAttribute("aria-controls", "item-filters");
+    if (active) toggle.append(element("span", "icon-badge", String(active)));
+    const add = iconButton("plus", "Add item without a photo"); add.dataset.open = "manual"; add.dataset.focus = "manual";
+    const searchRow = element("div", "search-row"); searchFieldNode.replaceWith(searchRow);
+    searchRow.append(searchFieldNode, toggle, selectButton(selecting), add);
+    if (selecting) content.append(selectionBar(picked, connection, { boxes }));
     if (notice) { const note = element("p", "cables-copy", notice); note.setAttribute("role", "status"); content.append(note); }
     if (itemsError) {
       const error = card("Couldn’t load items", "The server could not be reached. Photos on this phone are shown below.");
@@ -258,13 +277,13 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       else content.append(card(localOnly ? "No photos on this phone" : "No items yet", "Take a photo to add an item."));
     }
   } else if (name === "boxes") {
-    const actions = element("div", "cables-flow");
-    const create = route("create-box", "Create box");
+    const create = iconButton("plus", "Create box"); create.dataset.open = "create-box"; create.dataset.focus = "create-box";
     create.disabled = offline || connection !== "connected" || !navigator.onLine;
-    actions.append(route("scan", "Scan box QR"), create, selectButton(selecting));
+    const scan = iconButton("scan", "Scan box QR"); scan.dataset.open = "scan"; scan.dataset.focus = "scan";
+    const searchRow = element("div", "search-row"); searchFieldNode.replaceWith(searchRow);
+    searchRow.append(searchFieldNode, scan, create, selectButton(selecting));
     if (create.disabled) content.append(element("p", "cables-muted", "Needs a connection to get the box code"));
-    content.append(actions);
-    if (selecting) content.append(selectionBar(picked, connection));
+    if (selecting) content.append(selectionBar(picked, connection, { kind: "boxes" }));
     if (notice) { const note = element("p", "cables-copy", notice); note.setAttribute("role", "status"); content.append(note); }
     const query = (searches.boxes || "").trim().toLowerCase();
     const found = boxResults ?? boxes?.filter(box => !query || box.label.toLowerCase().includes(query));

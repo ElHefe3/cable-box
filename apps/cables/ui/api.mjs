@@ -108,12 +108,22 @@ function unavailable(operation) {
 /** @returns {CableApi} */
 export function createTauriAdapter(invoke) {
   let serverItems = [];
-  let photoUrls = [];
+  // One object URL per photo for the life of the app session. Refreshing the list must never revoke a URL a
+  // screen is still showing, and a photo never changes, so it is fetched once.
+  const photoUrls = new Map();
+  const photoUrl = async (key, command, args) => {
+    if (photoUrls.has(key)) return photoUrls.get(key);
+    const photo = await invoke(command, args);
+    const bytes = Uint8Array.from(atob(photo.data_base64), c => c.charCodeAt(0));
+    const url = URL.createObjectURL(new Blob([bytes], { type: photo.content_type }));
+    photoUrls.set(key, url); return url;
+  };
+  const forgetPhotos = (itemId) => { for (const [key, url] of photoUrls) if (key === itemId || key.startsWith(`${itemId}:`)) { URL.revokeObjectURL(url); photoUrls.delete(key); } };
   let displayedItems = new Map();
   const attempts = new WeakMap();
   const mapItem = (item, photos = []) => ({ id: item.id, name: item.name, notes: item.notes,
     kind: item.kind ?? null, fields: item.fields ?? [], box_id: item.box_id, disposition: item.disposition,
-    created_at: item.created_at, photos, status: item.status === "identification_failed" ? "identification_failed" : ["queued", "claimed"].includes(item.job_status) ? "identifying" : item.result ? "needs_review" : !item.job_status && item.status === "draft" ? "draft" : "identifying",
+    created_at: item.created_at, photos, status: item.status === "identification_failed" ? "identification_failed" : item.status === "confirmed" ? "confirmed" : ["queued", "claimed"].includes(item.job_status) ? "identifying" : item.result ? "needs_review" : !item.job_status && item.status === "draft" ? "draft" : "identifying",
     job_status: item.job_status ?? null, job_error: item.job_error ?? null });
   const mapBox = ({ id, label, description, code, item_ids, created_at }) =>
     ({ id, label, description, code, item_ids, created_at });
@@ -132,7 +142,7 @@ export function createTauriAdapter(invoke) {
       const value = await invoke("server_status");
       return { paired: value.paired, base_url: value.base_url ?? null };
     },
-    async unpair() { await invoke("unpair"); serverItems = []; displayedItems.clear(); },
+    async unpair() { await invoke("unpair"); serverItems = []; displayedItems.clear(); for (const url of photoUrls.values()) URL.revokeObjectURL(url); photoUrls.clear(); },
     appInfo: async () => invoke("app_info"),
     listOutbox: async () => invoke("list_outbox"),
     // Tauri cannot send raw request bodies on Android (the WebView cannot read them), so the
@@ -163,12 +173,8 @@ export function createTauriAdapter(invoke) {
       if (!source || !item) throw new Error('Item not found.');
       const existing = new Set(item.photos.map(photo => photo.id));
       const extras = await Promise.all((source.extra_photo_ids || []).filter(id => !existing.has(id)).map(async photoId => {
-        try {
-          const photo = await invoke('fetch_extra_photo', { itemId, photoId });
-          const bytes = Uint8Array.from(atob(photo.data_base64), c => c.charCodeAt(0));
-          const url = URL.createObjectURL(new Blob([bytes], { type: photo.content_type }));
-          photoUrls.push(url); return { id: photoId, url };
-        } catch { return null; }
+        try { return { id: photoId, url: await photoUrl(`${itemId}:${photoId}`, 'fetch_extra_photo', { itemId, photoId }) }; }
+        catch { return null; }
       }));
       const updated = { ...item, photos: [...item.photos, ...extras.filter(Boolean)] };
       displayedItems.set(itemId, updated); return updated;
@@ -180,18 +186,14 @@ export function createTauriAdapter(invoke) {
       const response = params.size ? await serverCall({ method: "GET", path: `/items?${params}` }) : await invoke("fetch_items");
       const sources = response.items;
       serverItems = params.size ? [...serverItems.filter(old => !sources.some(item => item.id === old.id)), ...sources] : sources;
-      const oldUrls = photoUrls; photoUrls = [];
       const items = await Promise.all(sources.map(async (item) => {
         let photos = [];
-        try {
-          const photo = await invoke("fetch_photo", { itemId: item.id });
-          const bytes = Uint8Array.from(atob(photo.data_base64), c => c.charCodeAt(0));
-          const url = URL.createObjectURL(new Blob([bytes], { type: photo.content_type }));
-          photoUrls.push(url); photos = [{ id: item.id, url }];
-        } catch { /* Missing photos do not hide inventory. */ }
+        try { photos = [{ id: item.id, url: await photoUrl(item.id, "fetch_photo", { itemId: item.id }) }]; }
+        catch { /* Missing photos do not hide inventory. */ }
         return mapItem(item, photos);
       }));
-      if (params.size) photoUrls.push(...oldUrls); else for (const url of oldUrls) URL.revokeObjectURL(url);
+      // Keep the extra photos already loaded for an item, so an open screen does not lose them.
+      for (const item of items) { const before = displayedItems.get(item.id); if (before) item.photos = [...item.photos, ...before.photos.filter(photo => photo.id !== item.id && !item.photos.some(own => own.id === photo.id))]; }
       if (!params.size) displayedItems.clear();
       for (const item of items) displayedItems.set(item.id, item);
       return items;
@@ -250,7 +252,7 @@ export function createTauriAdapter(invoke) {
     async deleteItem(id) {
       await serverCall({ method: "DELETE", path: `/items/${id}` });
       serverItems = serverItems.filter(entry => entry.id !== id);
-      displayedItems.delete(id);
+      displayedItems.delete(id); forgetPhotos(id);
     },
     async getIdentification(itemId) {
       const result = serverItems.find(item => item.id === itemId)?.result;

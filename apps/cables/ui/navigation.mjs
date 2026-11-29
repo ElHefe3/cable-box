@@ -35,7 +35,7 @@ export function startNavigation({ main, heading, render }) {
     tabs[state.tab] = state.stack;
     nextKey = Math.max(nextKey, ...state.stack.map(({ key }) => key), ...state.overlays.map(({ key }) => key));
     const target = frame(state);
-    render(target, { tab: state.tab, overlay: state.overlays.length > 0, canBack: depth(state) > 0 });
+    render(target, { tab: state.tab, overlay: state.overlays.length > 0, canBack: state.stack.length > 1 || state.overlays.length > 0 });
     const saved = positions.get(target.key);
     main.scrollTop = saved?.scroll ?? 0;
     if (moveFocus) {

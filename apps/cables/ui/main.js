@@ -353,6 +353,10 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       for (const row of main.querySelectorAll(".cables-row[data-deletable][data-id]")) model.selected.add(row.dataset.id);
       updateInventory();
     }
+    const outcome = event.target.closest("[data-bulk-disposition]");
+    if (outcome) void bulkUpdate({ disposition: outcome.dataset.bulkDisposition }, outcome.textContent);
+    const moveTo = event.target.closest("[data-bulk-box]");
+    if (moveTo) void bulkUpdate({ box_id: moveTo.dataset.bulkBox || null }, moveTo.dataset.bulkBox ? `Moved to ${moveTo.textContent}` : "Removed from box");
     const everyone = event.target.closest("[data-identify-all]");
     if (everyone && !everyone.disabled) void identifyWaiting(everyone);
     const nudge = event.target.closest("[data-identify-now]");
@@ -456,6 +460,21 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       model.notice = "Could not reach the agent. The item stays queued; try again later.";
     }
     updateInventory();
+  }
+  // Apply one change (an outcome, or a box) to every selected item.
+  async function bulkUpdate(changes, label) {
+    const ids = [...model.selected]; if (!ids.length) return;
+    let done = 0;
+    for (const id of ids) {
+      try {
+        const updated = await api.updateItem(id, changes);
+        const index = model.items.findIndex(entry => entry.id === id); if (index >= 0) model.items[index] = { ...model.items[index], ...updated };
+        done++;
+      } catch (error) { log(`Update error: ${error}`); }
+    }
+    endSelecting();
+    model.notice = done === ids.length ? `${label} for ${done} ${done === 1 ? "item" : "items"}` : `Could not update ${ids.length - done} of ${ids.length}. Check the connection and try again.`;
+    updateInventory(); void refresh();
   }
   // One webhook covers every queued job, because the agent claims them all.
   async function identifyWaiting(button) {

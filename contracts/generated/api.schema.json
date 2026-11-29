@@ -213,6 +213,13 @@
             "discard"
           ]
         },
+        "status": {
+          "enum": [
+            "needs_review",
+            "confirmed"
+          ],
+          "description": "The owner marks a review done or reopens it"
+        },
         "box_id": {
           "type": [
             "string",
