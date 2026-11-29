@@ -79,9 +79,6 @@ function row(name, id, title, description, status, thumbnail) {
   body.append(element("strong", "", title), element("span", "cables-muted", description));
   if (status) {
     const chips = element("span", "cables-flow");
-    if (["queued", "uploading", "failed"].includes(status)) {
-      chips.append(element("span", "cables-chip", "Draft"));
-    }
     chips.append(statusChip(status));
     body.append(chips);
   }
@@ -126,8 +123,9 @@ function selectionBar(picked, connection) {
   const remove = element("button", "cables-button cables-button--danger", picked.size ? `Delete (${picked.size})` : "Delete");
   remove.type = "button"; remove.dataset.deleteSelected = ""; remove.dataset.focus = "delete-selected";
   remove.disabled = !picked.size || connection !== "connected" || !navigator.onLine;
+  const all = element("button", "cables-button", "All"); all.type = "button"; all.dataset.selectAll = ""; all.dataset.focus = "select-all"; all.setAttribute("aria-label", "Select all shown");
   const cancel = element("button", "cables-button", "Cancel"); cancel.type = "button"; cancel.dataset.cancelSelect = ""; cancel.dataset.focus = "cancel-select";
-  bar.append(count, remove, cancel);
+  bar.append(count, all, remove, cancel);
   return bar;
 }
 
@@ -135,13 +133,43 @@ function itemList(items, displayStatus, boxes = [], { selecting = false, picked 
   const ul = list(items.map((item) => {
     const entry = row(
     ["needs_review", "identification_failed"].includes(item.status) ? "review" : "item",
-    item.id, item.name || "Unknown item", `${item.box_id ? `In box ${boxes?.find(box => box.id === item.box_id)?.label || "Unknown"}` : "Not in a box"} · ${item.status === "identification_failed" ? (item.job_error || "Identification did not finish. Open to retry or sort manually.") : `Disposition · ${dispositions[item.disposition]}`}`,
+    item.id, item.name || "Unknown item", [item.box_id ? `In box ${boxes?.find(box => box.id === item.box_id)?.label || "Unknown"}` : "Not in a box",
+      item.status === "identification_failed" ? (item.job_error || "Identification did not finish. Open to retry or sort manually.") : item.disposition !== "undecided" ? dispositions[item.disposition] : null].filter(Boolean).join(" · "),
     displayStatus(item), photo(item, "thumb"));
     // Only items that exist on the server can be deleted.
     if (!item.outbox_only) selectable(entry, item.id, { selecting, picked });
     return entry;
   }));
   return swipeable(ul, selecting);
+}
+
+// One tap shortcuts: counts that filter the list, and Identify waiting when the server has a webhook.
+function quickBar(items, displayStatus, filters, webhook, connection, selecting) {
+  if (selecting) return [];
+  const waiting = items.filter(item => displayStatus(item) === "job_queued" && !item.outbox_only).length;
+  const chips = [
+    ["To review", "status", "needs_review", items.filter(item => displayStatus(item) === "needs_review").length],
+    ["Waiting", "status", "job_queued", waiting],
+    ["Recycle", "disposition", "recycle", items.filter(item => item.disposition === "recycle").length],
+  ].filter(([, key, value, count]) => count || filters[key] === value);
+  const nodes = [];
+  if (chips.length) {
+    const strip = element("div", "quick-chips"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Show only");
+    for (const [label, key, value, count] of chips) {
+      const on = filters[key] === value;
+      const chip = element("button", "cables-button", `${label} ${count}`);
+      chip.type = "button"; chip.dataset.quick = `${key}:${value}`; chip.dataset.focus = `quick-${value}`; chip.setAttribute("aria-pressed", String(on));
+      strip.append(chip);
+    }
+    nodes.push(strip);
+  }
+  if (webhook?.configured && waiting) {
+    const go = element("button", "cables-button cables-button--primary", `Identify ${waiting} waiting`);
+    go.type = "button"; go.dataset.identifyAll = ""; go.dataset.focus = "identify-all";
+    go.disabled = connection !== "connected" || !navigator.onLine;
+    nodes.push(go);
+  }
+  return nodes;
 }
 
 function card(title, message) {
@@ -186,7 +214,7 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       for (const [key, label, options] of [
         ["boxId", "Box", [["", "All boxes"], ...(boxes || []).map(box => [box.id, box.label])]],
         ["disposition", "Disposition", [["", "All dispositions"], ["undecided", "Undecided"], ["keep", "Keep"], ["recycle", "Recycle"]]],
-        ["status", "Status", [["", "All statuses"], ["queued", "Queued"], ["uploading", "Uploading"], ["failed", "Failed"], ["draft", "Draft"], ["identifying", "Identifying"], ["needs_review", "Needs review"], ["confirmed", "Reviewed"]]],
+        ["status", "Status", [["", "All statuses"], ["queued", "Queued"], ["uploading", "Uploading"], ["failed", "Failed"], ["draft", "Draft"], ["job_queued", "Waiting for identification"], ["identifying", "Identifying"], ["needs_review", "Needs review"], ["confirmed", "Reviewed"]]],
       ]) {
         const field = element("div", "cables-field"), caption = element("label", "", label), select = element("select");
         select.id = `filter-${key}`; select.dataset.filter = key; caption.htmlFor = select.id;
@@ -198,6 +226,7 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       const filtered = itemResults ?? local;
       const count = element("p", "cables-muted", `${filtered.length} ${filtered.length === 1 ? "result" : "results"}, ${lastUpdated ? `updated ${lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}` : "not updated yet"}${searchOffline ? " ? Searching items already on this phone" : ""}`); count.setAttribute("role", "status"); count.setAttribute("aria-live", "polite");
       content.append(controls);
+      content.append(...quickBar(items || [], displayStatus, filters, webhook, connection, selecting));
       if (selected.length) content.append(element("p", "cables-muted filter-summary", selected.join(", ")));
       if (items?.length || searches.items || filters.status || filters.disposition || filters.boxId) {
         content.append(count, filtered.length ? itemList(filtered, displayStatus, boxes, { selecting, picked }) : card("No matching items", query ? `No results for \u201c${searches.items}\u201d. Clear search to see more.` : "Change the filters or clear search to see more items."));

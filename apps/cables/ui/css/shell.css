@@ -162,6 +162,15 @@ main {
 .items-list, .items-list .rows { gap: var(--space-2); }
 .items-list .cables-row { padding: var(--space-2); }
 .items-list .cables-row__body { gap: 0; }
+/* Flat rows: a hairline between items instead of a box around each one. */
+.items-list .rows { gap: 0; }
+.items-list .rows li { border-bottom: 1px solid var(--color-line); }
+.items-list .rows li:last-child { border-bottom: 0; }
+.items-list .cables-row { border: 0; border-radius: 0; background: transparent; padding-block: var(--space-3); }
+.items-list .cables-row[aria-pressed="true"] { background: var(--color-raised); }
+.quick-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.quick-chips .cables-button { min-height: 48px; padding-block: 0; border-radius: 999px; }
+.quick-chips .cables-button[aria-pressed="true"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 
 /* Swipe left to delete, long press to select several. */
 .rows li.swipe { position: relative; overflow: hidden; border-radius: var(--radius-control); }
