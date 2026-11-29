@@ -3,6 +3,7 @@ Rails.application.routes.draw do
   get "health" => "health#show"
   get "capabilities" => "capabilities#show"
 
+  patch "settings" => "settings#update"
   post "pairing/redeem" => "pairing#redeem"
   post "uploads" => "uploads#create"
   resources :boxes, only: %i[index show create destroy]
@@ -13,6 +14,7 @@ Rails.application.routes.draw do
     get "photos/:photo_id" => "item_photos#show", on: :member
     get :photo, on: :member
     post :retry, on: :member
+    post :identify, on: :member
   end
   post "jobs/claim" => "jobs#claim"
   resources :jobs, only: :show do

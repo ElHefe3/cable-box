@@ -78,6 +78,9 @@
  * @property {(item: NewItem) => Promise<Item>} createItem
  * @property {(id: string, changes: ItemChanges) => Promise<Item>} updateItem Pass null as box_id to remove membership.
  * @property {(id: string) => Promise<void>} deleteItem Deletes the item, its photos and its identification job on the server.
+ * @property {() => Promise<{configured: boolean, auto: boolean}>} getIdentifyWebhook Whether the server can send the identification webhook and whether it does so for every new photo.
+ * @property {(id: string) => Promise<{requested: boolean, throttled: boolean}>} identifyNow Sends the webhook so the agent starts now. The job stays queued.
+ * @property {(auto: boolean) => Promise<{auto_identify: boolean}>} setAutoIdentify Turns automatic identification on or off on the server.
  * @property {(id: string) => Promise<void>} deleteBox Deletes the box. Its items stay and are no longer in a box.
  * @property {(itemId: string) => Promise<IdentificationResult | null>} getIdentification
  * @property {() => Promise<Box[]>} listBoxes
@@ -240,6 +243,12 @@ export function createTauriAdapter(invoke) {
       displayedItems.set(id, mapped);
       return mapped;
     },
+    async getIdentifyWebhook() {
+      const value = await serverCall({ method: "GET", path: "/capabilities" });
+      return { configured: value.identify_webhook?.configured === true, auto: value.identify_webhook?.auto === true };
+    },
+    async identifyNow(id) { return serverCall({ method: "POST", path: `/items/${id}/identify` }); },
+    async setAutoIdentify(auto) { return serverCall({ method: "PATCH", path: "/settings", body: { auto_identify: auto } }); },
     async deleteBox(id) {
       await serverCall({ method: "DELETE", path: `/boxes/${id}` });
       serverItems = serverItems.map(entry => entry.box_id === id ? { ...entry, box_id: null } : entry);

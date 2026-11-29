@@ -19,11 +19,15 @@ export const fixtureNames = ["all", ...samples.map(([status]) => status), "empty
 export function createMockAdapter(requestedFixture = "all", {
   now = Date.now,
   wait = () => new Promise((resolve) => setTimeout(resolve, 350)),
+  webhookConfigured = false,
 } = {}) {
   const fixture = fixtureNames.includes(requestedFixture) ? requestedFixture : "all";
   const reviewFixture = fixture.startsWith("review_");
   /** @type {Map<string, import("../api.mjs").IdentificationResult>} */
   const results = new Map();
+  /** What the server reports about the identification webhook; `nudges` records each Identify now. */
+  const webhook = { configured: webhookConfigured, auto: false };
+  const nudges = [];
   /** The agent's own fields per item, kept apart from the owner's edits. */
   const originals = new Map();
   /** @type {import("../api.mjs").Item[]} */
@@ -46,6 +50,8 @@ export function createMockAdapter(requestedFixture = "all", {
     });
     const jobId = `00000000-0000-4000-8000-00000000001${index + 1}`;
     if (status === "identifying") {
+      // With a webhook configured the sample job is still waiting in the queue, so Identify now has something to do.
+      if (webhookConfigured) items.at(-1).job_status = "queued";
       results.set(id, { job_id: jobId, status: "claimed", recommendation: "undecided" });
     } else if (status === "needs_review") {
       results.set(id, {
@@ -222,6 +228,17 @@ export function createMockAdapter(requestedFixture = "all", {
       };
       items.unshift(item);
       return structuredClone(item);
+    },
+    async getIdentifyWebhook() { return { ...webhook }; },
+    async identifyNow(id) {
+      const item = items.find(entry => entry.id === id);
+      if (!webhook.configured) throw new Error("This server has no identification webhook");
+      if (item?.job_status !== "queued") throw new Error("Only an item waiting in the queue can be identified now");
+      nudges.push(id); return { requested: true, throttled: false };
+    },
+    async setAutoIdentify(auto) {
+      if (auto && !webhook.configured) throw new Error("This server has no identification webhook");
+      webhook.auto = auto; return { auto_identify: auto };
     },
     async deleteBox(id) {
       const index = boxes.findIndex((entry) => entry.id === id);

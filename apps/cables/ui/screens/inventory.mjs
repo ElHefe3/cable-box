@@ -151,7 +151,7 @@ function card(title, message) {
   return panel;
 }
 
-export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly, filters = {}, identification, connection, offline, lastUpdated, filtersOpen = false, searches = {}, itemResults, boxResults, searchOffline, selecting = false, selected: picked = new Set(), notice = "" }) {
+export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly, filters = {}, identification, connection, offline, webhook, lastUpdated, filtersOpen = false, searches = {}, itemResults, boxResults, searchOffline, selecting = false, selected: picked = new Set(), notice = "" }) {
   const content = element("div", name === "items" ? "stack items-list" : "stack");
   const outboxById = new Map(outbox?.map((record) => [record.id, record]));
   const displayStatus = (item) => itemDisplayStatus(item, outboxById.get(item.id));
@@ -249,6 +249,13 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       content.append(detail, result);
       if (item.status === "confirmed") result.append(route("review", "Review item", { id }));
       result.append(route("manual", "Edit details", { id }));
+      if (webhook?.configured && item.job_status === "queued" && !item.outbox_only) {
+        const now = element("button", "cables-button cables-button--primary", "Identify now");
+        now.type = "button"; now.dataset.identifyNow = id; now.dataset.focus = `identify:${id}`;
+        now.disabled = connection !== "connected" || !navigator.onLine;
+        result.append(now);
+        if (notice) { const note = element("p", "cables-copy", notice); note.setAttribute("role", "status"); result.append(note); }
+      }
       if (!item.outbox_only) {
         const remove = element("button", "cables-button cables-button--danger", "Delete item");
         remove.type = "button"; remove.dataset.deleteItem = id; remove.dataset.focus = `delete:${id}`;

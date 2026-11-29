@@ -20,6 +20,7 @@ class UploadsController < ApplicationController
         i.create_job!
       end
     end
+    IdentifyWebhook.request_if_automatic!
     render json: reply(item), status: :created
   rescue ActiveRecord::RecordNotUnique
     render json: reply(Item.find_by!(idempotency_key: key)), status: :ok

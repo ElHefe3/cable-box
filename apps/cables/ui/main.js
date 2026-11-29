@@ -122,10 +122,11 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
 
   async function loadInventory() {
     const request = ++latestRefresh;
-    const [outbox, items, boxes] = await Promise.allSettled([
-      api.listOutbox(), api.listItems(), api.listBoxes(),
+    const [outbox, items, boxes, webhook] = await Promise.allSettled([
+      api.listOutbox(), api.listItems(), api.listBoxes(), api.getIdentifyWebhook(),
     ]);
     if (request !== latestRefresh) return;
+    if (webhook.status === "fulfilled") model.webhook = webhook.value;
     model.outboxError = outbox.status === "rejected";
     if (model.outboxError) log(`Outbox error: ${outbox.reason}`);
     else model.outbox = outbox.value;
@@ -173,6 +174,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     main, heading,
     render(frame, { tab, overlay, canBack }) {
       if (scanVisit) { scanVisit.stop(); scanVisit = undefined; }
+      if (current?.name !== frame.name) model.notice = "";
       if (model.selecting && model.selectionScreen !== frame.name) { model.selecting = false; model.selected.clear(); model.notice = ""; }
       current = frame;
       if (frame.name === "items" || frame.name === "uploads") { model.itemResults = null; void refresh(); }
@@ -339,6 +341,8 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     if (event.target.closest("[data-toggle-filters]")) { model.filtersOpen = !model.filtersOpen; updateInventory(); main.querySelector("[data-toggle-filters]")?.focus(); }
     if (event.target.closest("[data-clear-search]")) { model.searches[current.name] = ""; clearTimeout(searchTimer); updateInventory(); main.querySelector("[data-search]")?.focus(); void search(); }
     if (event.target.closest("[data-refresh]")) void refresh();
+    const nudge = event.target.closest("[data-identify-now]");
+    if (nudge && !nudge.disabled) void identifyNow(nudge);
     const remove = event.target.closest("[data-delete-item]");
     if (remove && !remove.disabled) void deleteItem(remove);
     const removeBoxButton = event.target.closest("[data-delete-box]");
@@ -397,6 +401,18 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     for (const item of model.items || []) if (goneSet.has(item.box_id)) item.box_id = null;
     for (const id of gone) model.selected.delete(id);
     return gone;
+  }
+  // Ask the agent runner to start now. The job stays queued; the agent claims it over MCP.
+  async function identifyNow(button) {
+    button.disabled = true;
+    try {
+      await api.identifyNow(button.dataset.identifyNow);
+      model.notice = "Asked the agent to start. Pull to refresh in a minute.";
+    } catch (error) {
+      log(`Identify error: ${error}`);
+      model.notice = "Could not reach the agent. The item stays queued; try again later.";
+    }
+    updateInventory();
   }
   async function deleteBox(button) {
     const id = button.dataset.deleteBox;
