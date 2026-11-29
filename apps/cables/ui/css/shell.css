@@ -306,3 +306,32 @@ main > * + * { margin-block-start: 0; }
 /* Even vertical rhythm: text blocks use one line height so gaps measure the same everywhere */
 .cables-field label { line-height: 1.25; }
 .cables-field > .cables-muted, .cables-copy, .cables-muted { line-height: 1.35; }
+
+/* Launch animation (splash.mjs): full-screen cover that fades out once the animation has played. */
+.splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--color-canvas); transition: opacity 0.3s ease; }
+.splash--leaving { opacity: 0; pointer-events: none; }
+.splash__art { width: min(60vw, 280px); aspect-ratio: 1; }
+
+/* Drop-downs match the search field: surface fill, rounded, accent chevron, no native grey box. */
+.cables-ui select {
+  appearance: none; -webkit-appearance: none; box-sizing: border-box; inline-size: 100%;
+  min-block-size: var(--target-min); padding: var(--space-2) 40px var(--space-2) var(--space-3);
+  border: 1px solid var(--color-control); border-radius: var(--radius-control);
+  background: var(--color-surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23839e8f' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 14px center;
+  color: var(--color-text); font: inherit; text-overflow: ellipsis;
+}
+.cables-ui select:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: var(--focus-offset); }
+.cables-ui select option { background: var(--color-surface); color: var(--color-text); }
+.item-filters .cables-field label { font-size: 0.875rem; font-weight: var(--weight-regular); color: var(--color-muted); }
+
+/* Drop-down list as a bottom sheet (components/select-sheet.mjs). The real <select> is only a value holder: taps go to the sheet. */
+.select-host { position: relative; }
+.select-host select { pointer-events: none; }
+.select-sheet { position: fixed; inset: auto 0 0; margin: 0 auto; inline-size: min(100%, 40rem); max-inline-size: 100%; max-block-size: 70vh; box-sizing: border-box; padding: var(--space-4) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); border: 0; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--color-surface); color: var(--color-text); overflow-y: auto; }
+.select-sheet[open] { display: grid; gap: var(--space-3); }
+.select-sheet::backdrop { background: rgb(0 0 0 / 55%); }
+.select-sheet h2 { margin: 0; font-size: 1rem; font-weight: var(--weight-regular); color: var(--color-muted); }
+.select-sheet [role="listbox"] { display: grid; gap: var(--space-1); }
+.select-sheet__option { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-block-size: var(--target-min); padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text); font: inherit; text-align: start; cursor: pointer; }
+.select-sheet__option[aria-selected="true"] { background: var(--color-raised); font-weight: var(--weight-strong); color: var(--color-accent); }
+.select-sheet__option:focus-visible { outline: var(--focus-width) solid var(--color-focus); outline-offset: -2px; }
