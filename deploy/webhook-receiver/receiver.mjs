@@ -10,7 +10,7 @@ export function createReceiver({ secret, command }) {
   function run() {
     running = true;
     console.log('agent started');
-    const child = spawn(program, args, { stdio: 'ignore' });
+    const child = spawn(program, args, { stdio: ['ignore', 'inherit', 'inherit'] });
     child.on('error', () => console.log('agent spawn failed'));
     child.on('close', () => {
       console.log('agent finished');
