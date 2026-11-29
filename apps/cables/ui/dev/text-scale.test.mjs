@@ -10,7 +10,6 @@ import { openBrowser } from "./browser-harness.mjs";
 const screens = [
   { name: "items", open: async () => {} },
   { name: "review", open: async (b) => { await b.click('[data-open="review"]'); await b.view("Review item"); } },
-  { name: "capture", open: async (b) => { await b.click('[data-open="capture"]'); await b.view("Capture"); } },
 ];
 
 async function measure(b) {

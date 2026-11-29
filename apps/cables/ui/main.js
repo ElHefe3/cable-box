@@ -10,7 +10,7 @@ import { labelSvg } from './label.mjs';
 import { captureTools } from "./screens/spike.mjs";
 import { createRefreshSchedule } from "./refresh.mjs";
 import { createFieldsEditor, itemTitle } from "./fields.mjs";
-import { icon } from "./components/icons.mjs";
+import { icon, iconButton } from "./components/icons.mjs";
 import { createPhotoVisit } from './screens/photos.mjs';
 import { reviewSignature } from './review-signature.mjs';
 
@@ -25,7 +25,7 @@ for (const [element, name, label] of [[document.querySelector("#back"), "back", 
 }
 // Capture is a camera icon in the middle of the navigation island; the label stays for screen readers.
 {
-  const capture = document.querySelector('nav [data-open="capture"]');
+  const capture = document.querySelector('nav [data-capture-menu]');
   if (capture) { capture.replaceChildren(icon("camera")); capture.setAttribute("aria-label", "Capture"); capture.title = "Capture"; capture.classList.add("nav-camera"); }
 }
 const sync = document.querySelector("cables-sync-indicator");
@@ -183,6 +183,48 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   }
 
   const tools = captureTools(api, refresh, connection, log);
+  tools.attach(model);
+
+  // The camera button opens a small vertical menu: gallery or camera. There is no Capture screen; photos are
+  // saved on the phone, queued for upload, and a short message says what happened.
+  {
+    const button = document.querySelector("nav [data-capture-menu]");
+    const camera = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", hidden: true }); camera.setAttribute("capture", "environment");
+    const gallery = Object.assign(document.createElement("input"), { type: "file", accept: "image/*", multiple: true, hidden: true });
+    document.body.append(camera, gallery);
+    const menu = document.createElement("div"); menu.className = "capture-menu"; menu.hidden = true; menu.setAttribute("role", "menu");
+    const pick = iconButton("image", "Choose from gallery", "capture-menu__button"); pick.setAttribute("role", "menuitem");
+    const shoot = iconButton("camera", "Take photo", "capture-menu__button"); shoot.setAttribute("role", "menuitem");
+    menu.append(pick, shoot); document.body.append(menu);
+    const close = () => { menu.hidden = true; button?.setAttribute("aria-expanded", "false"); };
+    if (button) {
+      button.setAttribute("aria-haspopup", "menu"); button.setAttribute("aria-expanded", "false");
+      button.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (!menu.hidden) { close(); return; }
+        menu.style.bottom = `${innerHeight - button.getBoundingClientRect().top + 12}px`; menu.hidden = false; button.setAttribute("aria-expanded", "true");
+      });
+    }
+    document.addEventListener("click", (event) => { if (!menu.hidden && !menu.contains(event.target)) close(); });
+    document.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
+    shoot.addEventListener("click", () => { close(); camera.click(); });
+    pick.addEventListener("click", () => { close(); gallery.click(); });
+    let toastTimer;
+    const toast = (text) => {
+      document.querySelector(".toast-bar")?.remove(); clearTimeout(toastTimer);
+      const bar = document.createElement("div"); bar.className = "undo-bar toast-bar"; bar.setAttribute("role", "status"); bar.textContent = text; document.body.append(bar);
+      toastTimer = setTimeout(() => bar.remove(), 4000);
+    };
+    for (const input of [camera, gallery]) {
+      input.addEventListener("change", async () => {
+        const files = [...input.files]; input.value = "";
+        if (!files.length) return;
+        toast(files.length === 1 ? "Saving photo…" : `Saving ${files.length} photos…`);
+        await tools.session.select(files);
+        toast(tools.session.message || "Photo saved");
+      });
+    }
+  }
   const navigation = startNavigation({
     main, heading,
     render(frame, { tab, overlay, canBack }) {

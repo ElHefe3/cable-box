@@ -91,7 +91,7 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   ));
   const selectPhoto = async () => {
     const { root } = await send("DOM.getDocument");
-    const { nodeId } = await send("DOM.querySelector", { nodeId: root.nodeId, selector: "#pick" });
+    const { nodeId } = await send("DOM.querySelector", { nodeId: root.nodeId, selector: "body > input[multiple]" });
     await send("DOM.setFileInputFiles", {
       nodeId, files: [fileURLToPath(new URL("./cable.svg", import.meta.url))],
     });
@@ -149,13 +149,10 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   await view("Box details");
   await click('[data-tab="items"]');
   await view("Review item");
-  await click('[data-open="capture"]');
-  await view("Capture");
   await click("cables-sync-indicator button");
   await view("Uploads and identification");
   await click("#back");
-  await view("Capture");
-  await back("Review item");
+  await view("Review item");
   await back("Items");
   assert.equal(await evaluate("document.activeElement.dataset.open"), "review");
   // TODO decl ticket: the scroll position of the Items list is not restored after the long trip above.
@@ -168,11 +165,11 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
   await navigate("/?fixture=empty");
   await view("Items");
   await contains("main", "No items yet");
-  await click('[data-open="capture"]');
-  await view("Capture");
+  // The camera button opens a small menu; there is no Capture screen.
+  await click("[data-capture-menu]");
+  assert.equal(await evaluate(`document.querySelectorAll(".capture-menu [role=menuitem]").length`), 2, "gallery and camera");
   await selectPhoto();
-  await contains("#capture-message", "Saved on this phone");
-  assert.equal(await evaluate(`document.querySelector("#pick").value`), "");
+  await contains(".toast-bar", "Saved on this phone");
   await click("cables-sync-indicator button");
   await contains("#outbox", "Identifying");
   socket.addEventListener("message", ({ data }) => { if (JSON.parse(data).method === "Page.javascriptDialogOpening") void send("Page.handleJavaScriptDialog", { accept: true }); });
@@ -299,18 +296,6 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
         await contains("main", "One-time code");
         if (process.env.CABLES_SCREENSHOTS === "pairing") continue;
       }
-      if (process.env.CABLES_SCREENSHOTS === "capture") {
-        for (const scenario of ["empty", "mixed", "failure", "unpaired"]) {
-          await navigate(`/?fixture=empty&capture_scenario=${scenario}`);
-          await delay(300); await view("Items"); await click('[data-open="capture"]'); await view("Capture");
-          if (scenario === "mixed" || scenario === "failure") {
-            await evaluate(`(async () => { const blob = await (await fetch('/dev/cable.svg')).blob(); const input = document.querySelector('#pick'); const dt = new DataTransfer(); for (let i = 0; i < ${scenario === "mixed" ? 3 : 1}; i++) dt.items.add(new File([blob], 'sample' + i + '.svg', {type: 'image/svg+xml'})); input.files = dt.files; input.dispatchEvent(new Event('change', {bubbles:true})); })()`);
-            await contains("#capture-message", scenario === "mixed" ? "3 photos" : "Outbox storage is full");
-          }
-          if (scenario === "unpaired") await contains("#capture-upload-message", "wait for pairing");
-          await screenshot(scenario, "capture");
-        }
-      }
       for (const fixture of ["review_dark", "review_laptop"]) {
         await navigate(`/?fixture=${fixture}`);
         await contains("main", "Unknown item");
@@ -356,7 +341,6 @@ test("mobile shell and capture spike in Chrome", { timeout: 90000 }, async (t) =
       };
       await screenshot("items");
       await tour([
-        ["capture", "Capture"],
         ["uploads", "Uploads and identification"],
         ["settings", "Settings", [["pair", "Pair this phone"]]],
         ["review", "Review item"],

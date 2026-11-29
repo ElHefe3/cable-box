@@ -27,62 +27,12 @@ export function captureTools(api, refresh, connection, log) {
   }
 
   return {
+    session,
+    attach(model) { activeModel = model; },
     mount(name, main, actions, model) {
       pairScanner?.stop(); pairScanner = undefined;
       paint = () => {};
-      if (name !== "capture") model.captureAuto = false;
-      if (name === "capture") {
-        activeModel = model;
-        main.innerHTML = `
-          <section class="stack capture-screen">
-            <p class="cables-copy">Fit both cable ends in the frame. The camera needs permission to take a photo of your cable.</p>
-            <button type="button" class="cables-button" data-pick="pick" data-focus="gallery">Pick from gallery</button>
-            <input id="cam" type="file" class="file-picker" tabindex="-1" aria-hidden="true" accept="image/*" capture="environment">
-            <input id="pick" type="file" class="file-picker" tabindex="-1" aria-hidden="true" accept="image/*" multiple>
-            <p id="capture-message" role="status"></p>
-            <button type="button" class="cables-button" id="retry-save" data-focus="retry-save" hidden>Retry save</button>
-            <section aria-labelledby="session-title"><h2 class="cables-title" id="session-title">This session</h2><p id="session-count" class="cables-muted"></p><ul class="capture-strip" id="capture-strip"></ul></section>
-            <p id="capture-upload-message" role="status"></p>
-            <button type="button" class="cables-button" id="capture-upload">Upload now</button>
-            <button type="button" class="cables-button" data-open="pair" id="capture-pair">Pair this phone</button>
-          </section>`;
-        actions.innerHTML = `<button type="button" class="cables-button cables-button--primary" data-pick="cam" data-focus="shutter">Take photo</button>`;
-        const buttons = [...main.querySelectorAll("[data-pick]"), ...actions.children];
-        for (const button of buttons) button.onclick = () => {
-          try { main.querySelector(`#${button.dataset.pick}`).click(); }
-          catch { session.message = "Camera or gallery unavailable. Try picking from gallery."; paint(); }
-        };
-        for (const input of main.querySelectorAll("input")) {
-          input.onchange = () => { const files = [...input.files]; input.value = ""; void session.select(files); };
-          input.oncancel = () => { void session.select([]); };
-        }
-        // Opening Capture goes straight to the camera, like the phone's own camera button: the tap that opened
-        // this screen is the gesture that allows it. Coming back from the camera does not open it again.
-        if (!model.captureAuto) { model.captureAuto = true; try { main.querySelector("#cam").click(); } catch { /* the Take photo button still works */ } }
-        main.querySelector("#retry-save").onclick = () => void session.retry();
-        main.querySelector("#capture-upload").onclick = () => void session.upload();
-        paint = () => {
-          main.querySelector("#capture-message").textContent = session.message;
-          main.querySelector("#retry-save").hidden = !session.retryFiles.length || session.saving;
-          for (const button of buttons) button.disabled = session.saving;
-          main.querySelector("#session-count").textContent = `${session.photos.length} ${session.photos.length === 1 ? "photo" : "photos"} saved`;
-          const list = main.querySelector("#capture-strip");
-          list.replaceChildren(...session.photos.map(photo => {
-            const record = model.outbox?.find(entry => entry.id === photo.id) ?? photo.record;
-            const row = document.createElement("li"); row.className = "capture-photo";
-            const image = document.createElement("img"); image.src = photo.url; image.alt = "Saved photo";
-            const label = document.createElement("span");
-            label.textContent = session.uploading && record.state !== "uploaded" ? "Uploading" : ({ queued: "Waiting to upload", uploading: "Uploading", uploaded: "Uploaded", failed: "Upload failed" }[record.state] ?? "Waiting to upload");
-            row.append(image, label);
-            if (record.state === "failed" && record.last_error) { const reason = document.createElement("span"); reason.className = "cables-field__error"; reason.textContent = "Upload failed. Check your connection and retry upload."; row.append(reason); }
-            return row;
-          }));
-          const note = main.querySelector("#capture-upload-message");
-          note.textContent = !model.paired ? "Uploads wait for pairing." : !navigator.onLine || model.offline ? "Offline. Photos stay on this phone until you reconnect." : session.uploadMessage;
-          main.querySelector("#capture-pair").hidden = model.paired;
-          main.querySelector("#capture-upload").disabled = !model.paired || !navigator.onLine || model.offline || session.uploading;
-        };
-      } else if (name === "uploads") {
+      if (name === "uploads") {
         main.innerHTML = `
           <section class="stack">
             <div class="cables-flow">

@@ -295,3 +295,14 @@ main > * + * { margin-block-start: 0; }
 .stack > .cables-button--danger { margin-block-start: 0; }
 .items-list { gap: var(--space-4); }
 .search-row { margin-block-end: 0; }
+
+/* Camera menu: two round buttons stacked above the camera button, like a chat app's attach menu */
+.capture-menu { position: fixed; inset-inline-start: 50%; transform: translateX(-50%); z-index: 6; display: grid; gap: var(--space-3); justify-items: center; }
+.capture-menu[hidden] { display: none; }
+.capture-menu__button { inline-size: 56px; min-inline-size: 56px; block-size: 56px; border-radius: 50%; background: var(--color-surface); color: var(--color-text); border: 1px solid var(--color-control); box-shadow: var(--elevation-overlay); }
+.capture-menu__button .icon { inline-size: 26px; block-size: 26px; }
+.toast-bar { justify-content: center; }
+
+/* Even vertical rhythm: text blocks use one line height so gaps measure the same everywhere */
+.cables-field label { line-height: 1.25; }
+.cables-field > .cables-muted, .cables-copy, .cables-muted { line-height: 1.35; }
