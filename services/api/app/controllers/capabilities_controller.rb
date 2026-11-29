@@ -7,6 +7,7 @@ class CapabilitiesController < ApplicationController
 
   def show
     render json: { service: "cables-api", version: Cables::VERSION, api_version: API_VERSION,
-                   features: FEATURES, max_upload_bytes: MAX_UPLOAD_BYTES }
+                   features: FEATURES, max_upload_bytes: MAX_UPLOAD_BYTES,
+                   identify_webhook: { configured: IdentifyWebhook.configured?, auto: Setting.auto_identify? } }
   end
 end

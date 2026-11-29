@@ -38,14 +38,31 @@ All except `/health` need `Authorization: Bearer <token>`. Phones use a token fr
 | `POST /jobs/{id}/result` | agent | JSON validated against `contracts/schemas/identification-result.schema.json`. |
 | `POST /jobs/{id}/fail` | agent | Marks a claimed job failed with a reason. A claim older than 15 minutes is taken back automatically; after 3 abandoned attempts the job fails by itself. |
 | `POST /items/{id}/retry` | phone | Puts a failed identification back in the queue. |
+| `POST /items/{id}/identify` | phone | "Identify now": sends the identification webhook (202). 409 `webhook_not_configured` or `not_queued`. See [ADR 0007](../../docs/adr/0007-identification-webhook.md). |
+| `PATCH /settings` | phone | `{auto_identify: true|false}`: send the webhook for every new photo. Needs the webhook configured. |
 | `PATCH /items/{id}` | phone | The owner's edits: `name`, `notes`, `kind`, `disposition`, `box_id` and `fields` (the owner's changes and additions to the agent's fields, see [ADR 0006](../../docs/adr/0006-any-item-and-ai-chosen-fields.md)). Items read back with `kind` and the merged `fields`, each marked `ai` or `owner`. Never changes the agent's result. |
 | `DELETE /items/{id}` | phone | Deletes the item, its photos and its job. |
 | `DELETE /boxes/{id}` | phone | Deletes a box. Its items stay and are no longer in a box. |
 | `POST /items` | phone | Creates an item by hand (name, notes, cable_type), with no photo and no identification job. |
 | `POST /items/{id}/photos` | phone | Adds another photo (same headers as `/uploads`). An unsure or failed identification goes back to the queue. `GET /items/{id}/photos/{photo_id}` returns it; agents use `GET /jobs/{id}/photos/{photo_id}`. |
 
-Not yet built: box deletion (codes are never reused), search.
+Box codes are never reused.
 
 ## Pairing a phone
 
 On the server: `bin/rails pairing:create` prints a one-time code (valid 15 minutes, works once) and, when `CABLES_PUBLIC_URL` is set, a QR code the phone can scan (`cables-pair://CODE?server=URL`). The phone sends it to `POST /pairing/redeem` and gets a device token, which is shown once; only its digest is stored. `bin/rails devices:list` shows paired phones and `bin/rails "devices:revoke[ID]"` locks one out immediately.
+
+## Identification webhook (optional)
+
+Set `IDENTIFY_WEBHOOK_URL` and `IDENTIFY_WEBHOOK_SECRET` in the server's `.env` and the app shows **Identify now** on queued items and an automatic switch in Settings. The server posts a small JSON nudge; the agent still claims jobs over MCP. Nothing is sent without both variables, and no photo or personal data is ever in the message.
+
+```
+POST <IDENTIFY_WEBHOOK_URL>
+Content-Type: application/json
+X-Cables-Timestamp: 1790000000
+X-Cables-Signature: sha256=<hex>
+
+{"event":"identification.requested","queued":2,"job_ids":["..."],"sent_at":"2026-11-29T09:00:00Z"}
+```
+
+Verify it in the receiver (Ruby; any language works): compute `HMAC-SHA256(secret, "#{timestamp}.#{raw_body}")` as hex, compare in constant time with the header, and reject a timestamp older than a few minutes. Answer with any 2xx. A non-2xx answer or a timeout is retried twice, 30 seconds apart. The receiver then starts the agent, which calls `claim_jobs` as usual.

@@ -1,5 +1,5 @@
 class ItemsController < ApplicationController
-  before_action :require_device!, only: %i[create update destroy retry]
+  before_action :require_device!, only: %i[create update destroy retry identify]
 
   # Text search is literal (no LIKE patterns) and covers the owner's fields and the agent's result.
   # Filters: q, box_id, disposition, status. Newest first, at most `limit` (default 200, max 500).
@@ -59,7 +59,20 @@ class ItemsController < ApplicationController
     return render_error(:conflict, "not_failed", "Only a failed identification can be retried") unless item.job&.status == "failed"
 
     item.job.retry!
+    IdentifyWebhook.request_if_automatic!
     render json: item.reload.as_api
+  end
+
+  # Owner action: tell the agent runner that work is waiting. The job stays queued; nothing is claimed here.
+  def identify
+    item = Item.find(params[:id])
+    return render_error(:conflict, "not_queued", "Only an item waiting in the queue can be identified now") unless item.job&.status == "queued"
+
+    case IdentifyWebhook.request!
+    when :not_configured then render_error(:conflict, "webhook_not_configured", "This server has no identification webhook")
+    when :throttled then render json: { requested: true, throttled: true }, status: :accepted
+    else render json: { requested: true, throttled: false }, status: :accepted
+    end
   end
 
   def photo

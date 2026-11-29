@@ -145,6 +145,40 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /items/{id}/identify:
+    post:
+      summary: Ask the agent runner to start now (phone token)
+      description: |
+        Sends the identification webhook, a signed nudge that work is waiting. The job stays queued and
+        the agent still claims it over MCP. Taps within 10 seconds of the last webhook are coalesced
+        (`throttled: true`). 409 `webhook_not_configured` when the server has no webhook, 409 `not_queued`
+        when the item's job is not waiting in the queue.
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "202": { description: Requested, content: { application/json: { schema: { $ref: "#/components/schemas/IdentifyRequested" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /settings:
+    patch:
+      summary: Change a server switch (phone token)
+      description: auto_identify makes every new photo (and every retry) send the identification webhook by itself. It needs the webhook to be configured (409 `webhook_not_configured` otherwise).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [auto_identify]
+              properties:
+                auto_identify: { type: boolean }
+      responses:
+        "200": { description: Current settings, content: { application/json: { schema: { $ref: "#/components/schemas/Settings" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /items/{id}/photos:
     post:
       summary: Add another photo to an item (phone token)
@@ -408,6 +442,25 @@ components:
         api_version: { type: integer }
         features: { type: array, items: { type: string } }
         max_upload_bytes: { type: integer }
+        identify_webhook:
+          type: object
+          required: [configured, auto]
+          description: Whether the server can send the identification webhook, and whether it does so for every new photo.
+          properties:
+            configured: { type: boolean }
+            auto: { type: boolean }
+    IdentifyRequested:
+      type: object
+      required: [requested, throttled]
+      properties:
+        requested: { type: boolean }
+        throttled: { type: boolean, description: A webhook was already sent in the last 10 seconds, so none was added }
+    Settings:
+      type: object
+      required: [auto_identify, webhook_configured]
+      properties:
+        auto_identify: { type: boolean }
+        webhook_configured: { type: boolean }
     ItemInput:
       type: object
       properties:

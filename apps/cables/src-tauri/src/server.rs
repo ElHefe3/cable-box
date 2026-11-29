@@ -65,7 +65,8 @@ fn allowed(method: &str, path: &str) -> bool {
         ("GET", ["items"]) | ("POST", ["items"]) => true,
         ("GET", ["boxes", id]) | ("PATCH", ["boxes", id]) | ("DELETE", ["boxes", id]) => id_ok(id),
         ("PATCH", ["items", id]) | ("DELETE", ["items", id]) => id_ok(id),
-        ("POST", ["items", id, "retry"]) => id_ok(id),
+        ("POST", ["items", id, "retry"]) | ("POST", ["items", id, "identify"]) => id_ok(id),
+        ("GET", ["capabilities"]) | ("PATCH", ["settings"]) => true,
         _ => false,
     }
 }
@@ -398,6 +399,17 @@ mod tests {
         assert!(seen.lock().unwrap()[1].request_line.starts_with("POST /items/0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11/retry"));
         // Retry for something that is not an id is still refused.
         assert!(server.call("POST", "/items/not-a-uuid/retry", None).await.unwrap_err().contains("not allowed"));
+    }
+
+    #[test]
+    fn the_webhook_routes_are_on_the_allow_list_and_nothing_near_them() {
+        let id = "0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11";
+        assert!(allowed("POST", &format!("/items/{id}/identify")));
+        assert!(allowed("GET", "/capabilities"));
+        assert!(allowed("PATCH", "/settings"));
+        assert!(!allowed("POST", "/items/not-a-uuid/identify"));
+        assert!(!allowed("GET", "/settings"));
+        assert!(!allowed("POST", "/jobs/claim"));
     }
 
     #[tokio::test]

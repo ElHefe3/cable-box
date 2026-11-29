@@ -156,6 +156,27 @@ export function captureTools(api, refresh, connection, log) {
         };
       } else if (name === "settings") {
         main.innerHTML = `<section class="cables-card stack"><h2 class="cables-title">Device pairing</h2><p class="cables-copy">Connect this phone to your server.</p><button type="button" class="cables-button" data-open="pair" data-focus="pair">Server pairing</button></section>`;
+        // Identification: the server can nudge the agent. Shown only when the server has a webhook.
+        const section = document.createElement("section"); section.className = "cables-card stack";
+        section.innerHTML = `<h2 class="cables-title">Identification</h2><p class="cables-copy" id="auto-copy">Checking the server…</p>`;
+        main.append(section);
+        const showWebhook = (webhook) => {
+          const copy = section.querySelector("#auto-copy");
+          if (!webhook?.configured) { copy.textContent = "This server has no identification webhook. Items are identified when your agent next checks the queue."; return; }
+          copy.textContent = "New photos can start the agent by themselves. Turn this off to start it per item with Identify now.";
+          const row = document.createElement("label"); row.className = "cables-check";
+          const box = document.createElement("input"); box.type = "checkbox"; box.id = "auto-identify"; box.checked = webhook.auto; box.disabled = !model.paired;
+          const text = document.createElement("span"); text.textContent = "Identify new photos automatically";
+          const status = document.createElement("p"); status.setAttribute("role", "status"); status.className = "cables-muted";
+          box.onchange = async () => {
+            box.disabled = true; status.textContent = "";
+            try { const out = await api.setAutoIdentify(box.checked); box.checked = out.auto_identify; model.webhook = { ...model.webhook, auto: out.auto_identify }; }
+            catch { box.checked = !box.checked; status.textContent = "Could not change this. Check your connection and try again."; }
+            box.disabled = false;
+          };
+          row.append(box, text); section.append(row, status);
+        };
+        api.getIdentifyWebhook().then(showWebhook, () => { section.querySelector("#auto-copy").textContent = "Connect to the server to change this."; });
       } else if (name === "pair") {
         const renderPair = () => {
           if (model.paired) {
