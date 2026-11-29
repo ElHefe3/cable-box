@@ -96,3 +96,21 @@ test("an unnamed item is called what the agent says it is", async (t) => {
   await b.contains("main", "USB-C cable");
   assert.deepEqual(b.exceptions, []);
 });
+
+test("price, size and place are one tap away and are saved as the owner's details", async (t) => {
+  const b = await openBrowser(t);
+  await b.navigate("/?fixture=all");
+  await b.contains("main", "HDMI cable");
+  await b.click('[data-open="manual"]');
+  await b.view("Edit details");
+  await setByLabel(b, "Name", "Oak side table");
+  await clickText(b, "main .quick-add button", "+ Asking price");
+  assert.equal(await b.evaluate(`[...document.querySelectorAll("main .quick-add button")].some(x => x.textContent === "+ Asking price")`), false, "a detail already added is not offered again");
+  await setByLabel(b, "Asking price", "450");
+  await clickText(b, "main .quick-add button", "+ Where it is");
+  await setByLabel(b, "Where it is", "Garage, top shelf");
+  await clickText(b, "main button", "Save details");
+  await b.view("Items");
+  await b.contains("main", "Oak side table");
+  assert.deepEqual(b.exceptions, []);
+});
