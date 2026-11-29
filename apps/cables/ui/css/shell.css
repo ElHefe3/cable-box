@@ -176,3 +176,7 @@ main {
 .cables-row[aria-pressed="true"] { background: var(--color-raised); border-color: var(--color-accent); }
 .cables-row[aria-pressed="true"] .select-mark { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
 @media (prefers-reduced-motion: reduce) { .rows li.swipe > .cables-row { transition: none; } }
+
+/* Undo bar after deleting items: above the dock, announced to screen readers. */
+.undo-bar { position: fixed; inset-inline: var(--space-3); inset-block-end: calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); z-index: 5; display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); background: var(--color-raised); border: 1px solid var(--color-line); border-radius: var(--radius-control); box-shadow: 0 2px 12px rgb(0 0 0 / 25%); }
+.undo-bar > span { flex: 1 1 auto; font-weight: var(--weight-strong); }

@@ -10,22 +10,37 @@ const openItem = async (b) => {
   await b.view("Item details");
   return id;
 };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const answer = (b, value) => b.evaluate(`window.__asked = 0; window.confirm = () => { window.__asked++; return ${value}; }`);
 const listed = (b, id) => b.evaluate(`Boolean(document.querySelector('main [data-id="${id}"]'))`);
 
-test("deleting an item asks first, then removes it and returns to the list", async (t) => {
+const undoBar = (b) => b.evaluate(`document.querySelector(".undo-bar")?.textContent ?? ""`);
+const shortUndo = (b, ms = 600) => b.evaluate(`window.CABLES_UNDO_MS = ${ms}`);
+
+test("deleting an item hides it with an Undo bar, and Undo brings it back", async (t) => {
   const b = await openBrowser(t);
   const id = await openItem(b);
   await b.contains("main", "Delete item");
-  await answer(b, false);
-  await b.click("[data-delete-item]");
-  assert.equal(await b.evaluate("window.__asked"), 1);
-  assert.equal(await b.heading(), "Item details", "declining keeps the item");
-  await answer(b, true);
+  await shortUndo(b, 60000);
   await b.click("[data-delete-item]");
   await b.view("Items");
-  await b.contains("main", "results");
-  assert.equal(await listed(b, id), false, "the deleted item is gone from the list");
+  assert.equal(await listed(b, id), false, "gone from the list at once");
+  assert.match(await undoBar(b), /^Deleted item/);
+  await b.click(".undo-bar button");
+  await b.until(() => listed(b, id), "the item is back");
+  assert.equal(await undoBar(b), "", "the bar is gone");
+  assert.deepEqual(b.exceptions, [], "no page errors");
+});
+
+test("without Undo the item is deleted on the server when the bar times out", async (t) => {
+  const b = await openBrowser(t);
+  const id = await openItem(b);
+  await shortUndo(b);
+  await b.click("[data-delete-item]");
+  await b.view("Items");
+  await b.until(async () => (await undoBar(b)) === "", "the bar timed out");
+  await wait(300);
+  assert.equal(await listed(b, id), false, "still gone after the server was told");
   assert.deepEqual(b.exceptions, [], "no page errors");
 });
 
@@ -37,7 +52,7 @@ test("the review screen can delete the item too", async (t) => {
   await b.click('[data-open="review"]');
   await b.view("Review item");
   await b.contains("main", "Delete item");
-  await b.evaluate("window.confirm = () => true");
+  await shortUndo(b);
   await b.click("[data-delete-item]");
   await b.view("Items");
   await b.contains("main", "No items yet");
@@ -48,7 +63,6 @@ test("the review screen can delete the item too", async (t) => {
 const rowBox = (b, id) => b.evaluate(`(() => { const r = document.querySelector('main .cables-row[data-id="${id}"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; })()`);
 const mouse = (b, type, x, y) => b.send("Input.dispatchMouseEvent", { type, x, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 });
 const ids = (b) => b.evaluate(`[...document.querySelectorAll('main .cables-row[data-deletable]')].map(r => r.dataset.id)`);
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 test("long press selects, tapping adds more, and Delete removes them all", async (t) => {
   const b = await openBrowser(t);
@@ -67,11 +81,10 @@ test("long press selects, tapping adds more, and Delete removes them all", async
   await b.contains("main", "1 selected");
   await b.click(`.cables-row[data-id="${third}"]`);
   await b.contains("main", "2 selected");
-  await b.evaluate("window.confirm = (text) => { window.__asked = text; return true; }");
+  await shortUndo(b);
   await b.click("[data-delete-selected]");
   await b.until(async () => !(await ids(b)).includes(first) && !(await ids(b)).includes(third), "both gone");
   assert.ok((await ids(b)).includes(second), "the unselected item stays");
-  assert.match(await b.evaluate("window.__asked"), /Delete 2 items/);
   assert.equal(await b.evaluate(`Boolean(document.querySelector(".selection-bar"))`), false, "selection mode ended");
   assert.deepEqual(b.exceptions, []);
 });
@@ -94,7 +107,7 @@ test("swiping a row left past the threshold deletes it, a short swipe does not",
   const b = await openBrowser(t);
   await b.navigate("/?fixture=all");
   await b.contains("main", "HDMI cable");
-  await b.evaluate("window.confirm = () => true");
+  await shortUndo(b, 60000);
   const [first, second] = await ids(b);
   const short = await rowBox(b, first);
   await mouse(b, "mousePressed", short.x, short.y);

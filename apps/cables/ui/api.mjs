@@ -295,5 +295,7 @@ export function itemFromOutbox(record) {
 export function itemDisplayStatus(item, outbox) {
   if (outbox?.uploading) return "uploading";
   if (outbox && (outbox.state !== "uploaded" || item.status === "draft")) return outbox.state;
+  // Uploaded, but no agent has picked the job up yet: say so instead of claiming it is being identified.
+  if (item.status === "identifying" && item.job_status === "queued") return "job_queued";
   return item.status;
 }

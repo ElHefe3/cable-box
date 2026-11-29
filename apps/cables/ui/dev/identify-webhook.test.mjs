@@ -15,7 +15,7 @@ test("Identify now appears only when the server has a webhook, and only for a qu
 test("Identify now asks the server and says so", async (t) => {
   const b = await openBrowser(t);
   await b.navigate("/?fixture=identifying&webhook=on");
-  await b.contains("main", "Unknown");
+  await b.contains("main", "Waiting for identification");
   await b.evaluate(`document.querySelector('main .cables-row[data-open]').click()`);
   await b.contains("main", "Identify now");
   await b.evaluate(`[...document.querySelectorAll("main button")].find(x => x.textContent === "Identify now").click()`);
