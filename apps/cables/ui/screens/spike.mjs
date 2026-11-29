@@ -1,4 +1,5 @@
 ﻿import { createCaptureSession } from "./capture.mjs";
+import { itemTitle } from "../fields.mjs";
 import { statusChip } from "../components/status.mjs";
 import { itemDisplayStatus, itemFromOutbox } from "../api.mjs";
 import { createScanner } from '../scanner.mjs';
@@ -123,7 +124,7 @@ export function captureTools(api, refresh, connection, log) {
             const row = document.createElement("li");
             row.className = "cables-card upload-row";
             const title = document.createElement("strong");
-            title.textContent = item.name || "Unknown cable";
+            title.textContent = itemTitle(item);
             const details = document.createElement("p");
             details.className = "cables-muted";
             const size = Math.round((record?.size ?? 0) / 1024);

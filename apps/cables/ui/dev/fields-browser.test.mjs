@@ -85,3 +85,14 @@ test("the editor sends only what changed and rejects what is not a number", asyn
   assert.deepEqual(out.format, ["2.5 m", "Unknown", "Unknown", "a, b", "0 kg"]);
   assert.deepEqual(b.exceptions, []);
 });
+
+test("an unnamed item is called what the agent says it is", async (t) => {
+  const b = await openBrowser(t);
+  await b.navigate("/?fixture=needs_review");
+  await b.contains("main", "USB-C cable");
+  assert.equal(await b.evaluate(`[...document.querySelectorAll("main .cables-row strong")].some(x => x.textContent === "USB-C cable")`), true, "the list shows the kind as the title");
+  await b.click('[data-open="review"]');
+  await b.view("Review item");
+  await b.contains("main", "USB-C cable");
+  assert.deepEqual(b.exceptions, []);
+});

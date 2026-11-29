@@ -1,7 +1,7 @@
 import { filterItems } from "./items.mjs";
 import { dispositions, statusChip } from "../components/status.mjs";
 import { itemDisplayStatus } from "../api.mjs";
-import { renderFields, searchText } from "../fields.mjs";
+import { renderFields, searchText, itemTitle } from "../fields.mjs";
 
 export const screenTitles = {
   items: "Items",
@@ -133,7 +133,7 @@ function itemList(items, displayStatus, boxes = [], { selecting = false, picked 
   const ul = list(items.map((item) => {
     const entry = row(
     ["needs_review", "identification_failed"].includes(item.status) ? "review" : "item",
-    item.id, item.name || "Unknown item", [item.box_id ? `In box ${boxes?.find(box => box.id === item.box_id)?.label || "Unknown"}` : "Not in a box",
+    item.id, itemTitle(item), [item.box_id ? `In box ${boxes?.find(box => box.id === item.box_id)?.label || "Unknown"}` : "Not in a box",
       item.status === "identification_failed" ? (item.job_error || "Identification did not finish. Open to retry or sort manually.") : item.disposition !== "undecided" ? dispositions[item.disposition] : null].filter(Boolean).join(" · "),
     displayStatus(item), photo(item, "thumb"));
     // Only items that exist on the server can be deleted.
@@ -280,7 +280,7 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
     }
   } else if (name === "review" || name === "item") {
     if (!item) return card("Item unavailable", "Go back to the list to open another item.");
-    const detail = card(item.name || "Unknown item", `Disposition · ${dispositions[item.disposition]}`);
+    const detail = card(itemTitle(item), `Disposition · ${dispositions[item.disposition]}`);
     detail.append(statusChip(displayStatus(item)));
     if (!item.photos?.length) detail.append(element("p", "cables-muted", "This item has no photo. You can add one later using Add another photo."));
     const image = photo(item, "photo", "Illustrated item placeholder");
@@ -337,7 +337,7 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       const members = items?.filter((entry) => box.item_ids.includes(entry.id));
       if (members?.length) {
         for (const member of members) {
-          const panel = card(member.name || "Unknown item", `Disposition · ${dispositions[member.disposition]}`);
+          const panel = card(itemTitle(member), `Disposition · ${dispositions[member.disposition]}`);
           panel.append(statusChip(displayStatus(member)), route(member.status === "needs_review" ? "review" : "item", "View item", { id: member.id }), route("move-item", "Move or remove", { id: member.id }));
           content.append(panel);
         }
