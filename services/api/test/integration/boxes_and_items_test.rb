@@ -125,4 +125,31 @@ class BoxesAndItemsTest < ActionDispatch::IntegrationTest
     delete "/items/#{item_id}", headers: agent
     assert_response :forbidden
   end
+
+  test "deleting a box keeps its items and takes them out of the box" do
+    json "/boxes", body: { label: "Garage" }
+    box = response.parsed_body
+    item_id = new_item
+    json "/items/#{item_id}", method: :patch, body: { box_id: box["id"] }
+    assert_response :success
+
+    delete "/boxes/#{box['id']}", headers: device
+    assert_response :no_content
+    get "/boxes/#{box['id']}", headers: device
+    assert_response :not_found
+    get "/items/#{item_id}", headers: device
+    assert_response :success
+    assert_nil response.parsed_body["box_id"]
+  end
+
+  test "deleting a box needs a phone token and a real box" do
+    json "/boxes", body: { label: "Shelf" }
+    id = response.parsed_body["id"]
+    delete "/boxes/#{id}", headers: agent
+    assert_response :forbidden
+    delete "/boxes/#{id}"
+    assert_response :unauthorized
+    delete "/boxes/#{SecureRandom.uuid}", headers: device
+    assert_response :not_found
+  end
 end

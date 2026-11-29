@@ -63,7 +63,7 @@ fn allowed(method: &str, path: &str) -> bool {
     match (method, parts.as_slice()) {
         ("GET", ["boxes"]) | ("POST", ["boxes"]) => true,
         ("GET", ["items"]) | ("POST", ["items"]) => true,
-        ("GET", ["boxes", id]) | ("PATCH", ["boxes", id]) => id_ok(id),
+        ("GET", ["boxes", id]) | ("PATCH", ["boxes", id]) | ("DELETE", ["boxes", id]) => id_ok(id),
         ("PATCH", ["items", id]) | ("DELETE", ["items", id]) => id_ok(id),
         ("POST", ["items", id, "retry"]) => id_ok(id),
         _ => false,
@@ -371,14 +371,17 @@ mod tests {
             (201, r#"{"device_id":"d1","token":"tok"}"#.into()),
             (201, r#"{"id":"b1","code":"BOX-2222","label":"A","item_ids":[]}"#.into()),
             (204, String::new()),
+            (204, String::new()),
         ]);
         let server = Server::open(&temp_dir()).unwrap();
         server.pair(&url, "C", "p").await.unwrap();
         let created = server.call("POST", "/boxes", Some(serde_json::json!({"label":"A"}))).await.unwrap();
         assert_eq!(created["code"], "BOX-2222");
         let gone = server.call("DELETE", "/items/0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11", None).await.unwrap();
+        let box_gone = server.call("DELETE", "/boxes/0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a22", None).await.unwrap();
         handle.join().unwrap();
-        assert!(gone.is_null());
+        assert!(gone.is_null() && box_gone.is_null());
+        assert!(server.call("DELETE", "/boxes", None).await.is_err(), "only a single box can be deleted");
     }
 
     #[tokio::test]

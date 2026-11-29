@@ -102,6 +102,68 @@
         }
       }
     },
+    "ItemField": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "key",
+        "label"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,39}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "type": {
+          "enum": [
+            "text",
+            "number",
+            "list"
+          ]
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "string",
+              "maxLength": 300
+            },
+            {
+              "type": "number"
+            },
+            {
+              "type": "array",
+              "maxItems": 12,
+              "items": {
+                "type": "string",
+                "maxLength": 80
+              }
+            }
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 12
+        },
+        "source": {
+          "enum": [
+            "ai",
+            "owner"
+          ],
+          "description": "Set by the server on output; ignored on input."
+        }
+      }
+    },
     "ItemChanges": {
       "type": "object",
       "additionalProperties": false,
@@ -122,7 +184,24 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "Deprecated. Use kind."
+        },
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80,
+          "description": "What the item is. The owner's value replaces the agent's."
+        },
+        "fields": {
+          "type": "array",
+          "maxItems": 20,
+          "description": "The owner's complete list of field edits and additions. A field with the same key as the agent's replaces it; the rest are added. Send the whole list; an empty list clears every edit.",
+          "items": {
+            "$ref": "#/definitions/ItemField"
+          }
         },
         "disposition": {
           "enum": [
@@ -190,7 +269,22 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "Deprecated. Use kind."
+        },
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "fields": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "$ref": "#/definitions/ItemField"
+          }
         }
       }
     },
@@ -337,7 +431,22 @@
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "description": "Deprecated. Use kind."
+        },
+        "kind": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What the item is: the owner's value, else the agent's."
+        },
+        "fields": {
+          "type": "array",
+          "description": "The fields to show: the agent's, with the owner's edits applied and the owner's additions after them.",
+          "items": {
+            "$ref": "#/definitions/ItemField"
+          }
         },
         "box_id": {
           "type": [
@@ -414,7 +523,80 @@
             "needs_human"
           ]
         },
+        "kind": {
+          "description": "What the thing is, in a few words, for example XLR audio cable, camera remote, paperback book, cordless drill. Anything a household might keep or recycle is valid, not only cables.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 80
+        },
+        "fields": {
+          "description": "The facts worth recording for this kind of thing, chosen by the agent. A cable gets connectors and length; a book gets title and author. Keep it to what the photo supports: at most a dozen fields, most useful first. Omit a field rather than guess; use a null value only when the field matters but the photo does not show it.",
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label"
+            ],
+            "properties": {
+              "key": {
+                "description": "Stable lowercase identifier, for example connectors, brand, model, length.",
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+              },
+              "label": {
+                "description": "What the owner sees, in plain words.",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "type": {
+                "description": "text (default), number (with an optional unit) or list (several short values).",
+                "enum": [
+                  "text",
+                  "number",
+                  "list"
+                ]
+              },
+              "value": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "array",
+                    "maxItems": 12,
+                    "items": {
+                      "type": "string",
+                      "maxLength": 80
+                    }
+                  }
+                ]
+              },
+              "unit": {
+                "description": "For a number, for example cm, kg, W.",
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "maxLength": 12
+              }
+            }
+          }
+        },
         "cable": {
+          "description": "Older results only. New results use kind and fields.",
           "type": "object",
           "additionalProperties": false,
           "properties": {

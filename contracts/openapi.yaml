@@ -222,6 +222,14 @@ paths:
         "401": { $ref: "#/components/responses/Error" }
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
+    delete:
+      summary: Delete a box (phone token). Its items stay and are no longer in a box.
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
     patch:
       summary: Rename a box or change its description. The code never changes.
       parameters: [ { $ref: "#/components/parameters/Id" } ]
@@ -360,13 +368,35 @@ components:
         item_ids: { type: array, items: { type: string, format: uuid } }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+    ItemField:
+      type: object
+      additionalProperties: false
+      required: [key, label]
+      properties:
+        key: { type: string, pattern: "^[a-z][a-z0-9_]{0,39}$" }
+        label: { type: string, minLength: 1, maxLength: 40 }
+        type: { enum: [text, number, list] }
+        value:
+          oneOf:
+            - { type: "null" }
+            - { type: string, maxLength: 300 }
+            - { type: number }
+            - { type: array, maxItems: 12, items: { type: string, maxLength: 80 } }
+        unit: { type: [string, "null"], maxLength: 12 }
+        source: { enum: [ai, owner], description: "Set by the server on output; ignored on input." }
     ItemChanges:
       type: object
       additionalProperties: false
       properties:
         name: { type: [string, "null"] }
         notes: { type: [string, "null"] }
-        cable_type: { type: [string, "null"] }
+        cable_type: { type: [string, "null"], description: "Deprecated. Use kind." }
+        kind: { type: [string, "null"], maxLength: 80, description: "What the item is. The owner's value replaces the agent's." }
+        fields:
+          type: array
+          maxItems: 20
+          description: "The owner's complete list of field edits and additions. A field with the same key as the agent's replaces it; the rest are added. Send the whole list; an empty list clears every edit."
+          items: { $ref: "#/components/schemas/ItemField" }
         disposition: { enum: [undecided, keep, recycle] }
         box_id: { type: [string, "null"], format: uuid, description: null removes the item from its box }
     Capabilities:
@@ -383,7 +413,9 @@ components:
       properties:
         name: { type: [string, "null"] }
         notes: { type: [string, "null"] }
-        cable_type: { type: [string, "null"] }
+        cable_type: { type: [string, "null"], description: "Deprecated. Use kind." }
+        kind: { type: [string, "null"], maxLength: 80 }
+        fields: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/ItemField" } }
     ItemPhoto:
       type: object
       required: [id, sha256]
@@ -424,7 +456,12 @@ components:
         disposition: { enum: [undecided, keep, recycle] }
         name: { type: [string, "null"] }
         notes: { type: [string, "null"] }
-        cable_type: { type: [string, "null"] }
+        cable_type: { type: [string, "null"], description: "Deprecated. Use kind." }
+        kind: { type: [string, "null"], description: "What the item is: the owner's value, else the agent's." }
+        fields:
+          type: array
+          description: "The fields to show: the agent's, with the owner's edits applied and the owner's additions after them."
+          items: { $ref: "#/components/schemas/ItemField" }
         box_id: { type: [string, "null"], format: uuid }
         job_id: { type: [string, "null"], format: uuid }
         photo_count: { type: integer }

@@ -40,7 +40,7 @@ console.log("claimed", unique.length, "images:", claimed.content.filter((c) => c
 for (const id of unique) {
   const r = await client.callTool({ name: "submit_result", arguments: { job_id: id, result: {
     job_id: id, status: "identified", confidence: 0.8,
-    cable: { type: "USB cable", connectors: ["USB-A", "USB-C"], likely_standard: "USB 2.0" },
+    kind: "USB cable", fields: [{ key: "connectors", label: "Connectors", type: "list", value: ["USB-A", "USB-C"] }, { key: "standard", label: "Likely standard", value: "USB 2.0" }],
     recommendation: { action: "keep", reason: "Looks intact." },
   } } });
   if (r.isError) throw new Error("submit failed: " + JSON.stringify(r.content));

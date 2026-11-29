@@ -10,7 +10,7 @@ test('filters combine disposition and visible status, and draft edits persist wi
   assert.equal(items.list({ disposition: 'keep', status: 'queued' }).length, 0);
   const draft = items.list({ status: 'queued' })[0];
   assert.equal(draft.disposition, 'undecided');
-  await items.save(draft.id, { name: 'Adapter cable', cable_type: 'USB', notes: 'Check later' });
+  await items.save(draft.id, { name: 'Adapter cable', kind: 'USB', notes: 'Check later' });
   const saved = (await api.listItems()).find(item => item.id === draft.id);
   assert.equal(saved.name, 'Adapter cable');
   assert.equal(saved.disposition, 'undecided');

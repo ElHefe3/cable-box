@@ -17,7 +17,7 @@ test('search and create manual items at mobile sizes and themes', async t => {
     let shot = await b.send('Page.captureScreenshot', {format:'png'});
     await writeFile(resolve(fileURLToPath(new URL('../../../../docs/design/screens/search/', import.meta.url)), `items-${width}x${height}-${theme}.png`), Buffer.from(shot.data, 'base64'));
     await b.click('[data-clear-search]'); await b.contains('main', 'USB-C cable');
-    await b.click('[data-open="manual"]'); await b.view('Cable details');
+    await b.click('[data-open="manual"]'); await b.view('Edit details');
     await b.evaluate(`document.querySelector('#item-name').value = 'Handmade cable'; document.querySelector('#item-name').dispatchEvent(new Event('input', {bubbles:true}));`);
     shot = await b.send('Page.captureScreenshot', {format:'png'});
     await writeFile(resolve(fileURLToPath(new URL('../../../../docs/design/screens/manual/', import.meta.url)), `form-${width}x${height}-${theme}.png`), Buffer.from(shot.data, 'base64'));
@@ -32,19 +32,19 @@ test('search and create manual items at mobile sizes and themes', async t => {
 });
 test('offline search filters cached items after debounce and clears', async t => {
   const b = await openBrowser(t);
-  await b.navigate('/?fixture=offline'); await b.contains('main', 'Unknown cable');
+  await b.navigate('/?fixture=offline'); await b.contains('main', 'Unknown item');
   await b.evaluate(`{const e = document.querySelector('#search-items'); e.value = 'missing'; e.dispatchEvent(new Event('input', {bubbles:true}));}`);
   assert.equal(await b.evaluate(`document.querySelector('main').textContent.includes('No matching items')`), false);
   await b.contains('main', 'No results for'); await b.contains('main', 'Searching items already on this phone');
-  await b.click('[data-clear-search]'); await b.contains('main', 'Unknown cable');
+  await b.click('[data-clear-search]'); await b.contains('main', 'Unknown item');
 });
 test('manual creation guards Back and boxes search can be cleared', async t => {
   const b = await openBrowser(t);
   await b.navigate('/?fixture=all'); await b.contains('main', 'HDMI cable');
-  await b.click('[data-open="manual"]'); await b.view('Cable details');
+  await b.click('[data-open="manual"]'); await b.view('Edit details');
   await b.evaluate(`window.confirm = () => { window.asked = true; return false; }; const e = document.querySelector('#item-name'); e.value = 'Unsaved'; e.dispatchEvent(new Event('input', {bubbles:true})); history.back();`);
   await b.until(() => b.evaluate('window.asked'), 'discard prompt');
-  assert.equal(await b.heading(), 'Cable details');
+  assert.equal(await b.heading(), 'Edit details');
   await b.evaluate('window.confirm = () => true; history.back()'); await b.view('Items');
   await b.click('[data-tab="boxes"]'); await b.view('Boxes'); await b.contains('main', 'Desk cables');
   await b.evaluate(`{const e = document.querySelector('#search-boxes'); e.value = 'absent'; e.dispatchEvent(new Event('input', {bubbles:true}));}`);

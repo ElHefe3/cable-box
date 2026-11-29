@@ -24,6 +24,8 @@ export function createMockAdapter(requestedFixture = "all", {
   const reviewFixture = fixture.startsWith("review_");
   /** @type {Map<string, import("../api.mjs").IdentificationResult>} */
   const results = new Map();
+  /** The agent's own fields per item, kept apart from the owner's edits. */
+  const originals = new Map();
   /** @type {import("../api.mjs").Item[]} */
   const items = [];
   /** @type {import("../api.mjs").Box[]} */
@@ -44,20 +46,29 @@ export function createMockAdapter(requestedFixture = "all", {
     });
     const jobId = `00000000-0000-4000-8000-00000000001${index + 1}`;
     if (status === "identifying") {
-      results.set(id, { job_id: jobId, status: "claimed", connectors: [], recommendation: "undecided" });
+      results.set(id, { job_id: jobId, status: "claimed", recommendation: "undecided" });
     } else if (status === "needs_review") {
       results.set(id, {
-        job_id: jobId, status: "done", cable_type: "USB-C cable", connectors: ["USB-C", "USB-C"],
-        length: "About 1 m", condition_notes: "Split jacket near one connector",
+        job_id: jobId, status: "done", kind: "USB-C cable",
         recommendation: "recycle", reason: "The outer jacket appears split near one connector.",
         confidence: 0.85,
       });
     } else if (status === "confirmed") {
       results.set(id, {
-        job_id: jobId, status: "done", cable_type: "HDMI cable", connectors: ["HDMI", "HDMI"],
+        job_id: jobId, status: "done", kind: "HDMI cable",
         recommendation: "keep", reason: "Both connectors appear intact.", confidence: 0.93,
       });
     }
+    // What the agent chose to record for each kind of item.
+    const facts = {
+      needs_review: { kind: "USB-C cable", fields: [
+        { key: "connectors", label: "Connectors", type: "list", value: ["USB-C", "USB-C"], source: "ai" },
+        { key: "length", label: "Visible length", type: "text", value: "About 1 m", source: "ai" },
+        { key: "condition", label: "Condition", type: "text", value: "Split jacket near one connector", source: "ai" },
+      ] },
+      confirmed: { kind: "HDMI cable", fields: [{ key: "connectors", label: "Connectors", type: "list", value: ["HDMI", "HDMI"], source: "ai" }] },
+    }[status];
+    if (facts) Object.assign(items.at(-1), structuredClone(facts));
     return [{
       id, name: `sample-${index + 1}.svg`, state,
       content_type: "image/svg+xml", size: 0, sha256: "0".repeat(64),
@@ -73,9 +84,9 @@ export function createMockAdapter(requestedFixture = "all", {
     const item = items[0], result = results.get(item.id);
     if (fixture === "review_keep") { result.recommendation = "keep"; result.reason = "Both connectors appear intact."; }
     if (fixture === "review_prior") item.disposition = "keep";
-    if (fixture === "review_human") { result.status = "needs-human"; result.reason = "The other connector is out of frame."; result.cable_type = null; item.name = "Unknown cable"; }
-    if (fixture === "review_dark" || fixture === "review_laptop") { result.status = "needs-human"; result.reason = fixture === "review_dark" ? "The photo is too dark." : "This appears to be laptop internals."; result.cable_type = null; item.name = "Unknown cable"; }
-    if (fixture === "review_unknown") { Object.assign(result, { cable_type: null, connectors: [], length: null, condition_notes: null, recommendation: "undecided", reason: null, confidence: null }); item.name = "Unknown cable"; }
+    if (fixture === "review_human") { result.status = "needs-human"; result.reason = "The other connector is out of frame."; result.kind = null; Object.assign(item, { kind: null, fields: [] }); item.name = "Unknown item"; }
+    if (fixture === "review_dark" || fixture === "review_laptop") { result.status = "needs-human"; result.reason = fixture === "review_dark" ? "The photo is too dark." : "This appears to be laptop internals."; result.kind = null; Object.assign(item, { kind: null, fields: [] }); item.name = "Unknown item"; }
+    if (fixture === "review_unknown") { Object.assign(result, { kind: null, recommendation: "undecided", reason: null, confidence: null }); Object.assign(item, { kind: null, fields: [] }); item.name = "Unknown item"; }
     if (fixture === "review_no_reason") result.reason = null;
   }
   let flushTail = Promise.resolve();
@@ -140,7 +151,7 @@ export function createMockAdapter(requestedFixture = "all", {
               outbox.last_error = null;
               outbox.server_id = outbox.id;
               results.set(item.id, {
-                job_id: crypto.randomUUID(), status: "claimed", connectors: [], recommendation: "undecided",
+                job_id: crypto.randomUUID(), status: "claimed", recommendation: "undecided",
               });
               report.uploaded += 1;
             }
@@ -200,23 +211,46 @@ export function createMockAdapter(requestedFixture = "all", {
     async listBoxes({ q = "" } = {}) {
       return boxes.filter(box => box.label.toLowerCase().includes(q.toLowerCase())).map(boxSnapshot);
     },
-    async createItem({ name, notes, cable_type, box_id } = {}) {
+    async createItem({ name, notes, kind = null, fields = [], box_id } = {}) {
       if (!name?.trim()) throw new Error("Enter a name.");
       if (fixture === "offline") throw new Error("Network unavailable");
       checkBox(box_id);
       const item = {
         id: crypto.randomUUID(), photos: [], status: "draft", disposition: "undecided",
-        created_at: new Date(now()).toISOString(), name, notes, cable_type, box_id,
+        created_at: new Date(now()).toISOString(), name, notes, kind, box_id,
+        fields: fields.map((field) => ({ ...field, source: "owner" })),
       };
       items.unshift(item);
       return structuredClone(item);
+    },
+    async deleteBox(id) {
+      const index = boxes.findIndex((entry) => entry.id === id);
+      if (index < 0) throw new Error("Box not found.");
+      boxes.splice(index, 1);
+      for (const item of items) if (item.box_id === id) item.box_id = null;
+    },
+    async deleteItem(id) {
+      const index = items.findIndex((entry) => entry.id === id);
+      if (index < 0) throw new Error("Item not found.");
+      items.splice(index, 1);
+      const record = records.findIndex((entry) => entry.id === id);
+      if (record >= 0) records.splice(record, 1);
+      for (const box of boxes) box.item_ids = box.item_ids.filter((entry) => entry !== id);
+      results.delete(id);
     },
     async updateItem(id, changes) {
       const item = items.find((entry) => entry.id === id);
       if (!item) throw new Error("Item not found.");
       checkBox(changes.box_id);
-      for (const field of ["name", "notes", "cable_type", "box_id", "disposition", "status", "manual_identification"]) {
+      for (const field of ["name", "notes", "kind", "box_id", "disposition", "status"]) {
         if (Object.hasOwn(changes, field)) item[field] = changes[field];
+      }
+      // Like the server: the owner's list replaces the agent's fields with the same key and adds the rest.
+      if (Object.hasOwn(changes, "fields")) {
+        const mine = new Map(changes.fields.map((field) => [field.key, { ...field, source: "owner" }]));
+        if (!originals.has(id)) originals.set(id, (item.fields || []).filter((field) => field.source === "ai"));
+        const original = originals.get(id);
+        item.fields = [...original.map((field) => mine.get(field.key) ?? field), ...[...mine.values()].filter((field) => !original.some((o) => o.key === field.key))];
       }
       return structuredClone(item);
     },

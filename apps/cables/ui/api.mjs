@@ -9,12 +9,22 @@
  * @property {Photo[]} photos
  * @property {string | null} [name]
  * @property {string | null} [notes]
- * @property {string | null} [cable_type]
+ * @property {string | null} [cable_type] Deprecated: use kind.
+ * @property {string | null} [kind] What the item is, from the AI or the owner.
+ * @property {ItemField[]} [fields] The details to show, in order.
  * @property {ItemStatus} status
  * @property {Disposition} disposition
  * @property {object | null} [manual_identification] Provisional user-entered review facts.
  * @property {string | null} [box_id]
  * @property {string} created_at ISO 8601 date and time.
+ *
+ * @typedef {object} ItemField
+ * @property {string} key
+ * @property {string} label
+ * @property {"text" | "number" | "list"} [type]
+ * @property {string | number | string[] | null} value
+ * @property {string | null} [unit]
+ * @property {"ai" | "owner"} [source]
  *
  * @typedef {object} IdentificationResult
  * @property {string} job_id
@@ -52,7 +62,7 @@
  *
  * @typedef {{data_dir: string, outbox_count: number}} AppInfo
  * @typedef {{uploaded: number, failed: number, remaining: number}} FlushReport
- * @typedef {Pick<Item, "name" | "notes" | "cable_type" | "box_id">} NewItem
+ * @typedef {Pick<Item, "name" | "notes" | "kind" | "box_id"> & {fields?: ItemField[]}} NewItem
  * @typedef {Partial<NewItem & Pick<Item, "disposition" | "status" | "manual_identification">>} ItemChanges
  * @typedef {Pick<Box, "label" | "description">} NewBox
  *
@@ -67,6 +77,8 @@
  * @property {() => Promise<Item[]>} listItems
  * @property {(item: NewItem) => Promise<Item>} createItem
  * @property {(id: string, changes: ItemChanges) => Promise<Item>} updateItem Pass null as box_id to remove membership.
+ * @property {(id: string) => Promise<void>} deleteItem Deletes the item, its photos and its identification job on the server.
+ * @property {(id: string) => Promise<void>} deleteBox Deletes the box. Its items stay and are no longer in a box.
  * @property {(itemId: string) => Promise<IdentificationResult | null>} getIdentification
  * @property {() => Promise<Box[]>} listBoxes
  * @property {(box: NewBox) => Promise<Box>} createBox
@@ -101,7 +113,7 @@ export function createTauriAdapter(invoke) {
   let displayedItems = new Map();
   const attempts = new WeakMap();
   const mapItem = (item, photos = []) => ({ id: item.id, name: item.name, notes: item.notes,
-    cable_type: item.cable_type, box_id: item.box_id, disposition: item.disposition,
+    cable_type: item.cable_type, kind: item.kind ?? null, fields: item.fields ?? [], box_id: item.box_id, disposition: item.disposition,
     created_at: item.created_at, photos, status: item.status === "identification_failed" ? "identification_failed" : ["queued", "claimed"].includes(item.job_status) ? "identifying" : item.result ? "needs_review" : !item.job_status && item.status === "draft" ? "draft" : "identifying",
     job_status: item.job_status ?? null, job_error: item.job_error ?? null,
     ...(localDetails.has(item.id) ? { manual_identification: structuredClone(localDetails.get(item.id)) } : {}) });
@@ -200,8 +212,8 @@ export function createTauriAdapter(invoke) {
       const link = document.createElement("a"); link.href = url; link.download = `cables-label-${layout}.svg`; link.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000); return { saved: true };
     },
-    async createItem({ name, notes, cable_type }) {
-      const item = await serverCall({ method: "POST", path: "/items", body: { name, notes, cable_type } });
+    async createItem({ name, notes, kind, fields }) {
+      const item = await serverCall({ method: "POST", path: "/items", body: { name, notes, kind, ...(fields?.length ? { fields } : {}) } });
       serverItems = [item, ...serverItems];
       const mapped = mapItem(item); displayedItems.set(item.id, mapped); return mapped;
     },
@@ -213,7 +225,7 @@ export function createTauriAdapter(invoke) {
       return mapped;
     },
     async updateItem(id, changes) {
-      const body = Object.fromEntries(["name", "notes", "cable_type", "disposition", "box_id"]
+      const body = Object.fromEntries(["name", "notes", "kind", "fields", "disposition", "box_id"]
         .filter(field => Object.hasOwn(changes, field) && changes[field] !== undefined)
         .map(field => [field, changes[field]]));
       let item = serverItems.find(entry => entry.id === id);
@@ -228,13 +240,21 @@ export function createTauriAdapter(invoke) {
       displayedItems.set(id, mapped);
       return mapped;
     },
+    async deleteBox(id) {
+      await serverCall({ method: "DELETE", path: `/boxes/${id}` });
+      serverItems = serverItems.map(entry => entry.box_id === id ? { ...entry, box_id: null } : entry);
+      for (const [itemId, item] of displayedItems) if (item.box_id === id) displayedItems.set(itemId, { ...item, box_id: null });
+    },
+    async deleteItem(id) {
+      await serverCall({ method: "DELETE", path: `/items/${id}` });
+      serverItems = serverItems.filter(entry => entry.id !== id);
+      displayedItems.delete(id); localDetails.delete(id);
+    },
     async getIdentification(itemId) {
       const result = serverItems.find(item => item.id === itemId)?.result;
       if (!result) return null;
       return { job_id: result.job_id, status: result.status === "needs_human" ? "needs-human" : "done",
-        cable_type: result.cable?.type ?? null, connectors: result.cable?.connectors ?? [],
-        length: result.cable?.visible_length_cm == null ? null : `${result.cable.visible_length_cm} cm`,
-        standard: result.cable?.likely_standard ?? null, condition_notes: result.cable?.condition_notes ?? null,
+        kind: result.kind ?? result.cable?.type ?? null,
         recommendation: result.recommendation?.action ?? "undecided", reason: result.needs_human_reason || result.recommendation?.reason || null,
         needs_human_reason: result.needs_human_reason ?? null,
         confidence: result.confidence ?? null, needs_human: result.needs_human ?? false };
@@ -255,6 +275,7 @@ export function itemFromOutbox(record) {
     photos: [],
     status: "draft",
     disposition: "undecided",
+    outbox_only: true,
   };
 }
 

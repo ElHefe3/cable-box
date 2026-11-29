@@ -12,7 +12,33 @@
       "description": "identified: the agent produced an answer. needs_human: the agent could not tell and asks the owner to fill in details.",
       "enum": ["identified", "needs_human"]
     },
+    "kind": {
+      "description": "What the thing is, in a few words, for example XLR audio cable, camera remote, paperback book, cordless drill. Anything a household might keep or recycle is valid, not only cables.",
+      "type": ["string", "null"], "maxLength": 80
+    },
+    "fields": {
+      "description": "The facts worth recording for this kind of thing, chosen by the agent. A cable gets connectors and length; a book gets title and author. Keep it to what the photo supports: at most a dozen fields, most useful first. Omit a field rather than guess; use a null value only when the field matters but the photo does not show it.",
+      "type": "array", "maxItems": 20,
+      "items": {
+        "type": "object", "additionalProperties": false, "required": ["key", "label"],
+        "properties": {
+          "key": { "description": "Stable lowercase identifier, for example connectors, brand, model, length.", "type": "string", "pattern": "^[a-z][a-z0-9_]{0,39}$" },
+          "label": { "description": "What the owner sees, in plain words.", "type": "string", "minLength": 1, "maxLength": 40 },
+          "type": { "description": "text (default), number (with an optional unit) or list (several short values).", "enum": ["text", "number", "list"] },
+          "value": {
+            "oneOf": [
+              { "type": "null" },
+              { "type": "string", "maxLength": 300 },
+              { "type": "number" },
+              { "type": "array", "maxItems": 12, "items": { "type": "string", "maxLength": 80 } }
+            ]
+          },
+          "unit": { "description": "For a number, for example cm, kg, W.", "type": ["string", "null"], "maxLength": 12 }
+        }
+      }
+    },
     "cable": {
+      "description": "Older results only. New results use kind and fields.",
       "type": "object",
       "additionalProperties": false,
       "properties": {

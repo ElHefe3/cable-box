@@ -162,3 +162,17 @@ main {
 .items-list, .items-list .rows { gap: var(--space-2); }
 .items-list .cables-row { padding: var(--space-2); }
 .items-list .cables-row__body { gap: 0; }
+
+/* Swipe left to delete, long press to select several. */
+.rows li.swipe { position: relative; overflow: hidden; border-radius: var(--radius-control); }
+.swipe__bg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-end; padding-inline: var(--space-4); background: var(--color-danger-text); color: var(--color-danger-bg); font-weight: var(--weight-strong); }
+.rows li.swipe > .cables-row { position: relative; touch-action: pan-y; transition: transform 0.18s ease; }
+.rows li.swipe > .cables-row.dragging { transition: none; }
+.rows li.swipe.armed .swipe__bg { text-decoration: underline; }
+.items-list .cables-row[data-deletable] { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.selection-bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-2); background: var(--color-raised); border: 1px solid var(--color-line); border-radius: var(--radius-control); }
+.selection-bar > span { flex: 1 1 auto; font-weight: var(--weight-strong); }
+.select-mark { flex: none; inline-size: 1.5rem; block-size: 1.5rem; display: grid; place-items: center; border: 2px solid var(--color-control); border-radius: 50%; font-weight: var(--weight-strong); }
+.cables-row[aria-pressed="true"] { background: var(--color-raised); border-color: var(--color-accent); }
+.cables-row[aria-pressed="true"] .select-mark { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+@media (prefers-reduced-motion: reduce) { .rows li.swipe > .cables-row { transition: none; } }

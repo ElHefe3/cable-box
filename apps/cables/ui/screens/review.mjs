@@ -23,8 +23,9 @@
       saved = await api.updateItem(saved.id, { status: previous.status, disposition: previous.disposition });
       previous = null;
     },
-    async saveDetails(details) {
-      saved = await api.updateItem(saved.id, { manual_identification: details });
+    // The owner's corrections: what it is, notes, and the fields they changed or added.
+    async saveDetails({ kind, notes, fields }) {
+      saved = await api.updateItem(saved.id, { kind, notes, fields });
     },
   };
 }

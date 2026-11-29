@@ -27,7 +27,7 @@ async function request(path, options = {}) {
 }
 const failure = error => ({ isError: true, content: [{ type: 'text', text: error.message }] });
 server.registerTool('claim_jobs', {
-  description: 'Claim up to 10 queued jobs and retrieve their photos for identification. Each job starts with a "Job ID" line followed by its main photo; an item may have up to three more photos (for example the other end of a cable), each announced by a line saying which job and photo number it is. Judge the cable from all of them together.',
+  description: 'Claim up to 10 queued jobs and retrieve their photos for identification. Each job starts with a "Job ID" line followed by its main photo; an item may have up to three more photos (for example the other end of a cable), each announced by a line saying which job and photo number it is. Judge the item from all of them together. It can be any household thing, not only a cable.',
   inputSchema: { limit: z.number().int().min(1).max(10).default(5) }
 }, async ({ limit }) => {
   const claimed = [];
@@ -63,7 +63,7 @@ server.registerTool('claim_jobs', {
   }
 });
 server.registerTool('submit_result', {
-  description: 'Submit a result for a claimed job. Result requires job_id and status (identified or needs_human); optional cable has type (text), connectors (a list of text, one per visible end), visible_length_cm (a number or null), markings (one text string or null, not a list), likely_standard (text or null) and condition_notes (text or null); recommendation has action (keep, recycle or undecided) and reason; confidence is 0..1, and needs_human and needs_human_reason may be supplied. Unknown is valid: omit unknown facts or use null where allowed. Set status to needs_human when unsure. The API validates the full contract and returns errors you can fix and resubmit.',
+  description: 'Submit a result for a claimed job. The item can be any household thing a person might keep or recycle, not only a cable. Result requires job_id and status (identified or needs_human). Set kind to what the thing is in a few words (for example "XLR audio cable", "camera remote", "paperback book"). Set fields to the facts worth recording for that kind, most useful first, at most a dozen: each field has key (lowercase letters, digits and underscores, starting with a letter), label (plain words for the owner), type (text, number or list; text if omitted), value (text, a number, a list of short texts, or null) and unit (for a number, for example cm). For a cable use fields such as connectors (list, one entry per visible end), length (number, cm), standard and condition; for a book use title, author and edition; for a remote use brand, model and what it controls. Choose fields the photo can support; omit a field rather than guess, and use a null value only when the field matters but is not visible. Do not use the older cable object. recommendation has action (keep, recycle or undecided) and reason; confidence (0..1) is how sure you are of the identification; needs_human and needs_human_reason may be supplied. Set status to needs_human when the photo does not show enough or the item is hard to tell. The API validates the full contract and returns errors you can fix and resubmit.',
   inputSchema: { job_id: z.string().min(1), result: z.record(z.string(), z.unknown()) }
 }, async ({ job_id, result }) => {
   try {
@@ -81,7 +81,7 @@ server.registerTool('release_job', {
   } catch (error) { return failure(error); }
 });
 server.registerTool('fail_job', {
-  description: 'Mark a claimed job as failed when the photo cannot be identified by anyone, for example it is corrupt or not a photo of a cable at all. Give a short reason the owner will read. Prefer submit_result with status needs_human when the photo is fine but you are unsure; use release_job when you simply cannot finish.',
+  description: 'Mark a claimed job as failed when the photo cannot be identified by anyone, for example it is corrupt or not a photo of an item at all. Give a short reason the owner will read. Prefer submit_result with status needs_human when the photo is fine but you are unsure; use release_job when you simply cannot finish.',
   inputSchema: { job_id: z.string().min(1), reason: z.string().min(1).max(300) }
 }, async ({ job_id, reason }) => {
   try {

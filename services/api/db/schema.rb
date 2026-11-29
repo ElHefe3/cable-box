@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_130000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -82,6 +82,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_130000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "box_id"
+    t.string "kind"
+    t.jsonb "details", default: [], null: false
     t.index ["box_id"], name: "index_items_on_box_id"
     t.index ["idempotency_key"], name: "index_items_on_idempotency_key", unique: true
   end

@@ -1,6 +1,7 @@
 import { filterItems } from "./items.mjs";
 import { dispositions, statusChip } from "../components/status.mjs";
 import { itemDisplayStatus } from "../api.mjs";
+import { renderFields, searchText } from "../fields.mjs";
 
 export const screenTitles = {
   items: "Items",
@@ -9,10 +10,10 @@ export const screenTitles = {
   uploads: "Uploads and identification",
   settings: "Settings",
   pair: "Server pairing",
-  review: "Review cable",
+  review: "Review item",
   item: "Item details",
-  manual: "Cable details",
-  photo: "Cable photo",
+  manual: "Edit details",
+  photo: "Photo",
   box: "Box details",
   "create-box": "Create box",
   "manage-box": "Manage box items",
@@ -91,12 +92,56 @@ function row(name, id, title, description, status, thumbnail) {
   return button;
 }
 
-function itemList(items, displayStatus, boxes = []) {
-  return list(items.map((item) => row(
+// Rows that can be deleted carry data-deletable (main.js looks for it). While selecting they show a check
+// mark and aria-pressed; otherwise they get a red strip behind them that a swipe uncovers.
+function selectable(entry, id, { selecting, picked }) {
+  entry.dataset.deletable = "";
+  if (!selecting) return;
+  const on = picked.has(id);
+  entry.setAttribute("aria-pressed", String(on));
+  const mark = element("span", "select-mark", on ? "\u2713" : ""); mark.setAttribute("aria-hidden", "true");
+  entry.prepend(mark);
+}
+
+function swipeable(ul, selecting) {
+  if (selecting) return ul;
+  for (const li of ul.children) {
+    if (!Object.hasOwn(li.firstElementChild.dataset, "deletable")) continue;
+    li.classList.add("swipe");
+    const backing = element("span", "swipe__bg", "Delete"); backing.setAttribute("aria-hidden", "true");
+    li.prepend(backing);
+  }
+  return ul;
+}
+
+function selectButton(selecting) {
+  const select = element("button", "cables-button", selecting ? "Done" : "Select");
+  select.type = "button"; select.dataset.toggleSelect = ""; select.dataset.focus = "select-toggle"; select.setAttribute("aria-pressed", String(selecting));
+  return select;
+}
+
+function selectionBar(picked, connection) {
+  const bar = element("div", "selection-bar");
+  const count = element("span", "", picked.size ? `${picked.size} selected` : "Tap to select"); count.setAttribute("role", "status"); count.setAttribute("aria-live", "polite");
+  const remove = element("button", "cables-button cables-button--danger", picked.size ? `Delete (${picked.size})` : "Delete");
+  remove.type = "button"; remove.dataset.deleteSelected = ""; remove.dataset.focus = "delete-selected";
+  remove.disabled = !picked.size || connection !== "connected" || !navigator.onLine;
+  const cancel = element("button", "cables-button", "Cancel"); cancel.type = "button"; cancel.dataset.cancelSelect = ""; cancel.dataset.focus = "cancel-select";
+  bar.append(count, remove, cancel);
+  return bar;
+}
+
+function itemList(items, displayStatus, boxes = [], { selecting = false, picked = new Set() } = {}) {
+  const ul = list(items.map((item) => {
+    const entry = row(
     ["needs_review", "identification_failed"].includes(item.status) ? "review" : "item",
-    item.id, item.name || "Unknown cable", `${item.box_id ? `In box ${boxes?.find(box => box.id === item.box_id)?.label || "Unknown"}` : "Not in a box"} · ${item.status === "identification_failed" ? (item.job_error || "Identification did not finish. Open to retry or sort manually.") : `Disposition · ${dispositions[item.disposition]}`}`,
-    displayStatus(item), photo(item, "thumb"),
-  )));
+    item.id, item.name || "Unknown item", `${item.box_id ? `In box ${boxes?.find(box => box.id === item.box_id)?.label || "Unknown"}` : "Not in a box"} · ${item.status === "identification_failed" ? (item.job_error || "Identification did not finish. Open to retry or sort manually.") : `Disposition · ${dispositions[item.disposition]}`}`,
+    displayStatus(item), photo(item, "thumb"));
+    // Only items that exist on the server can be deleted.
+    if (!item.outbox_only) selectable(entry, item.id, { selecting, picked });
+    return entry;
+  }));
+  return swipeable(ul, selecting);
 }
 
 function card(title, message) {
@@ -106,7 +151,7 @@ function card(title, message) {
   return panel;
 }
 
-export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly, filters = {}, identification, connection, offline, lastUpdated, filtersOpen = false, searches = {}, itemResults, boxResults, searchOffline }) {
+export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly, filters = {}, identification, connection, offline, lastUpdated, filtersOpen = false, searches = {}, itemResults, boxResults, searchOffline, selecting = false, selected: picked = new Set(), notice = "" }) {
   const content = element("div", name === "items" ? "stack items-list" : "stack");
   const outboxById = new Map(outbox?.map((record) => [record.id, record]));
   const displayStatus = (item) => itemDisplayStatus(item, outboxById.get(item.id));
@@ -127,7 +172,9 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
     const refresh = element("button", "cables-icon-button", "\u21bb");
     refresh.type = "button"; refresh.dataset.refresh = ""; refresh.dataset.focus = "refresh"; refresh.setAttribute("aria-label", "Refresh");
     const add = route("manual", "Add"); add.setAttribute("aria-label", "Add item without a photo");
-    toolbar.append(toggle, refresh, add); content.append(toolbar);
+    toolbar.append(toggle, selectButton(selecting), refresh, add); content.append(toolbar);
+    if (selecting) content.append(selectionBar(picked, connection));
+    if (notice) { const note = element("p", "cables-copy", notice); note.setAttribute("role", "status"); content.append(note); }
     if (itemsError) {
       const error = card("Couldn’t load items", "The server could not be reached. Photos on this phone are shown below.");
       const retry = element("button", "cables-button", "Try again"); retry.type = "button"; retry.dataset.refresh = "";
@@ -147,61 +194,75 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
         select.value = filters[key] || ""; select.dataset.focus = `filter-${key}`; if (select.value) selected.push(`${label}: ${select.selectedOptions[0].textContent}`); field.append(caption, select); controls.append(field);
       }
       const query = (searches.items || "").trim().toLowerCase();
-      const local = filterItems(items || [], outbox, filters).filter(item => !query || [item.name, item.notes, item.cable_type].some(value => value?.toLowerCase().includes(query)));
+      const local = filterItems(items || [], outbox, filters).filter(item => !query || searchText(item).includes(query));
       const filtered = itemResults ?? local;
       const count = element("p", "cables-muted", `${filtered.length} ${filtered.length === 1 ? "result" : "results"}, ${lastUpdated ? `updated ${lastUpdated.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}` : "not updated yet"}${searchOffline ? " ? Searching items already on this phone" : ""}`); count.setAttribute("role", "status"); count.setAttribute("aria-live", "polite");
       content.append(controls);
       if (selected.length) content.append(element("p", "cables-muted filter-summary", selected.join(", ")));
       if (items?.length || searches.items || filters.status || filters.disposition || filters.boxId) {
-        content.append(count, filtered.length ? itemList(filtered, displayStatus, boxes) : card("No matching items", query ? `No results for \u201c${searches.items}\u201d. Clear search to see more.` : "Change the filters or clear search to see more items."));
+        content.append(count, filtered.length ? itemList(filtered, displayStatus, boxes, { selecting, picked }) : card("No matching items", query ? `No results for \u201c${searches.items}\u201d. Clear search to see more.` : "Change the filters or clear search to see more items."));
       } else if (itemsError) { /* The error above remains visible. */ }
       else if (!items) content.append(card("Loading items", "Checking for saved photos."));
-      else content.append(card(localOnly ? "No photos on this phone" : "No items yet", "Take a photo to add a cable."));
+      else content.append(card(localOnly ? "No photos on this phone" : "No items yet", "Take a photo to add an item."));
     }
   } else if (name === "boxes") {
     const actions = element("div", "cables-flow");
     const create = route("create-box", "Create box");
     create.disabled = offline || connection !== "connected" || !navigator.onLine;
-    actions.append(route("scan", "Scan box QR"), create);
+    actions.append(route("scan", "Scan box QR"), create, selectButton(selecting));
     if (create.disabled) content.append(element("p", "cables-muted", "Needs a connection to get the box code"));
     content.append(actions);
+    if (selecting) content.append(selectionBar(picked, connection));
+    if (notice) { const note = element("p", "cables-copy", notice); note.setAttribute("role", "status"); content.append(note); }
     const query = (searches.boxes || "").trim().toLowerCase();
     const found = boxResults ?? boxes?.filter(box => !query || box.label.toLowerCase().includes(query));
     const count = element("p", "cables-muted", `${found?.length || 0} ${(found?.length || 0) === 1 ? "result" : "results"}${searchOffline ? " ? Searching boxes already on this phone" : ""}`); count.setAttribute("role", "status"); count.setAttribute("aria-live", "polite"); content.append(count);
     if (found?.length) {
-      content.append(list(found.map((entry) => row("box", entry.id, entry.label, entry.code))));
+      content.append(swipeable(list(found.map((entry) => {
+        const line = row("box", entry.id, entry.label, `${entry.code} \u00b7 ${entry.item_ids?.length ?? 0} ${entry.item_ids?.length === 1 ? "item" : "items"}`);
+        selectable(line, entry.id, { selecting, picked });
+        return line;
+      })), selecting));
     } else {
       content.append(boxes ? card(query ? "No matching boxes" : "No boxes yet", query ? `No results for “${searches.boxes}”. Clear search to see more.` : "") : card("Box inventory unavailable", ""));
     }
   } else if (name === "review" || name === "item") {
     if (!item) return card("Item unavailable", "Go back to the list to open another item.");
-    const detail = card(item.name || "Unknown cable", `Disposition · ${dispositions[item.disposition]}`);
+    const detail = card(item.name || "Unknown item", `Disposition · ${dispositions[item.disposition]}`);
     detail.append(statusChip(displayStatus(item)));
     if (!item.photos?.length) detail.append(element("p", "cables-muted", "This item has no photo. You can add one later using Add another photo."));
-    const image = photo(item, "photo", "Illustrated cable placeholder");
+    const image = photo(item, "photo", "Illustrated item placeholder");
     if (image) detail.append(image, route("photo", "View photo", { id }));
     if (name === "review") {
       detail.append(element("p", "cables-muted", "Review decisions are not available yet."));
     }
     if (name === "item") {
-      const facts = element("dl", "review-facts");
-      for (const [label, value] of [["Cable type", item.manual_identification?.cable_type || item.cable_type || identification?.cable_type], ["Connectors", item.manual_identification?.connectors || identification?.connectors?.join(" to ")], ["Length", item.manual_identification?.length || identification?.length], ["Standard", item.manual_identification?.standard || identification?.standard], ["Condition", item.manual_identification?.condition_notes || identification?.condition_notes], ["Notes", item.notes]]) {
-        facts.append(element("dt", "", label), element("dd", "", value || "Unknown"));
-      }
+      const kind = item.kind || identification?.kind;
+      if (kind) detail.append(element("p", "cables-copy", `Kind · ${kind}`));
+      const facts = renderFields(item.fields);
+      if (item.notes) facts.append(element("dt", "", "Notes"), element("dd", "", item.notes));
       detail.append(facts);
-      if (item.manual_identification) detail.append(element("p", "cables-muted", "Saved on this phone only"));
+      if (!item.fields?.length && !item.notes) detail.append(element("p", "cables-muted", "No details yet. Edit details to add some."));
+      else if (item.fields?.some(field => field.source === "ai")) detail.append(element("p", "cables-muted", "Details marked by the AI are suggestions. Edit any that are wrong."));
       const result = card("Identification", identification ? (identification.reason || `Status: ${identification.status}`) : "No identification result yet.");
       if (identification?.recommendation && identification.recommendation !== "undecided") result.append(element("p", "cables-copy", `Suggested: ${identification.recommendation}`));
       content.append(detail, result);
-      if (item.status === "confirmed") result.append(route("review", "Review cable", { id }));
+      if (item.status === "confirmed") result.append(route("review", "Review item", { id }));
       result.append(route("manual", "Edit details", { id }));
+      if (!item.outbox_only) {
+        const remove = element("button", "cables-button cables-button--danger", "Delete item");
+        remove.type = "button"; remove.dataset.deleteItem = id; remove.dataset.focus = `delete:${id}`;
+        remove.disabled = connection !== "connected" || !navigator.onLine;
+        content.append(remove);
+        if (remove.disabled) content.append(element("p", "cables-muted", "Deleting needs a connection to the server"));
+      }
       result.append(element("p", "cables-copy", `Box: ${boxes?.find(entry => entry.id === item.box_id)?.label || "No box"}`), route("move-item", item.box_id ? "Move or remove from box" : "Add to box", { id }));
       return content;
     }
     detail.append(route("manual", "Edit details", { id }));
     content.append(detail);
   } else if (name === "photo") {
-    const image = item && photo(item, "photo", "Illustrated cable placeholder");
+    const image = item && photo(item, "photo", "Illustrated item placeholder");
     content.append(image ?? card("Photo unavailable", ""));
   } else if (name === "box" || name === "manage-box" || name === "label") {
     if (!box) return card("Box unavailable", "Go back to the boxes list.");
@@ -209,14 +270,19 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
     if (name === "box") {
       detail.append(route("label", "QR label", { id }), route("add-items", "Add items", { id }));
       content.append(detail);
+      const removeBox = element("button", "cables-button cables-button--danger", "Delete box");
+      removeBox.type = "button"; removeBox.dataset.deleteBox = id; removeBox.dataset.focus = `delete-box:${id}`;
+      removeBox.disabled = connection !== "connected" || !navigator.onLine;
+      content.append(removeBox);
+      if (removeBox.disabled) content.append(element("p", "cables-muted", "Deleting needs a connection to the server"));
       const members = items?.filter((entry) => box.item_ids.includes(entry.id));
       if (members?.length) {
         for (const member of members) {
-          const panel = card(member.name || "Unknown cable", `Disposition · ${dispositions[member.disposition]}`);
+          const panel = card(member.name || "Unknown item", `Disposition · ${dispositions[member.disposition]}`);
           panel.append(statusChip(displayStatus(member)), route(member.status === "needs_review" ? "review" : "item", "View item", { id: member.id }), route("move-item", "Move or remove", { id: member.id }));
           content.append(panel);
         }
-      } else content.append(card("No cables in this box", ""));
+      } else content.append(card("No items in this box", ""));
     } else if (name === "manage-box") {
       detail.append(route("add-items", "Add items", { id }), route("move-item", "Move to box", { id }),
         route("remove-item", "Remove from box", { id }));
