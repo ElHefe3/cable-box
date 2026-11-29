@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 jobs:
-  mcp: {name: MCP tests, runs-on: ubuntu-latest, steps: [{uses: actions/checkout@v4}, {uses: actions/setup-node@v7, with: {node-version: 22}}, {run: 'cd services/mcp && npm ci && npm test'}]}
+  mcp: {name: MCP tests, runs-on: ubuntu-latest, steps: [{uses: actions/checkout@v7}, {uses: actions/setup-node@v7, with: {node-version: 22}}, {run: 'cd services/mcp && npm ci && npm test'}]}
   api:
     name: API tests and contracts
     runs-on: ubuntu-latest
@@ -25,7 +25,7 @@ jobs:
       run:
         working-directory: services/api
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.4"
@@ -38,7 +38,7 @@ jobs:
     name: App UI tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -49,14 +49,14 @@ jobs:
     name: App core (Rust) tests
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
       - run: cargo test --manifest-path apps/cables/src-tauri/Cargo.toml
   image:
     name: API image builds
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker build -f deploy/Containerfile -t cables-api:ci .
       - name: The image boots (loads the app and the contract schema)
         run: >
