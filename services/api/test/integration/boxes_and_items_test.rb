@@ -152,4 +152,16 @@ class BoxesAndItemsTest < ActionDispatch::IntegrationTest
     delete "/boxes/#{SecureRandom.uuid}", headers: device
     assert_response :not_found
   end
+
+  test "the owner can decide keep, sell, donate, recycle or discard, and nothing else" do
+    upload
+    id = response.parsed_body["id"]
+    %w[keep sell donate recycle discard undecided].each do |value|
+      patch "/items/#{id}", params: { disposition: value }.to_json, headers: device.merge("Content-Type" => "application/json")
+      assert_response :success, value
+      assert_equal value, response.parsed_body["disposition"]
+    end
+    patch "/items/#{id}", params: { disposition: "list_on_marketplace" }.to_json, headers: device.merge("Content-Type" => "application/json")
+    assert_response :unprocessable_entity
+  end
 end

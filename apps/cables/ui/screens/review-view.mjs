@@ -72,7 +72,14 @@ export function mountReview(review, main, actions, { offline, onChange, heading,
     if (message) { const p = node('p', 'cables-copy', message); p.setAttribute('role', 'status'); actions.append(p); }
     if (review.canUndo) { const undo = button('Undo', () => write('undo')); undo.disabled = busy || !connected(); actions.append(undo); }
     else {
-      for (const [label, value] of [['Keep', 'keep'], ['Recycle', 'recycle'], [suggestion ? 'Reject suggestion' : item.disposition === 'undecided' ? 'Leave undecided' : 'Finish review', null]]) { const b = button(label, () => write(value)); b.disabled = busy || !connected(); actions.append(b); }
+      // Keep and Recycle are the two common calls; the other outcomes sit behind one line so the screen stays short.
+      const more = document.createElement('details'); more.className = 'more-outcomes';
+      const summary = document.createElement('summary'); summary.textContent = 'Other outcomes'; more.append(summary);
+      for (const [label, value] of [['Keep', 'keep'], ['Sell', 'sell'], ['Donate', 'donate'], ['Recycle', 'recycle'], ['Discard', 'discard'], [suggestion ? 'Reject suggestion' : item.disposition === 'undecided' ? 'Leave undecided' : 'Finish review', null]]) {
+        const b = button(label, () => write(value)); b.disabled = busy || !connected();
+        if (['sell', 'donate', 'discard'].includes(value)) { const row = document.createElement('div'); row.className = 'cables-flow'; if (!more.lastElementChild?.classList.contains('cables-flow')) more.append(row); more.lastElementChild.append(b); } else actions.append(b);
+      }
+      actions.append(more);
     }
     if (!connected()) actions.append(node('p', 'cables-muted', 'Connect to save changes'));
   }
@@ -80,7 +87,7 @@ export function mountReview(review, main, actions, { offline, onChange, heading,
     busy = true; message = 'Saving decision…'; render();
     try {
       if (value === 'undo') { await review.undo(); message = 'Decision undone'; heading.focus(); }
-      else { await review.decide(value); message = value === 'keep' ? 'Marked to keep' : value === 'recycle' ? 'Marked for recycling' : suggestionFor() ? `Suggestion rejected. Disposition is still ${review.item.disposition}.` : 'Review finished'; }
+      else { await review.decide(value); message = { keep: 'Marked to keep', sell: 'Marked to sell', donate: 'Marked to donate', recycle: 'Marked for recycling', discard: 'Marked to discard' }[value] ?? suggestionFor() ? `Suggestion rejected. Disposition is still ${review.item.disposition}.` : 'Review finished'; }
       onChange(review.item);
     } catch (error) { message = 'Could not save. Check your connection and try again.'; }
     busy = false; render();
