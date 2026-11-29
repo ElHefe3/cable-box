@@ -195,7 +195,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       back.hidden = !canBack;
       const fullscreen = overlay && !["uploads", "settings"].includes(frame.name);
       back.setAttribute("aria-label", fullscreen ? "Close" : "Back");
-      back.textContent = fullscreen ? "×" : "←";
+      back.replaceChildren(icon(fullscreen ? "close" : "back")); back.setAttribute("aria-label", fullscreen ? "Close" : "Back");
       settings.hidden = fullscreen || frame.name === "settings";
       tabs.hidden = fullscreen;
       for (const button of tabs.querySelectorAll("[data-tab]")) {

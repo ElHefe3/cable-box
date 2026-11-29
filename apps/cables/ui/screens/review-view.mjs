@@ -114,10 +114,8 @@ export function mountReview(review, main, actions, { offline, onChange, heading,
         b.addEventListener('click', () => write(value)); b.disabled = busy || !connected();
         grid.append(b);
       }
-      const later = button(suggestion ? 'Not sure' : item.disposition === 'undecided' ? 'Leave undecided' : 'Finish review', () => write(null));
-      later.classList.add('cables-button--quiet'); later.disabled = busy || !connected();
       if (review.canUndo) { const undo = button('Undo', () => write('undo')); undo.classList.add('cables-button--quiet'); undo.disabled = busy || !connected(); actions.append(grid, undo); }
-      else actions.append(grid, later);
+      else actions.append(grid);
     }
     if (!connected()) actions.append(node('p', 'cables-muted', 'Connect to save changes'));
   }
