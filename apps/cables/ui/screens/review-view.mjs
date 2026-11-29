@@ -1,4 +1,4 @@
-﻿import { renderFields, createFieldsEditor } from '../fields.mjs';
+﻿import { renderFields, createFieldsEditor, itemTitle } from '../fields.mjs';
 
 const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const button = (label, action) => { const b = node('button', 'cables-button', label); b.type = 'button'; b.addEventListener('click', action); return b; };
@@ -46,7 +46,7 @@ export function mountReview(review, main, actions, { offline, onChange, heading,
       if (message) { const p = node('p', 'cables-copy', message); p.setAttribute('role', 'status'); stack.append(p); } return;
     }
     if (!connected()) stack.append(node('p', 'cables-muted', 'Offline · Connect to save changes'));
-    const item = review.item, top = card(item.name || 'Unknown item');
+    const item = review.item, top = card(itemTitle(item));
     top.append(node('p', 'cables-copy', `${item.status === 'confirmed' ? 'Reviewed' : 'Needs review'} · Disposition · ${item.disposition}`));
     if (item.photos?.[0]?.url) { const image = node('img', 'review-photo'); image.src = item.photos[0].url; image.alt = 'Illustrated item placeholder'; top.append(image, button('View photo', () => { mode = 'photo'; render(); })); }
     stack.append(top);

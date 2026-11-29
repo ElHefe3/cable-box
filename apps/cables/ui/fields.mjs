@@ -9,6 +9,9 @@ const node = (tag, className, text) => {
   return element;
 };
 
+/** What to call an item: the owner's name, else what the agent says it is, else Unknown item. */
+export const itemTitle = (item, fallback = 'Unknown item') => item?.name?.trim() || item?.kind?.trim() || fallback;
+
 export const MAX_FIELDS = 20;
 
 /** The value as the owner reads it. Unknown is a normal answer, so it is shown, not hidden. */

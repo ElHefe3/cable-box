@@ -1,3 +1,4 @@
+import { itemTitle } from "../fields.mjs";
 export function createBoxes(api, connected) {
   function requireConnection() {
     if (!connected()) throw new Error('Needs a connection to get the box code');
@@ -49,11 +50,11 @@ export function mountBoxes(frame, model, service, { refresh, back, open, connect
   } else if (frame.name === 'add-items') {
     content.append(el('p', `Choose an item to add to ${box?.label || 'this box'}. Items in another box will be moved.`));
     const available = model.items?.filter(i => i.box_id !== frame.id) || [];
-    for (const entry of available) content.append(button(`${entry.name || 'Unknown item'} · ${model.boxes?.find(b => b.id === entry.box_id)?.label || 'No box'}`, () => service.assign(entry.id, frame.id)));
+    for (const entry of available) content.append(button(`${itemTitle(entry)} · ${model.boxes?.find(b => b.id === entry.box_id)?.label || 'No box'}`, () => service.assign(entry.id, frame.id)));
     if (!available.length) content.append(el('p', 'No other items available.'));
     content.append(message);
   } else if (frame.name === 'move-item') {
-    content.append(el('p', `Choose a box for ${item?.name || 'Unknown item'}.`));
+    content.append(el('p', `Choose a box for ${itemTitle(item)}.`));
     if (item?.box_id) content.append(button('No box · Remove from box', () => service.assign(frame.id, null)));
     for (const entry of model.boxes || []) if (entry.id !== item?.box_id) content.append(button(entry.label, () => service.assign(frame.id, entry.id)));
     if (!model.boxes?.length) content.append(el('p', 'No boxes yet. Create a box first.'));

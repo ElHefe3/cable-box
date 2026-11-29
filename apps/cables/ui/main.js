@@ -9,7 +9,7 @@ import { mountLabel, mountScanner } from './screens/label-scan.mjs';
 import { labelSvg } from './label.mjs';
 import { captureTools } from "./screens/spike.mjs";
 import { createRefreshSchedule } from "./refresh.mjs";
-import { createFieldsEditor } from "./fields.mjs";
+import { createFieldsEditor, itemTitle } from "./fields.mjs";
 import { createPhotoVisit } from './screens/photos.mjs';
 import { reviewSignature } from './review-signature.mjs';
 
@@ -412,7 +412,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     photoVisit = undefined;
     const bar = document.createElement("div"); bar.className = "undo-bar"; bar.setAttribute("role", "status");
     const text = document.createElement("span");
-    text.textContent = ids.length === 1 ? `Deleted ${items[0]?.name || "item"}` : `Deleted ${ids.length} items`;
+    text.textContent = ids.length === 1 ? `Deleted ${itemTitle(items[0], "item")}` : `Deleted ${ids.length} items`;
     const button = document.createElement("button"); button.type = "button"; button.className = "cables-button"; button.textContent = "Undo";
     button.onclick = undoDelete;
     bar.append(text, button); document.body.append(bar);
