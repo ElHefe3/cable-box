@@ -29,9 +29,9 @@ flowchart LR
 
 These are the app's own screens, rendered from the real UI code against a mocked core with invented sample data and a placeholder drawing. The same screens run on a real phone against a real server. The app opens with a short animated splash, and filter drop-downs open as a themed sheet.
 
-| Items | Filters | Review | Box label |
+| Items | Filters | Item | Box label |
 | --- | --- | --- | --- |
-| <img src="docs/design/screens/items-compact/collapsed-360x800-dark.png" width="200" alt="Items list with summary and search"> | <img src="docs/design/screens/items-compact/filters-open-360x800-dark.png" width="200" alt="Items list with the filter panel open"> | <img src="docs/design/screens/review/review-360x800-dark.png" width="200" alt="Item screen with an AI suggestion and the reason"> | <img src="docs/design/screens/box-qr/label-360x800-dark.png" width="200" alt="Printable box label with a QR code"> |
+| <img src="docs/design/screens/items-compact/collapsed-360x800-dark.png" width="200" alt="Items list with summary and search"> | <img src="docs/design/screens/items-compact/filters-open-360x800-dark.png" width="200" alt="Items list with the filter panel open"> | <img src="docs/design/screens/photos/review-360x800-dark.png" width="200" alt="Item screen with photos and the outcome buttons"> | <img src="docs/design/screens/box-qr/label-360x800-dark.png" width="200" alt="Printable box label with a QR code"> |
 
 The suggestion never acts by itself: nothing changes until you choose an outcome yourself.
 
