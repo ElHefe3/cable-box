@@ -1,16 +1,16 @@
 # Cable box
 
-Part of the declutter workspace, a set of tools for getting rid of physical clutter. This project identifies cables from photos, helps decide which to keep and which to recycle, and labels boxes of cables with QR codes.
+Part of the declutter workspace, a set of tools for getting rid of physical clutter. This project helps a family work through inherited household goods: photograph things now, let an AI agent identify them, decide later what to keep, sell, donate, recycle or discard, and label boxes with QR codes.
 
-**Status: early build.** The server, the MCP server and the phone core run and are tested. A photo uploaded by a paired phone becomes a job, an agent identifies it through MCP and the result comes back, checked end to end against a real API. The Android screens run on a mocked core in a browser and are being connected to the server. Nothing has yet run the full loop on a real phone with a real model. The design is in [docs/adr](docs/adr) and the work is tracked as beads tickets (`bd ready`).
+**Status: early build, running end to end.** The API, the MCP server and the Android app are built and tested, and the server deploy is live and updates itself. A photo from a paired phone becomes an identification job, an agent answers through MCP, and the result comes back to the phone. Plain-HTTP debug builds work for development; release builds need an HTTPS server. Still to verify on a real phone: the launch splash, the themed drop-down sheet and the shared photo menu. The design is in [docs/adr](docs/adr), the next ideas are in [docs/scope-next.md](docs/scope-next.md), and the work is tracked as beads tickets (`bd ready`).
 
 ## How it works
 
-1. Take a photo of a cable on an Android phone. The photo is kept in a local outbox until it is uploaded, so nothing is lost without a connection.
-2. The server stores the photo and creates an identification job.
-3. An AI agent picks up jobs through an MCP server, looks at the photo and returns what the cable is, plus a keep or recycle suggestion with a reason.
-4. You confirm or correct the result. The suggestion never acts by itself.
-5. Cables can be put into boxes. Each box gets a QR code that opens its contents when scanned.
+1. Tap the camera button and take a photo or pick one from the gallery. The photo is kept in a local outbox until it is uploaded, so nothing is lost without a connection.
+2. The server stores the photo and creates an identification job. Tap **Identify now** on an item to have the agent start straight away.
+3. An AI agent picks up jobs through an MCP server, looks at the photo and fills in what the item is (any kind of household item, not only cables), with a suggested outcome and a reason.
+4. You confirm or correct the result and choose an outcome: keep, sell, donate, recycle or discard, or leave it undecided. The suggestion never acts by itself.
+5. Items can be put into boxes. Each box gets a QR code that opens its contents when scanned.
 
 An item can start as a photo alone. Unknown is a valid state for everything except its id.
 
@@ -27,13 +27,13 @@ flowchart LR
 
 ## Screens
 
-These are the app's own screens, rendered from the real UI code against a mocked core with invented sample data and a placeholder cable drawing. The same screens run on a real phone against a real server (see Status).
+These are the app's own screens, rendered from the real UI code against a mocked core with invented sample data and a placeholder drawing. The same screens run on a real phone against a real server. The app opens with a short animated splash, and filter drop-downs open as a themed sheet.
 
-| Capture | Review | Box created | Box label |
+| Items | Filters | Review | Box label |
 | --- | --- | --- | --- |
-| <img src="docs/design/screens/capture/mixed-360x800-dark.png" width="200" alt="Capture screen with photos waiting, uploaded and failed"> | <img src="docs/design/screens/review/review-360x800-dark.png" width="200" alt="Review screen with an AI suggestion to recycle and the reason"> | <img src="docs/design/screens/boxes/created-360x800-dark.png" width="200" alt="Box created sheet offering to print the label"> | <img src="docs/design/screens/box-qr/label-360x800-dark.png" width="200" alt="Printable box label with a QR code"> |
+| <img src="docs/design/screens/items-compact/collapsed-360x800-dark.png" width="200" alt="Items list with summary and search"> | <img src="docs/design/screens/items-compact/filters-open-360x800-dark.png" width="200" alt="Items list with the filter panel open"> | <img src="docs/design/screens/review/review-360x800-dark.png" width="200" alt="Item screen with an AI suggestion and the reason"> | <img src="docs/design/screens/box-qr/label-360x800-dark.png" width="200" alt="Printable box label with a QR code"> |
 
-The suggestion never acts by itself: nothing changes until you tap Keep, Recycle or Leave undecided.
+The suggestion never acts by itself: nothing changes until you choose an outcome yourself.
 
 ## Repository layout
 
@@ -45,18 +45,20 @@ The suggestion never acts by itself: nothing changes until you tap Keep, Recycle
 | `contracts/` | OpenAPI and JSON Schemas shared by all components |
 | `deploy/` | Containerfile, compose file and environment examples |
 | `docs/adr/` | Architecture decision records |
+| `docs/` | Process, release steps, next-scope notes and design material |
 
 ## Decisions
 
 - [0001 Platform and stack](docs/adr/0001-platform-and-stack.md): Tauri on Android, data on a server.
 - [0002 Server, repo, pipeline and distribution](docs/adr/0002-server-repo-pipeline-distribution.md): Rails API, one repo, contract-first, pull-based deploys, Android distribution.
-- [0003 UI approach](docs/adr/0003-ui-approach.md), [0004 Box QR payload](docs/adr/0004-box-qr-payload.md), [0005 Connectivity and offline](docs/adr/0005-connectivity-and-offline.md).
+- [0003 UI approach](docs/adr/0003-ui-approach.md), [0004 Box QR payload](docs/adr/0004-box-qr-payload.md), [0005 Connectivity and offline](docs/adr/0005-connectivity-and-offline.md), [0006 Any item and AI-chosen fields](docs/adr/0006-any-item-and-ai-chosen-fields.md), [0007 Identification webhook](docs/adr/0007-identification-webhook.md).
 
 ## Run
 
 - **API:** see [services/api](services/api/README.md). Needs PostgreSQL; `deploy/Containerfile` builds the image.
 - **MCP server:** see [services/mcp](services/mcp/README.md). Register it with an agent that can run a local stdio server.
-- **App:** `apps/cables` is a Tauri 2 Android app. The screens also run in a desktop browser on a mocked core (`apps/cables/ui/README.md`).
+- **App:** `apps/cables` is a Tauri 2 Android app. The screens also run in a desktop browser on a mocked core (`apps/cables/ui/README.md`). To see the splash in a browser, add `?splash` to the address. Releasing the APK is described in [docs/release.md](docs/release.md).
+- **Server install:** [deploy/README.md](deploy/README.md).
 
 ## Test
 
@@ -64,7 +66,7 @@ CI runs on every pull request: API tests and contract tests (routes and response
 
 ## Deploy
 
-The promotion workflow (`.github/workflows/deploy.yml`) and `deploy/compose.yaml` are written but not yet run. The server-side updater is still to come (`decl-blr.38`).
+Deploys are pull-based: CI publishes an image to GHCR, and an updater timer on the server pulls the promoted image, restarts the API, checks `/health` and rolls back if it does not come up. GitHub never connects to the server. Install and backup steps are in [deploy/README.md](deploy/README.md).
 
 ## Tooling
 
