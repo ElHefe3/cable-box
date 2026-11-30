@@ -76,6 +76,7 @@
  * @property {(id: string, changes: ItemChanges) => Promise<Item>} updateItem Pass null as box_id to remove membership.
  * @property {(id: string) => Promise<void>} deleteItem Deletes the item, its photos and its identification job on the server.
  * @property {() => Promise<{configured: boolean, auto: boolean}>} getIdentifyWebhook Whether the server can send the identification webhook and whether it does so for every new photo.
+ * @property {(id: string, prompt?: string) => Promise<Item>} resubmitIdentification Puts a finished identification back in the queue, optionally with a hint (up to 500 characters) for the agent.
  * @property {(id: string) => Promise<{requested: boolean, throttled: boolean}>} identifyNow Sends the webhook so the agent starts now. The job stays queued.
  * @property {(auto: boolean) => Promise<{auto_identify: boolean}>} setAutoIdentify Turns automatic identification on or off on the server.
  * @property {(id: string) => Promise<void>} deleteBox Deletes the box. Its items stay and are no longer in a box.
@@ -124,7 +125,7 @@ export function createTauriAdapter(invoke) {
   const mapItem = (item, photos = []) => ({ id: item.id, name: item.name, notes: item.notes,
     kind: item.kind ?? null, fields: item.fields ?? [], box_id: item.box_id, disposition: item.disposition,
     created_at: item.created_at, photos, status: item.status === "identification_failed" ? "identification_failed" : item.status === "confirmed" || (item.result && item.disposition && item.disposition !== "undecided") ? "confirmed" : ["queued", "claimed"].includes(item.job_status) ? "identifying" : item.result ? "needs_review" : !item.job_status && item.status === "draft" ? "draft" : "identifying",
-    job_status: item.job_status ?? null, job_error: item.job_error ?? null });
+    job_status: item.job_status ?? null, job_error: item.job_error ?? null, job_prompt: item.job_prompt ?? null });
   const mapBox = ({ id, label, description, code, item_ids, created_at }) =>
     ({ id, label, description, code, item_ids, created_at });
   async function serverCall(args) {
@@ -216,6 +217,14 @@ export function createTauriAdapter(invoke) {
       const item = await serverCall({ method: "POST", path: "/items", body: { name, notes, kind, ...(fields?.length ? { fields } : {}) } });
       serverItems = [item, ...serverItems];
       const mapped = mapItem(item); displayedItems.set(item.id, mapped); return mapped;
+    },
+    async resubmitIdentification(id, prompt = "") {
+      const text = String(prompt ?? "").trim();
+      const item = await serverCall({ method: "POST", path: `/items/${id}/resubmit`, body: text ? { prompt: text } : {} });
+      serverItems = [...serverItems.filter(entry => entry.id !== id), item];
+      const mapped = mapItem(item, displayedItems.get(id)?.photos ?? []);
+      displayedItems.set(id, mapped);
+      return mapped;
     },
     async retryIdentification(id) {
       const item = await serverCall({ method: "POST", path: `/items/${id}/retry` });

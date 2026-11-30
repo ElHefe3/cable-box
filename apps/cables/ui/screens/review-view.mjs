@@ -11,6 +11,26 @@ function openPhoto(url) {
 }
 
 
+// Ask the agent to look again. The hint is optional; an empty one just re-runs the identification.
+const HINT_MAX = 500;
+function askAgainDialog(onSubmit) {
+  const dialog = document.createElement('dialog'); dialog.className = 'cables-sheet resubmit-dialog';
+  const form = document.createElement('form'); form.method = 'dialog'; form.className = 'stack';
+  const title = document.createElement('h2'); title.className = 'cables-title'; title.textContent = 'Identify again';
+  const field = document.createElement('div'); field.className = 'cables-field';
+  const label = document.createElement('label'); label.htmlFor = 'resubmit-hint'; label.textContent = 'Hint for the agent (optional)';
+  const hint = document.createElement('textarea'); hint.id = 'resubmit-hint'; hint.maxLength = HINT_MAX; hint.rows = 3; hint.placeholder = 'For example: this is a laptop charger, check the voltage';
+  field.append(label, hint);
+  const actions = document.createElement('div'); actions.className = 'cables-sheet__actions';
+  const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'cables-button'; cancel.textContent = 'Cancel'; cancel.onclick = () => dialog.close();
+  const go = document.createElement('button'); go.type = 'submit'; go.className = 'cables-button cables-button--primary'; go.textContent = 'Identify again';
+  actions.append(cancel, go); form.append(title, field, actions); dialog.append(form);
+  form.addEventListener('submit', event => { event.preventDefault(); const text = hint.value.trim(); dialog.close(); onSubmit(text); });
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  dialog.addEventListener('close', () => dialog.remove());
+  document.body.append(dialog); dialog.showModal(); hint.focus();
+}
+
 const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const button = (label, action) => { const b = node('button', 'cables-button', label); b.type = 'button'; b.addEventListener('click', action); return b; };
 const card = (title) => { const c = node('section', 'cables-card'); c.append(node('h2', 'cables-title', title)); return c; };
@@ -80,6 +100,15 @@ export function mountReview(review, main, actions, { offline, onChange, heading,
     if (failed) {
       const retry = button(busy ? 'Retrying…' : 'Retry identification', async () => { busy = true; message = 'Retrying identification…'; render(); try { await review.retry(); message = 'Identification queued.'; onChange(review.item); } catch { message = 'Could not retry identification. Check your connection or refresh and try again.'; } busy = false; render(); });
       retry.disabled = busy || !connected(); hero.append(retry);
+    }
+    if (item.job_prompt) hero.append(node('p', 'cables-muted', `Your hint: ${item.job_prompt}`));
+    if (item.job_status && !['queued', 'claimed'].includes(item.job_status)) {
+      const again = button('Identify again', () => askAgainDialog(async prompt => {
+        busy = true; message = 'Asking the agent to look again…'; render();
+        try { await review.resubmit(prompt); message = 'Identification queued.'; onChange(review.item); } catch { message = 'Could not ask again. Check your connection or refresh and try again.'; }
+        busy = false; render();
+      }));
+      again.dataset.identifyAgain = item.id; again.disabled = busy || !connected(); hero.append(again);
     }
     const dl = renderFields(item.fields);
     const lead = [];

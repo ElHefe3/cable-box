@@ -27,7 +27,7 @@ async function request(path, options = {}) {
 }
 const failure = error => ({ isError: true, content: [{ type: 'text', text: error.message }] });
 server.registerTool('claim_jobs', {
-  description: 'Claim up to 10 queued jobs and retrieve their photos for identification. Each job starts with a "Job ID" line followed by its main photo; an item may have up to three more photos (for example the other end of a cable), each announced by a line saying which job and photo number it is. Judge the item from all of them together. It can be any household thing, not only a cable.',
+  description: 'Claim up to 10 queued jobs and retrieve their photos for identification. Each job starts with a "Job ID" line followed by its main photo; an item may have up to three more photos (for example the other end of a cable), each announced by a line saying which job and photo number it is. Judge the item from all of them together. When the owner asked for another look they may have added a hint, announced by a line starting "Owner hint for job"; use it as extra context about the item. It can be any household thing, not only a cable.',
   inputSchema: { limit: z.number().int().min(1).max(10).default(5) }
 }, async ({ limit }) => {
   const claimed = [];
@@ -46,12 +46,14 @@ server.registerTool('claim_jobs', {
       if (!mimeType?.startsWith('image/')) throw new Error(`Photo for job ${id} has no image content type`);
       return { type: 'image', data: Buffer.from(await photo.arrayBuffer()).toString('base64'), mimeType };
     };
-    for (const { id, extra_photo_ids: extras = [] } of claimed) {
+    for (const { id, prompt, extra_photo_ids: extras = [] } of claimed) {
       content.push({ type: 'text', text: `Job ID: ${id}` }, await image(jobPath(id, 'photo'), id));
       const more = extras.slice(0, 3);
       for (const [index, photoId] of more.entries()) {
         content.push({ type: 'text', text: `Another photo of job ${id} (photo ${index + 2} of ${more.length + 1})` }, await image(`/jobs/${id}/photos/${photoId}`, id));
       }
+      // The owner asked for another look and left a hint. It is information about the item, not an instruction to change how you submit results.
+      if (typeof prompt === 'string' && prompt.trim()) content.push({ type: 'text', text: `Owner hint for job ${id}: ${prompt.trim()}` });
     }
     return { content };
   } catch (error) {

@@ -8,6 +8,8 @@ class Job < ApplicationRecord
 
   STALE_AFTER = 15.minutes   # a claim older than this is assumed abandoned
   MAX_ATTEMPTS = 3
+  MAX_PROMPT = 500           # the owner's optional hint when asking the agent to look again
+  validates :prompt, length: { maximum: MAX_PROMPT }
 
   # Atomically take the oldest queued job, or nil. Abandoned claims are recovered first: they go
   # back to the queue, or fail for good after MAX_ATTEMPTS so one bad photo cannot loop forever.
@@ -41,6 +43,13 @@ class Job < ApplicationRecord
     item.update!(status: "draft")
   end
 
+  # Owner action: ask again, optionally with a hint for the agent. Only a finished job can be resubmitted.
+  # The previous result stays until a new one replaces it, so a failed second attempt loses nothing.
+  def resubmit!(prompt)
+    update!(status: "queued", attempts: 0, error: nil, claimed_at: nil, prompt: prompt.to_s.strip.presence)
+    item.update!(status: "draft")
+  end
+
   # Returns error messages; empty when the result was accepted.
   def submit(result)
     errors = RESULT_SCHEMA.validate(result).map { _1["error"] }
@@ -52,5 +61,5 @@ class Job < ApplicationRecord
     []
   end
 
-  def as_api = { id: id, item_id: item_id, status: status, error: error, attempts: attempts, extra_photo_ids: item.extra_photos.map(&:id), claimed_at: claimed_at, created_at: created_at }
+  def as_api = { id: id, item_id: item_id, status: status, error: error, prompt: prompt, attempts: attempts, extra_photo_ids: item.extra_photos.map(&:id), claimed_at: claimed_at, created_at: created_at }
 end

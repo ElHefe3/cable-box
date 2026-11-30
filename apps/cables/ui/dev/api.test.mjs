@@ -22,6 +22,20 @@ test('failed identification maps server fields and retries through the core', as
   for (failure of ['409 conflict', 'network unavailable']) await assert.rejects(api.retryIdentification('one'), new RegExp(failure));
 });
 
+test('resubmitting sends the trimmed hint only when there is one and maps the hint back', async () => {
+  const calls = [];
+  const api = createTauriAdapter(async (command, args) => {
+    calls.push([command, args]);
+    return { id: 'one', status: 'draft', job_status: 'queued', job_prompt: args.body?.prompt ?? null, disposition: 'undecided', result: null };
+  });
+  const withHint = await api.resubmitIdentification('one', '  a laptop charger  ');
+  assert.deepEqual(calls.at(-1), ['server_call', { method: 'POST', path: '/items/one/resubmit', body: { prompt: 'a laptop charger' } }]);
+  assert.equal(withHint.job_prompt, 'a laptop charger');
+  const without = await api.resubmitIdentification('one', '   ');
+  assert.deepEqual(calls.at(-1), ['server_call', { method: 'POST', path: '/items/one/resubmit', body: {} }]);
+  assert.equal(without.job_prompt, null);
+});
+
 test("both adapters expose the same operations and native stubs reject without invoking", async () => {
   const native = createTauriAdapter(() => assert.fail("no native command exists"));
   const mock = createMockAdapter("all");

@@ -65,7 +65,7 @@ fn allowed(method: &str, path: &str) -> bool {
         ("GET", ["items"]) | ("POST", ["items"]) => true,
         ("GET", ["boxes", id]) | ("PATCH", ["boxes", id]) | ("DELETE", ["boxes", id]) => id_ok(id),
         ("PATCH", ["items", id]) | ("DELETE", ["items", id]) => id_ok(id),
-        ("POST", ["items", id, "retry"]) | ("POST", ["items", id, "identify"]) => id_ok(id),
+        ("POST", ["items", id, "retry"]) | ("POST", ["items", id, "resubmit"]) | ("POST", ["items", id, "identify"]) => id_ok(id),
         ("GET", ["capabilities"]) | ("PATCH", ["settings"]) => true,
         _ => false,
     }
@@ -383,6 +383,14 @@ mod tests {
         handle.join().unwrap();
         assert!(gone.is_null() && box_gone.is_null());
         assert!(server.call("DELETE", "/boxes", None).await.is_err(), "only a single box can be deleted");
+    }
+
+    #[test]
+    fn resubmitting_an_identification_is_allowed_only_for_an_item_id() {
+        let id = "0b9b2a4e-6d0e-4c5a-9a53-3f6d5e0c1a11";
+        assert!(allowed("POST", &format!("/items/{id}/resubmit")));
+        assert!(!allowed("POST", "/items/not-a-uuid/resubmit"));
+        assert!(!allowed("GET", &format!("/items/{id}/resubmit")));
     }
 
     #[tokio::test]

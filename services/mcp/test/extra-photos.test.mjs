@@ -8,6 +8,30 @@ import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js'
 const entry = fileURLToPath(new URL('../src/server.mjs', import.meta.url));
 const png = (tag) => Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'), Buffer.from(tag)]);
 
+test('claim_jobs passes on the owner hint after the photos', async (t) => {
+  let claimed = false;
+  const api = createServer((req, res) => {
+    if (req.url === '/jobs/claim') {
+      if (claimed) return res.writeHead(204).end();
+      claimed = true;
+      return res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ id: 'j2', prompt: ' This is a laptop charger ', extra_photo_ids: [] }));
+    }
+    if (req.url === '/jobs/j2/photo') return res.writeHead(200, { 'content-type': 'image/png' }).end(png('main'));
+    res.writeHead(404).end();
+  });
+  await new Promise((resolve) => api.listen(0, '127.0.0.1', resolve));
+  t.after(() => api.close());
+  const client = new Client({ name: 'test', version: '1' });
+  await client.connect(new StdioClientTransport({
+    command: process.execPath, args: [entry],
+    env: { ...process.env, API_BASE_URL: `http://127.0.0.1:${api.address().port}`, MCP_API_TOKEN: 'test-token' }
+  }));
+  t.after(() => client.close());
+  const result = await client.callTool({ name: 'claim_jobs', arguments: { limit: 1 } });
+  assert.deepEqual(result.content.map((part) => part.type), ['text', 'image', 'text']);
+  assert.equal(result.content[2].text, 'Owner hint for job j2: This is a laptop charger');
+});
+
 test('claim_jobs returns every photo of an item, main photo first, extras labelled', async (t) => {
   let claimed = false;
   const api = createServer((req, res) => {

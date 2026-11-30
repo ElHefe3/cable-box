@@ -145,6 +145,30 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /items/{id}/resubmit:
+    post:
+      summary: Ask the agent to identify again, with an optional hint (phone token)
+      description: |
+        Puts the item's finished job (identified, needs_human or failed) back in the queue with fresh attempts.
+        `prompt` is a hint the agent reads with the photo, for example "this is a laptop charger". The previous
+        result stays until a new one replaces it. 409 `in_progress` when the job is already queued or claimed,
+        409 `no_job` for an item without a photo, 422 when the prompt is over 500 characters.
+      parameters: [ { $ref: "#/components/parameters/Id" } ]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                prompt: { type: string, maxLength: 500 }
+      responses:
+        "200": { description: Item with a queued job, content: { application/json: { schema: { $ref: "#/components/schemas/Item" } } } }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
   /items/{id}/identify:
     post:
       summary: Ask the agent runner to start now (phone token)
@@ -497,6 +521,7 @@ components:
         item_id: { type: string, format: uuid }
         status: { enum: [queued, claimed, identified, needs_human, failed] }
         error: { type: [string, "null"] }
+        prompt: { type: [string, "null"], description: "The owner's hint for this identification, if any." }
         attempts: { type: integer }
         extra_photo_ids: { type: array, items: { type: string, format: uuid } }
         claimed_at: { type: [string, "null"], format: date-time }
@@ -522,6 +547,7 @@ components:
         extra_photo_ids: { type: array, items: { type: string, format: uuid } }
         job_status: { type: [string, "null"] }
         job_error: { type: [string, "null"] }
+        job_prompt: { type: [string, "null"], description: "The owner's hint when they asked for another identification." }
         result: { oneOf: [ { $ref: "#/components/schemas/IdentificationResult" }, { type: "null" } ] }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }

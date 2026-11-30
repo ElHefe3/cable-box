@@ -14,6 +14,7 @@ Rails.application.routes.draw do
     get "photos/:photo_id" => "item_photos#show", on: :member
     get :photo, on: :member
     post :retry, on: :member
+    post :resubmit, on: :member
     post :identify, on: :member
   end
   post "jobs/claim" => "jobs#claim"
