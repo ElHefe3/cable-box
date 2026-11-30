@@ -37,6 +37,7 @@ test("compact items states at mobile sizes and themes", async t => {
     const shot = async name => {
       assert.equal(await b.evaluate('document.documentElement.scrollWidth'), width);
       assert.ok(await b.evaluate(`Array.from(document.querySelectorAll('button, select, input')).filter(e => e.getBoundingClientRect().width).every(e => { const r=e.getBoundingClientRect(); return r.width>=48 && r.height>=48; })`));
+      await new Promise(done => setTimeout(done, 500)); // let the page fade-in finish
       const { data } = await b.send("Page.captureScreenshot", { format: "png" });
       await writeFile(resolve(folder, `${name}-${width}x${height}-${theme}.png`), Buffer.from(data, "base64"));
     };

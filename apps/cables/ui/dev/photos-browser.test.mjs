@@ -28,6 +28,7 @@ test('add a photo to the same item and view it at both sizes and themes', async 
     assert.equal(await browser.evaluate(`document.querySelectorAll('.photo-thumb').length`), 2);
     assert.equal(await browser.evaluate('document.documentElement.scrollWidth'), width);
     assert.ok(await browser.evaluate(`Array.from(document.querySelectorAll('.photo-section button')).every(b => { const r = b.getBoundingClientRect(); return r.width >= 48 && r.height >= 48; })`));
+    await browser.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))`);
     await browser.evaluate(`document.querySelector('.photo-section').scrollIntoView({block:'start'})`);
     const { data } = await browser.send('Page.captureScreenshot', { format: 'png' });
     await writeFile(resolve(folder, `review-${width}x${height}-${theme}.png`), Buffer.from(data, 'base64'));
