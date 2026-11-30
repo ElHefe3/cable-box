@@ -45,6 +45,7 @@ jobs:
     permissions:
       contents: read
       checks: write
+      issues: write # the audit opens an issue for warnings (unmaintained, unsound, yanked)
     steps:
       - uses: actions/checkout@v7
       - uses: rustsec/audit-check@v2.0.0
