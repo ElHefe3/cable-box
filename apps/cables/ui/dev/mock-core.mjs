@@ -54,6 +54,7 @@ export function createMockAdapter(requestedFixture = "all", {
       if (webhookConfigured) items.at(-1).job_status = "queued";
       results.set(id, { job_id: jobId, status: "claimed", recommendation: "undecided" });
     } else if (status === "needs_review") {
+      items.at(-1).job_status = "identified";
       results.set(id, {
         job_id: jobId, status: "done", kind: "USB-C cable",
         recommendation: "recycle", reason: "The outer jacket appears split near one connector.",
@@ -207,6 +208,14 @@ export function createMockAdapter(requestedFixture = "all", {
     },
     async getIdentification(itemId) {
       return structuredClone(results.get(itemId) ?? null);
+    },
+    async resubmitIdentification(id, prompt = '') {
+      const item = items.find(entry => entry.id === id);
+      if (!item || !item.job_status || ['queued', 'claimed'].includes(item.job_status)) throw new Error('Cannot resubmit (409)');
+      const text = String(prompt ?? '').trim();
+      if (text.length > 500) throw new Error('The hint is too long (422)');
+      item.status = 'identifying'; item.job_status = 'queued'; item.job_error = null; item.job_prompt = text || null;
+      return structuredClone(item);
     },
     async retryIdentification(id) {
       const item = items.find(entry => entry.id === id);

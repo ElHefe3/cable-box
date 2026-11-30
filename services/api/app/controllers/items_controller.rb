@@ -1,5 +1,5 @@
 class ItemsController < ApplicationController
-  before_action :require_device!, only: %i[create update destroy retry identify]
+  before_action :require_device!, only: %i[create update destroy retry resubmit identify]
 
   # Text search is literal (no LIKE patterns) and covers the owner's fields and the agent's result.
   # Filters: q, box_id, disposition, status. Newest first, at most `limit` (default 200, max 500).
@@ -63,6 +63,21 @@ class ItemsController < ApplicationController
     return render_error(:conflict, "not_failed", "Only a failed identification can be retried") unless item.job&.status == "failed"
 
     item.job.retry!
+    IdentifyWebhook.request_if_automatic!
+    render json: item.reload.as_api
+  end
+
+  # Owner action: ask the agent to look again, with an optional hint. Not while it is already waiting or being worked on.
+  def resubmit
+    item = Item.find(params[:id])
+    job = item.job
+    return render_error(:conflict, "no_job", "This item has no photo to identify") unless job
+    return render_error(:conflict, "in_progress", "This item is already waiting to be identified") unless %w[identified needs_human failed].include?(job.status)
+
+    prompt = params[:prompt].to_s.strip
+    return render_error(:unprocessable_entity, "invalid", "The hint can be at most #{Job::MAX_PROMPT} characters") if prompt.length > Job::MAX_PROMPT
+
+    job.resubmit!(prompt)
     IdentifyWebhook.request_if_automatic!
     render json: item.reload.as_api
   end

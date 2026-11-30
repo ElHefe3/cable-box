@@ -57,7 +57,7 @@ class Item < ApplicationRecord
   def as_api
     { id: id, status: status, disposition: disposition, name: name, notes: notes, cable_type: cable_type, kind: effective_kind, fields: effective_fields, box_id: box_id,
       photo_count: photo_count, extra_photo_ids: extra_photos.map(&:id),
-      job_id: job&.id, job_status: job&.status, job_error: job&.error, result: job&.result,
+      job_id: job&.id, job_status: job&.status, job_error: job&.error, job_prompt: job&.prompt, result: job&.result,
       created_at: created_at, updated_at: updated_at }
   end
 end

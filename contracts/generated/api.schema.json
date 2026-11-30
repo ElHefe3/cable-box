@@ -430,6 +430,13 @@
             "null"
           ]
         },
+        "prompt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The owner's hint for this identification, if any."
+        },
         "attempts": {
           "type": "integer"
         },
@@ -544,6 +551,13 @@
             "string",
             "null"
           ]
+        },
+        "job_prompt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The owner's hint when they asked for another identification."
         },
         "result": {
           "oneOf": [
