@@ -17,7 +17,7 @@ const items = [
     fields: [{ key: 'length', label: 'Length', type: 'number', value: 300, unit: 'cm', source: 'ai' }, { key: 'connectors', label: 'Connectors', type: 'list', value: ['XLR male', 'XLR female'], source: 'ai' }],
     result: { recommendation: { action: 'keep', reason: 'Balanced audio, in good shape' }, confidence: 0.9, needs_human: false }, job_status: 'identified' },
   { id: 'i2', name: 'Huge photo item', kind: 'USB-C cable', status: 'needs_review', disposition: 'undecided', box_id: 'b1', notes: 'big file', photo_count: 1, extra_photo_ids: [], created_at: '2026-11-30T11:00:00Z', fields: [], result: null },
-  { id: 'i3', name: 'Loose HDMI cable', kind: 'HDMI cable', status: 'confirmed', disposition: 'recycle', box_id: null, notes: null, photo_count: 0, extra_photo_ids: [], created_at: '2026-11-30T12:00:00Z', fields: [], result: null }
+  { id: 'i3', name: null, kind: 'HDMI cable', status: 'confirmed', disposition: 'recycle', box_id: null, notes: null, photo_count: 0, extra_photo_ids: [], created_at: '2026-11-30T12:00:00Z', fields: [], result: null }
 ];
 
 async function connect(t) {
@@ -69,6 +69,12 @@ test('searching for a cable returns structured details and its photo', async t =
   assert.equal(images(result).length, 1);
   assert.equal(images(result)[0].data, png('main').toString('base64'));
   assert.equal(images(result)[0].mimeType, 'image/png');
+});
+
+test('an item with no name is labelled by its kind', async t => {
+  const { client } = await connect(t);
+  const result = await client.callTool({ name: 'search_items', arguments: { query: 'hdmi' } });
+  assert.equal(result.structuredContent.items[0].name, 'HDMI cable');
 });
 
 test('search by box code and disposition, and a search with no match', async t => {
