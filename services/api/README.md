@@ -31,7 +31,9 @@ All except `/health` need `Authorization: Bearer <token>`. Phones use a token fr
 | Call | Who | What |
 | --- | --- | --- |
 | `POST /uploads` | phone | Raw image body with `Idempotency-Key` and `X-Content-SHA256`. Stores the photo once per key, creates an item and a queued job, returns `{id, sha256, job_id}`. |
-| `GET /items`, `GET /items/{id}` | phone | Items with status, disposition and the agent result. `GET /items` searches: `q` (literal text over name, notes, type and the agent result), `box_id`, `disposition`, `status`, `limit`. `GET /boxes?q=` searches label, description and code. |
+| `GET /items`, `GET /items/{id}` | both | Items with status, disposition and the agent result. `GET /items` searches: `q` (literal text over name, notes, type and the agent result), `box_id`, `disposition`, `status`, `limit`. `GET /boxes?q=` searches label, description and code. |
+| `GET /boxes`, `GET /boxes/{id}` | both | Boxes with their item ids. `GET /boxes?code=BOX-XXXX` finds one by code. The agent token reads so the MCP viewing tools can say what is in a box; creating, editing and deleting are the phone's. |
+| `GET /items/{id}/photo`, `GET /items/{id}/photos/{photo_id}` | both | The item's photos. |
 | `GET /jobs/{id}` | both | Job status. |
 | `POST /jobs/claim` | agent | Atomically claims the oldest queued job (204 when none). |
 | `GET /jobs/{id}/photo` | agent | The photo bytes. |

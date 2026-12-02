@@ -1,5 +1,6 @@
 class BoxesController < ApplicationController
-  before_action :require_device!
+  # The agent token can look at boxes (the MCP viewing tools); changing them is the phone's job.
+  before_action :require_device!, except: %i[index show]
 
   def index
     boxes = Box.includes(:items).order(:created_at)

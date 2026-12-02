@@ -243,7 +243,7 @@ paths:
         "404": { $ref: "#/components/responses/Error" }
   /boxes:
     get:
-      summary: List or search boxes, or find one by code with ?code= (phone token)
+      summary: List or search boxes, or find one by code with ?code= (phone or agent token)
       parameters:
         - { name: code, in: query, required: false, schema: { type: string } }
         - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 }, description: Literal text match on label, description or code }
@@ -273,7 +273,7 @@ paths:
         "422": { $ref: "#/components/responses/Error" }
   /boxes/{id}:
     get:
-      summary: One box with its item ids
+      summary: One box with its item ids (phone or agent token)
       parameters: [ { $ref: "#/components/parameters/Id" } ]
       responses:
         "200": { description: Box, content: { application/json: { schema: { $ref: "#/components/schemas/Box" } } } }

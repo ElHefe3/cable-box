@@ -9,7 +9,7 @@ if (missing.length) {
 }
 const base = process.env.API_BASE_URL.replace(/\/+$/, '');
 const token = process.env.MCP_API_TOKEN;
-const server = new McpServer({ name: 'cables-mcp', version: '0.1.0' });
+const server = new McpServer({ name: 'cables-mcp', version: '0.2.0' });
 const jobPath = (id, action) => `/jobs/${encodeURIComponent(id)}/${action}`;
 async function request(path, options = {}) {
   let response;
@@ -89,6 +89,125 @@ server.registerTool('fail_job', {
   try {
     await request(jobPath(job_id, 'fail'), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason }) });
     return { content: [{ type: 'text', text: `Job ${job_id} marked as failed.` }] };
+  } catch (error) { return failure(error); }
+});
+// Viewing tools (read-only). They let a person ask a client such as Claude for a particular item and get
+// a structured answer plus its photo, and browse boxes and what is in them. Nothing here changes data.
+const MAX_INLINE_PHOTO_BYTES = 4_000_000;
+const json = value => ({ type: 'text', text: JSON.stringify(value, null, 2) });
+const getJson = async path => (await request(path)).json();
+const query = params => {
+  const search = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined && value !== ''));
+  return search.size ? `?${search}` : '';
+};
+// What a person wants to know about an item, without the raw identification result.
+const summary = (item, box) => ({
+  id: item.id,
+  name: item.name || item.result?.name || null,
+  kind: item.kind ?? null,
+  status: item.status,
+  disposition: item.disposition,
+  box: box ? { id: box.id, code: box.code, label: box.label } : null,
+  fields: (item.fields ?? []).map(({ label, value, unit }) => ({ label, value, ...(unit ? { unit } : {}) })),
+  notes: item.notes || null,
+  recommendation: item.result?.recommendation ?? null,
+  confidence: item.result?.confidence ?? null,
+  photo_count: item.photo_count ?? 0,
+  created_at: item.created_at
+});
+// Boxes are context for an item, not the point of a search: if the server cannot list them (an API that does not let
+// the agent token read boxes yet), items still work, just without box names.
+const boxLookup = async ({ required = false } = {}) => {
+  let boxes = [];
+  try { boxes = (await getJson('/boxes')).boxes; } catch (error) { if (required) throw error; }
+  return { boxes, byId: new Map(boxes.map(box => [box.id, box])) };
+};
+// A box can be named by its BOX-XXXX code (what is printed on the label), its id or part of its label.
+const resolveBox = async (boxes, wanted) => {
+  const text = wanted.trim();
+  const found = boxes.find(box => box.id === text) ?? boxes.find(box => box.code === text.toUpperCase() || box.code === `BOX-${text.toUpperCase()}`)
+    ?? boxes.filter(box => box.label.toLowerCase().includes(text.toLowerCase()));
+  if (Array.isArray(found)) {
+    if (found.length === 1) return found[0];
+    throw new Error(found.length ? `More than one box matches "${text}": ${found.map(box => `${box.code} ${box.label}`).join('; ')}. Use the code.` : `No box matches "${text}". Use list_boxes to see them.`);
+  }
+  return found;
+};
+// Photos come back as images the client can show. A photo over the size cap is described instead, not sent.
+const photoBlocks = async (item, limit) => {
+  const paths = [];
+  if (item.photo_count > 0) paths.push(`/items/${item.id}/photo`);
+  for (const photoId of item.extra_photo_ids ?? []) paths.push(`/items/${item.id}/photos/${photoId}`);
+  const blocks = [];
+  for (const [index, path] of paths.slice(0, limit).entries()) {
+    const label = `Photo ${index + 1} of ${paths.length} for item ${item.id}${item.name ? ` (${item.name})` : ''}`;
+    try {
+      const response = await request(path);
+      const mimeType = response.headers.get('content-type')?.split(';')[0].trim();
+      const bytes = Buffer.from(await response.arrayBuffer());
+      if (!mimeType?.startsWith('image/')) { blocks.push({ type: 'text', text: `${label}: not an image` }); continue; }
+      if (bytes.length > MAX_INLINE_PHOTO_BYTES) { blocks.push({ type: 'text', text: `${label}: ${(bytes.length / 1e6).toFixed(1)} MB, too large to show here` }); continue; }
+      blocks.push({ type: 'text', text: label }, { type: 'image', data: bytes.toString('base64'), mimeType });
+    } catch (error) { blocks.push({ type: 'text', text: `${label}: could not be loaded (${error.message})` }); }
+  }
+  return blocks;
+};
+server.registerTool('search_items', {
+  description: 'Find items the owner has catalogued (cables and other household things). Use this when someone asks for a particular item, for example "do I have a long USB-C cable" or "where is my XLR cable". query is plain text matched against the name, kind, notes and identified details (a few words work best). Optionally narrow by box (its BOX-XXXX code, or part of its label), disposition (undecided, keep, sell, donate, recycle or discard) or status (needs_review or confirmed). Returns each match as structured data (name, kind, fields, which box it is in, disposition, recommendation) and, for the best matches, its photo. If nothing matches, say so and offer to try different words rather than guessing.',
+  inputSchema: {
+    query: z.string().max(100).optional(),
+    box: z.string().max(80).optional(),
+    disposition: z.enum(['undecided', 'keep', 'sell', 'donate', 'recycle', 'discard']).optional(),
+    status: z.enum(['needs_review', 'confirmed']).optional(),
+    limit: z.number().int().min(1).max(20).default(5),
+    photos: z.number().int().min(0).max(5).default(3).describe('How many of the best matches to include a photo for')
+  }
+}, async ({ query: text, box, disposition, status, limit, photos }) => {
+  try {
+    const { boxes, byId } = await boxLookup({ required: Boolean(box) });
+    const wanted = box ? await resolveBox(boxes, box) : undefined;
+    const { items } = await getJson(`/items${query({ q: text, box_id: wanted?.id, disposition, status, limit })}`);
+    if (!items.length) return { content: [{ type: 'text', text: 'No items match.' }], structuredContent: { count: 0, items: [] } };
+    const found = items.map(item => summary(item, byId.get(item.box_id)));
+    const content = [json({ count: found.length, items: found })];
+    for (const item of items.slice(0, photos)) content.push(...await photoBlocks(item, 1));
+    return { content, structuredContent: { count: found.length, items: found } };
+  } catch (error) { return failure(error); }
+});
+server.registerTool('get_item', {
+  description: 'Show one item in full: its structured details (name, kind, every field with its unit, notes, the box it is in, disposition, the identification recommendation and confidence) and its photos, up to four. Use the id from search_items or get_box.',
+  inputSchema: { id: z.string().min(1), photos: z.number().int().min(0).max(4).default(4) }
+}, async ({ id, photos }) => {
+  try {
+    const item = await getJson(`/items/${encodeURIComponent(id)}`);
+    const box = item.box_id ? await getJson(`/boxes/${encodeURIComponent(item.box_id)}`).catch(() => undefined) : undefined;
+    const detail = { ...summary(item, box), reason: item.result?.recommendation?.reason ?? null, identification: { status: item.job_status ?? null, needs_human: item.result?.needs_human ?? null } };
+    return { content: [json(detail), ...await photoBlocks(item, photos)], structuredContent: detail };
+  } catch (error) { return failure(error); }
+});
+server.registerTool('list_boxes', {
+  description: 'List the owner\'s boxes: code (the BOX-XXXX printed on the label), label, description and how many items are in each. Optionally filter by text in the label, description or code.',
+  inputSchema: { query: z.string().max(100).optional() }
+}, async ({ query: text }) => {
+  try {
+    const { boxes } = await getJson(`/boxes${query({ q: text })}`);
+    const listed = boxes.map(({ id, code, label, description, item_ids: ids }) => ({ id, code, label, description: description || null, item_count: ids.length }));
+    return { content: [json({ count: listed.length, boxes: listed })], structuredContent: { count: listed.length, boxes: listed } };
+  } catch (error) { return failure(error); }
+});
+server.registerTool('get_box', {
+  description: 'Show what is in one box: the box (code, label, description) and a structured summary of each item in it. Name the box by its BOX-XXXX code, its id or part of its label. Set photos to include a photo of the first few items.',
+  inputSchema: { box: z.string().min(1).max(80), photos: z.number().int().min(0).max(5).default(0) }
+}, async ({ box: wanted, photos }) => {
+  try {
+    const { boxes } = await boxLookup({ required: true });
+    const box = await resolveBox(boxes, wanted);
+    if (!box) throw new Error(`No box matches "${wanted}". Use list_boxes to see them.`);
+    const items = box.item_ids.length ? (await getJson(`/items${query({ box_id: box.id, limit: 500 })}`)).items : [];
+    const detail = { box: { id: box.id, code: box.code, label: box.label, description: box.description || null }, item_count: items.length, items: items.map(item => summary(item, box)) };
+    const content = [json(detail)];
+    for (const item of items.slice(0, photos)) content.push(...await photoBlocks(item, 1));
+    return { content, structuredContent: detail };
   } catch (error) { return failure(error); }
 });
 await server.connect(new StdioServerTransport());
