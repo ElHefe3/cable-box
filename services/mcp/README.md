@@ -56,6 +56,23 @@ Claude Desktop: add this under `mcpServers` in `claude_desktop_config.json` (Set
 
 Then ask, for example: "Do I have a long USB-C cable?", "Show me my XLR cable", "What is in BOX-AB23?". If the API is only reachable through the SSH tunnel (`deploy/webhook-receiver/tray.ps1`), use `http://127.0.0.1:3031` as the address and keep the tray running.
 
+### A prompt to have an agent set it up
+
+Paste this into Claude Code (or another agent that can run commands) on the computer where you want to ask about your items. It never needs the token in the prompt: the agent asks you for it.
+
+````text
+Set up the cable-box MCP server so I can ask you about my items and boxes.
+
+1. Check that Node 22 or newer is installed (`node -v`) and find its absolute path. If it is older, find a Node 22 install and use that path instead.
+2. If you do not have the cable-box repository, ask me where it is or clone it; the server is services/mcp/src/server.mjs. Run `npm ci` in services/mcp.
+3. Ask me for two values: the API address (API_BASE_URL) and the agent token (MCP_API_TOKEN). Do not guess them, do not read them from other projects, do not print the token back, and do not write it into any file that is committed to git.
+4. Register the server for my user only, with the absolute Node path:
+   claude mcp add --scope user --transport stdio --env API_BASE_URL=<address> --env MCP_API_TOKEN=<token> cable-box -- <absolute path to node> <absolute path to services/mcp/src/server.mjs>
+   (For Claude Desktop, add the same command, args and env under mcpServers in claude_desktop_config.json instead, and tell me to restart the app.)
+5. Check it works: run `claude mcp list` and confirm cable-box is connected, then call list_boxes and search_items with a short query. Tell me what you found, and stop and report the exact error if anything fails. If the API address is http://127.0.0.1:3031 the SSH tunnel must be running; say so if the connection is refused.
+6. These tools only read. Do not call claim_jobs, submit_result, release_job or fail_job unless I ask.
+````
+
 The unattended identification runner (`deploy/webhook-receiver/run-agent.mjs`) only allows the four identifying tools, so it cannot use the viewing tools.
 
 ## Test

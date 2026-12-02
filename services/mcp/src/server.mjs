@@ -100,10 +100,12 @@ const query = params => {
   const search = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined && value !== ''));
   return search.size ? `?${search}` : '';
 };
+// Many items have no name of their own: the kind ("Composite AV cable (RCA)") is the useful label.
+const itemLabel = item => item.name || item.kind || item.result?.kind || null;
 // What a person wants to know about an item, without the raw identification result.
 const summary = (item, box) => ({
   id: item.id,
-  name: item.name || item.result?.name || null,
+  name: itemLabel(item),
   kind: item.kind ?? null,
   status: item.status,
   disposition: item.disposition,
@@ -140,7 +142,7 @@ const photoBlocks = async (item, limit) => {
   for (const photoId of item.extra_photo_ids ?? []) paths.push(`/items/${item.id}/photos/${photoId}`);
   const blocks = [];
   for (const [index, path] of paths.slice(0, limit).entries()) {
-    const label = `Photo ${index + 1} of ${paths.length} for item ${item.id}${item.name ? ` (${item.name})` : ''}`;
+    const label = `Photo ${index + 1} of ${paths.length} for item ${item.id}${itemLabel(item) ? ` (${itemLabel(item)})` : ''}`;
     try {
       const response = await request(path);
       const mimeType = response.headers.get('content-type')?.split(';')[0].trim();
