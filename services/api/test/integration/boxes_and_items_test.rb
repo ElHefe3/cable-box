@@ -126,6 +126,22 @@ class BoxesAndItemsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "an agent token can read boxes and items but not change them" do
+    json "/boxes", body: { label: "Desk cables" }
+    box = response.parsed_body
+    get "/boxes", headers: agent
+    assert_response :ok
+    assert_equal [ box["id"] ], response.parsed_body["boxes"].map { |b| b["id"] }
+    get "/boxes", params: { code: box["code"] }, headers: agent
+    assert_equal [ box["id"] ], response.parsed_body["boxes"].map { |b| b["id"] }
+    get "/boxes/#{box['id']}", headers: agent
+    assert_response :ok
+    json "/boxes/#{box['id']}", method: :patch, body: { label: "x" }, headers: agent
+    assert_response :forbidden
+    delete "/boxes/#{box['id']}", headers: agent
+    assert_response :forbidden
+  end
+
   test "deleting a box keeps its items and takes them out of the box" do
     json "/boxes", body: { label: "Garage" }
     box = response.parsed_body

@@ -33,7 +33,7 @@ test('client drains queue, retries invalid results and releases jobs', async (t)
   const transport = new StdioClientTransport({ command: process.execPath, args: [entry], env: { ...process.env, API_BASE_URL: `http://127.0.0.1:${api.address().port}`, MCP_API_TOKEN: 'test-token' } });
   const client = new Client({ name: 'test', version: '1' });
   await client.connect(transport); t.after(() => client.close());
-  assert.deepEqual((await client.listTools()).tools.map(x => x.name).sort(), ['claim_jobs', 'fail_job', 'release_job', 'submit_result']);
+  assert.deepEqual((await client.listTools()).tools.map(x => x.name).sort(), ['claim_jobs', 'fail_job', 'get_box', 'get_item', 'list_boxes', 'release_job', 'search_items', 'submit_result']);
   let claimed = await client.callTool({ name: 'claim_jobs', arguments: { limit: 1 } });
   assert.equal(claimed.content[1].data, png.toString('base64')); assert.equal(claimed.content[1].mimeType, 'image/png');
   const invalid = await client.callTool({ name: 'submit_result', arguments: { job_id: '1', result: { status: 'bad' } } });
