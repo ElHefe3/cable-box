@@ -131,9 +131,9 @@ class BoxesAndItemsTest < ActionDispatch::IntegrationTest
     box = response.parsed_body
     get "/boxes", headers: agent
     assert_response :ok
-    assert_equal [box["id"]], response.parsed_body["boxes"].map { |b| b["id"] }
+    assert_equal [ box["id"] ], response.parsed_body["boxes"].map { |b| b["id"] }
     get "/boxes", params: { code: box["code"] }, headers: agent
-    assert_equal [box["id"]], response.parsed_body["boxes"].map { |b| b["id"] }
+    assert_equal [ box["id"] ], response.parsed_body["boxes"].map { |b| b["id"] }
     get "/boxes/#{box['id']}", headers: agent
     assert_response :ok
     json "/boxes/#{box['id']}", method: :patch, body: { label: "x" }, headers: agent
