@@ -1,5 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { createServer } from 'node:http';
+import { timingSafeEqual, createHash } from 'node:crypto';
 import { z } from 'zod';
 
 const missing = ['API_BASE_URL', 'MCP_API_TOKEN'].filter(name => !process.env[name]?.trim());
@@ -9,7 +12,7 @@ if (missing.length) {
 }
 const base = process.env.API_BASE_URL.replace(/\/+$/, '');
 const token = process.env.MCP_API_TOKEN;
-const server = new McpServer({ name: 'cables-mcp', version: '0.2.0' });
+const serverInfo = { name: 'cables-mcp', version: '0.3.0' };
 const jobPath = (id, action) => `/jobs/${encodeURIComponent(id)}/${action}`;
 async function request(path, options = {}) {
   let response;
@@ -26,6 +29,8 @@ async function request(path, options = {}) {
   return response;
 }
 const failure = error => ({ isError: true, content: [{ type: 'text', text: error.message }] });
+// The identifying tools: claim a job, answer it, give it back. Only the local (stdio) server offers them.
+const registerIdentifying = server => {
 server.registerTool('claim_jobs', {
   description: 'Claim up to 10 queued jobs and retrieve their photos for identification. Each job starts with a "Job ID" line followed by its main photo; an item may have up to three more photos (for example the other end of a cable), each announced by a line saying which job and photo number it is. Judge the item from all of them together. When the owner asked for another look they may have added a hint, announced by a line starting "Owner hint for job"; use it as extra context about the item. It can be any household thing, not only a cable.',
   inputSchema: { limit: z.number().int().min(1).max(10).default(5) }
@@ -91,8 +96,10 @@ server.registerTool('fail_job', {
     return { content: [{ type: 'text', text: `Job ${job_id} marked as failed.` }] };
   } catch (error) { return failure(error); }
 });
+};
 // Viewing tools (read-only). They let a person ask a client such as Claude for a particular item and get
 // a structured answer plus its photo, and browse boxes and what is in them. Nothing here changes data.
+const registerViewing = server => {
 const MAX_INLINE_PHOTO_BYTES = 4_000_000;
 const json = value => ({ type: 'text', text: JSON.stringify(value, null, 2) });
 const getJson = async path => (await request(path)).json();
@@ -212,4 +219,41 @@ server.registerTool('get_box', {
     return { content, structuredContent: detail };
   } catch (error) { return failure(error); }
 });
-await server.connect(new StdioServerTransport());
+};
+if (process.env.MCP_TRANSPORT === 'http') {
+  // HTTP mode, for clients that cannot launch a local program. Viewing tools only, on the loopback address, behind
+  // its own secret, so a client never holds the API token. One short-lived server per request (no sessions).
+  const secret = process.env.MCP_HTTP_SECRET?.trim();
+  if (!secret || secret.length < 16) { console.error('HTTP mode needs MCP_HTTP_SECRET (at least 16 characters)'); process.exit(1); }
+  const digest = value => createHash('sha256').update(value).digest();
+  const host = process.env.MCP_HTTP_HOST || '127.0.0.1';
+  const port = Number(process.env.MCP_HTTP_PORT ?? 8788);
+  const allowedHosts = new Set(['127.0.0.1', 'localhost', '[::1]']);
+  const reply = (res, status, message) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify({ error: { message } }));
+  const http = createServer(async (req, res) => {
+    req.on('error', () => {});
+    try {
+      const url = new URL(req.url, 'http://local');
+      if (url.pathname !== '/mcp') { req.resume(); return reply(res, 404, 'Not found'); }
+      // A browser page on another site cannot talk to this: no Origin allowed, and the Host must be a loopback name.
+      if (req.headers.origin) return reply(res, 403, 'Browser requests are not allowed');
+      if (host === '127.0.0.1' && !allowedHosts.has((req.headers.host ?? '').replace(/:\d+$/, ''))) return reply(res, 403, 'Unexpected host');
+      const given = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1] ?? '';
+      if (!timingSafeEqual(digest(given), digest(secret))) return reply(res, 401, 'Missing or invalid token');
+      if (req.method !== 'POST') return reply(res, 405, 'Use POST');
+      let body = ''; for await (const chunk of req) { body += chunk; if (body.length > 1_000_000) return reply(res, 413, 'Too large'); }
+      const server = new McpServer(serverInfo);
+      registerViewing(server);
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+      res.on('close', () => { transport.close(); server.close(); });
+      await server.connect(transport);
+      await transport.handleRequest(req, res, JSON.parse(body));
+    } catch { if (!res.headersSent) reply(res, 400, 'Bad request'); else res.end(); }
+  });
+  http.listen(port, host, () => console.error(`cable-box MCP (viewing tools) on http://${host}:${http.address().port}/mcp`));
+} else {
+  const server = new McpServer(serverInfo);
+  registerIdentifying(server);
+  registerViewing(server);
+  await server.connect(new StdioServerTransport());
+}

@@ -25,4 +25,6 @@ On Windows, `start-agent-runner.ps1` starts the receiver and, if the PC cannot r
 powershell -File deploy/webhook-receiver/tray.ps1 -SshHost <ssh alias of the server> -NodePath <path to node.exe, Node 22>
 ```
 
+With the tray running, the MCP viewing server is also available at `http://127.0.0.1:8788/mcp` (secret in `tmp/agent/viewer-secret.txt`), for clients that cannot launch a local program; see `services/mcp/README.md`. Use `-NoViewer` to skip it. The dot also turns amber when the viewer is down.
+
 Add `-InstallStartup` once to put a shortcut in your Startup folder, so it starts at every sign-in. Use `-NoTunnel` when the PC reaches the API directly. Only one tray runs at a time.
