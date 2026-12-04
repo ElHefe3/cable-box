@@ -1,5 +1,6 @@
 # A tray icon that keeps "Identify now" working on a Windows PC.
 #   - starts the webhook receiver and (unless -NoTunnel) the SSH tunnel to the API
+#   - unless -NoViewer, starts the MCP viewing server over HTTP (http://127.0.0.1:8788/mcp) for clients that cannot launch a local program, such as Codex Desktop chats
 #   - checks them every few seconds and starts whichever has stopped
 #   - green = both listening, amber = one listening, red = neither, grey = stopped from the menu
 #   - menu: restart, stop/start, open the log folder; shows the last activity and the Claude sign-in expiry
@@ -13,8 +14,10 @@ param(
   [int]$TunnelPort = 3031,
   [int]$ApiPort = 3030,
   [int]$ListenPort = 8787,
+  [int]$ViewerPort = 8788,
   [string]$Model = 'sonnet',
   [switch]$NoTunnel,
+  [switch]$NoViewer,
   [switch]$InstallStartup
 )
 $ErrorActionPreference = 'Stop'
@@ -25,7 +28,8 @@ if (-not $NoTunnel -and -not $SshHost) { throw 'Give -SshHost or set CABLES_SSH_
 
 if ($InstallStartup) {
   $link = Join-Path ([Environment]::GetFolderPath('Startup')) 'Cable box agent runner.lnk'
-  $arguments = "-NoProfile -WindowStyle Hidden -File `"$PSCommandPath`" -NodePath `"$NodePath`" -TunnelPort $TunnelPort -ApiPort $ApiPort -ListenPort $ListenPort -Model $Model"
+  $arguments = "-NoProfile -WindowStyle Hidden -File `"$PSCommandPath`" -NodePath `"$NodePath`" -TunnelPort $TunnelPort -ApiPort $ApiPort -ListenPort $ListenPort -ViewerPort $ViewerPort -Model $Model"
+  if ($NoViewer) { $arguments += ' -NoViewer' }
   if ($NoTunnel) { $arguments += ' -NoTunnel' } else { $arguments += " -SshHost `"$SshHost`"" }
   $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
   $shortcut.TargetPath = (Get-Command powershell.exe).Source
@@ -47,6 +51,12 @@ $env:AGENT_MODEL = $Model
 $env:BIND_ADDRESS = '0.0.0.0'
 $env:PORT = "$ListenPort"
 
+$viewerSecretFile = Join-Path $state 'viewer-secret.txt'
+if (-not $NoViewer -and -not (Test-Path $viewerSecretFile)) {
+  # A random secret for the viewing server only. Clients send it; they never get the API token.
+  $bytes = New-Object byte[] 32; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+  [IO.File]::WriteAllText($viewerSecretFile, ([BitConverter]::ToString($bytes) -replace '-', '').ToLower())
+}
 $script:stopped = $false
 $script:children = @{}
 
@@ -62,13 +72,19 @@ function Start-Child([string]$name) {
   # An old child that is still running is left alone; a port already in use is adopted, not duplicated.
   if ($name -eq 'tunnel') {
     $script:children[$name] = Start-Process ssh -PassThru -WindowStyle Hidden -RedirectStandardError (Join-Path $state 'tunnel.err') -ArgumentList '-N', '-L', "${TunnelPort}:127.0.0.1:${ApiPort}", '-o', 'ExitOnForwardFailure=yes', '-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=2', '-o', 'ConnectTimeout=10', '-o', 'BatchMode=yes', $SshHost
+  } elseif ($name -eq 'viewer') {
+    $mcp = (Get-Content (Join-Path $state 'mcp.json') -Raw | ConvertFrom-Json).mcpServers.'cable-box'
+    $env:API_BASE_URL = $mcp.env.API_BASE_URL; $env:MCP_API_TOKEN = $mcp.env.MCP_API_TOKEN
+    $env:MCP_TRANSPORT = 'http'; $env:MCP_HTTP_PORT = "$ViewerPort"; $env:MCP_HTTP_SECRET = (Get-Content $viewerSecretFile -Raw).Trim()
+    $script:children[$name] = Start-Process $NodePath -PassThru -WindowStyle Hidden -WorkingDirectory $root -ArgumentList 'services/mcp/src/server.mjs' -RedirectStandardError (Join-Path $state 'viewer.err') -RedirectStandardOutput (Join-Path $state 'viewer.log')
+    Remove-Item Env:API_BASE_URL, Env:MCP_API_TOKEN, Env:MCP_TRANSPORT, Env:MCP_HTTP_PORT, Env:MCP_HTTP_SECRET -ErrorAction SilentlyContinue
   } else {
     $script:children[$name] = Start-Process $NodePath -PassThru -WindowStyle Hidden -WorkingDirectory $root -ArgumentList 'deploy/webhook-receiver/receiver.mjs' -RedirectStandardOutput (Join-Path $state 'receiver.log') -RedirectStandardError (Join-Path $state 'receiver.err')
   }
 }
 
 function Stop-Children {
-  foreach ($port in @($ListenPort, $(if (-not $NoTunnel) { $TunnelPort }))) {
+  foreach ($port in @($ListenPort, $(if (-not $NoTunnel) { $TunnelPort }), $(if (-not $NoViewer) { $ViewerPort }))) {
     if (-not $port) { continue }
     Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
   }
@@ -110,9 +126,12 @@ $tray.Visible = $true
 function Update-Tray {
   $receiverUp = Test-Port $ListenPort
   $tunnelUp = if ($NoTunnel) { $true } else { Test-Port $TunnelPort }
+  $viewerUp = if ($NoViewer) { $true } else { Test-Port $ViewerPort }
+  $allUp = $receiverUp -and $tunnelUp -and $viewerUp
+  $anyUp = $receiverUp -or $tunnelUp -or $viewerUp
   if ($script:stopped) { $key = 'grey'; $text = 'Stopped' }
-  elseif ($receiverUp -and $tunnelUp) { $key = 'green'; $text = 'Running' }
-  elseif ($receiverUp -or $tunnelUp) { $key = 'amber'; $text = $(if ($receiverUp) { 'Receiver up, tunnel down' } else { 'Tunnel up, receiver down' }) }
+  elseif ($allUp) { $key = 'green'; $text = 'Running' }
+  elseif ($anyUp) { $key = 'amber'; $text = 'Partly down: ' + ((@(if (-not $receiverUp) { 'receiver' }; if (-not $tunnelUp) { 'tunnel' }; if (-not $viewerUp) { 'viewer' })) -join ', ') }
   else { $key = 'red'; $text = 'Down' }
   $tray.Icon = $icons[$key]
   $tray.Text = "Cable box agent: $text"
@@ -132,6 +151,7 @@ function Invoke-Supervise {
   if ($script:stopped) { return }
   if (-not (Test-Port $ListenPort)) { Start-Child 'receiver' }
   if (-not $NoTunnel -and -not (Test-Port $TunnelPort)) { Start-Child 'tunnel' }
+  if (-not $NoViewer -and -not (Test-Port $ViewerPort)) { Start-Child 'viewer' }
 }
 
 $toggleItem.add_Click({

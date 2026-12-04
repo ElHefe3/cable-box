@@ -56,6 +56,29 @@ Claude Desktop: add this under `mcpServers` in `claude_desktop_config.json` (Set
 
 Then ask, for example: "Do I have a long USB-C cable?", "Show me my XLR cable", "What is in BOX-AB23?". If the API is only reachable through the SSH tunnel (`deploy/webhook-receiver/tray.ps1`), use `http://127.0.0.1:3031` as the address and keep the tray running.
 
+### HTTP mode, for clients that cannot launch a local program
+
+Some clients (Codex Desktop chats, for one) fail to start a local stdio server inside their sandbox. HTTP mode runs the server once, on its own, and the client connects to an address instead.
+
+- Start it with `MCP_TRANSPORT=http` plus `API_BASE_URL`, `MCP_API_TOKEN` and `MCP_HTTP_SECRET` (a random string of at least 16 characters; the tray makes one in `tmp/agent/viewer-secret.txt`). `MCP_HTTP_PORT` defaults to 8788 and `MCP_HTTP_HOST` to 127.0.0.1.
+- It serves only the four viewing tools at `/mcp`. The identifying tools are not offered over HTTP.
+- Clients send `Authorization: Bearer <MCP_HTTP_SECRET>`. They never see the API token, which stays in the server's environment.
+- It refuses requests with an `Origin` header (browser pages), a `Host` other than a loopback name, and a wrong or missing secret. Keep it on the loopback address; do not put it on a network without adding TLS.
+- Each request is independent (no sessions).
+
+`deploy/webhook-receiver/tray.ps1` starts it next to the tunnel and restarts it if it stops. Register it in a client:
+
+```powershell
+# Codex: put the secret in a user environment variable, then register the address. Restart Codex afterwards.
+[Environment]::SetEnvironmentVariable('CABLE_BOX_VIEW_SECRET', (Get-Content tmpgentiewer-secret.txt -Raw).Trim(), 'User')
+codex mcp add cable-box-view --url http://127.0.0.1:8788/mcp --bearer-token-env-var CABLE_BOX_VIEW_SECRET
+```
+
+```powershell
+# Claude Code
+claude mcp add --scope user --transport http --header "Authorization: Bearer YOUR_VIEW_SECRET" cable-box-view http://127.0.0.1:8788/mcp
+```
+
 ### A prompt to have an agent set it up
 
 Paste this into Claude Code (or another agent that can run commands) on the computer where you want to ask about your items. It never needs the token in the prompt: the agent asks you for it.
@@ -72,6 +95,8 @@ Set up the cable-box MCP server so I can ask you about my items and boxes.
 5. Check it works: run `claude mcp list` and confirm cable-box is connected, then call list_boxes and search_items with a short query. Tell me what you found, and stop and report the exact error if anything fails. If the API address is http://127.0.0.1:3031 the SSH tunnel must be running; say so if the connection is refused.
 6. These tools only read. Do not call claim_jobs, submit_result, release_job or fail_job unless I ask.
 ````
+
+The HTTP address above reaches only this PC. For another PC, use the stdio setup there, or run the tray there.
 
 The unattended identification runner (`deploy/webhook-receiver/run-agent.mjs`) only allows the four identifying tools, so it cannot use the viewing tools.
 
