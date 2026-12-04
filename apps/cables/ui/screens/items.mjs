@@ -1,7 +1,9 @@
 ﻿import { itemDisplayStatus } from '../api.mjs';
 
 export function filterItems(items, outbox, { disposition = '', status = '', boxId = '' } = {}) {
-  return items.filter(item => (!boxId || item.box_id === boxId) && (!disposition || item.disposition === disposition) &&
+  // boxId "none" means not in any box; disposition "decided" means anything but undecided.
+  return items.filter(item => (!boxId || (boxId === 'none' ? !item.box_id : item.box_id === boxId)) &&
+    (!disposition || (disposition === 'decided' ? item.disposition !== 'undecided' : item.disposition === disposition)) &&
     (!status || itemDisplayStatus(item, outbox?.find(record => record.id === item.id)) === status));
 }
 

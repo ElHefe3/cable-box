@@ -183,7 +183,7 @@ export function createTauriAdapter(invoke) {
     flushOutbox: async (baseUrl, token) => baseUrl === undefined ? invoke("flush_outbox") : invoke("flush_outbox", { baseUrl, token }),
     async listItems(filters = {}) {
       const params = new URLSearchParams();
-      for (const [key, value] of [["q", filters.q], ["box_id", filters.boxId], ["disposition", filters.disposition], ["status", filters.status]]) if (value) params.set(key, value);
+      for (const [key, value] of [["q", filters.q], ["box_id", filters.boxId], ["disposition", filters.disposition], ["status", filters.status], ["limit", filters.limit]]) if (value) params.set(key, value);
       const response = params.size ? await serverCall({ method: "GET", path: `/items?${params}` }) : await invoke("fetch_items");
       const sources = response.items;
       serverItems = params.size ? [...serverItems.filter(old => !sources.some(item => item.id === old.id)), ...sources] : sources;

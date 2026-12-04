@@ -53,6 +53,21 @@ class SearchTest < ActionDispatch::IntegrationTest
     assert_equal [], ids("/items", q: "B", box_id: box_id)
   end
 
+  test "items can be filtered to those in no box, and to any decision, and the filters combine" do
+    post "/boxes", params: { label: "Desk" }.to_json, headers: device.merge(JSON_HEADERS)
+    box_id = response.parsed_body["id"]
+    boxed = make_item(name: "Boxed")
+    loose_keep = make_item(name: "Loose keep")
+    loose_open = make_item(name: "Loose open")
+    patch "/items/#{boxed}", params: { disposition: "keep", box_id: box_id }.to_json, headers: device.merge(JSON_HEADERS)
+    patch "/items/#{loose_keep}", params: { disposition: "keep" }.to_json, headers: device.merge(JSON_HEADERS)
+
+    assert_equal [ loose_keep ], ids("/items", box_id: "none", disposition: "keep")
+    assert_equal [ loose_open, loose_keep ].sort, ids("/items", box_id: "none").sort
+    assert_equal [ boxed, loose_keep ].sort, ids("/items", disposition: "decided").sort
+    assert_equal [ loose_keep ], ids("/items", box_id: "none", disposition: "decided")
+  end
+
   test "boxes are found by label, description or code" do
     post "/boxes", params: { label: "Desk cables", description: "USB and HDMI" }.to_json, headers: device.merge(JSON_HEADERS)
     desk = response.parsed_body

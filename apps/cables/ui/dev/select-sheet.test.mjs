@@ -10,7 +10,7 @@ test("filter drop-downs open a themed sheet instead of the phone's list, and cho
   await b.evaluate(`document.querySelector("#filter-status").closest(".select-host").click()`);
   assert.equal(await b.evaluate(`!!document.querySelector("dialog.select-sheet[open]")`), true, "the sheet opens");
   assert.equal(await b.evaluate(`document.querySelector('.select-sheet [aria-selected="true"]').textContent`), "All statuses");
-  await b.evaluate(`[...document.querySelectorAll(".select-sheet__option")].find(x => x.textContent.includes("Needs review")).click()`);
+  await b.evaluate(`[...document.querySelectorAll(".select-sheet__option")].find(x => x.textContent.includes("To review")).click()`);
   // The dialog's close event fires on a later task, so the sheet leaves the page a moment after the click.
   await until(() => b.evaluate(`!document.querySelector(".select-sheet")`), "the sheet closes after a choice");
   await until(() => b.evaluate(`document.querySelector("#filter-status").value === "needs_review"`), "the filter is applied");
