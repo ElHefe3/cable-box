@@ -89,8 +89,8 @@ paths:
       description: q is a literal, case-insensitive text match on name, notes, type and the agent's result. Filters combine.
       parameters:
         - { name: q, in: query, required: false, schema: { type: string, maxLength: 100 } }
-        - { name: box_id, in: query, required: false, schema: { type: string, format: uuid } }
-        - { name: disposition, in: query, required: false, schema: { enum: [undecided, keep, sell, donate, recycle, discard] } }
+        - { name: box_id, in: query, required: false, description: "A box id, or none for items not in any box", schema: { type: string } }
+        - { name: disposition, in: query, required: false, description: "decided means anything but undecided", schema: { enum: [undecided, decided, keep, sell, donate, recycle, discard] } }
         - { name: status, in: query, required: false, schema: { type: string } }
         - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
       responses:

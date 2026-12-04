@@ -1,5 +1,6 @@
 import "./components/status.mjs";
 import { itemFromOutbox, NotImplementedError } from "./api.mjs";
+import { filterItems } from "./screens/items.mjs";
 import { startNavigation } from "./navigation.mjs";
 import { inventoryScreen, overlayScreens, screenTitles } from "./screens/inventory.mjs";
 import { createReview } from "./screens/review.mjs";
@@ -62,7 +63,11 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     const sequence = ++searchSequence, q = model.searches[name].trim();
     try {
       if (!connected()) throw new Error("offline");
-      const found = name === "items" ? await api.listItems({ q, ...model.filters }) : await api.listBoxes({ q });
+      // Filters are applied here, never by the server: statuses such as Waiting and Uploading are worked out on the phone, and an older server does not know "none" or "decided".
+      // Without a search the list on the phone is already complete, so the server is only asked when there is text to search for.
+      if (name === "items" && !q) { if (sequence !== searchSequence) return; model.itemResults = null; model.searchOffline = false; if (current?.name === name) updateInventory(); return; }
+      const fetched = name === "items" ? await api.listItems({ q, limit: 500 }) : await api.listBoxes({ q });
+      const found = name === "items" ? filterItems(fetched, model.outbox, model.filters) : fetched;
       const hidden = pendingIds(), result = name === "items" && hidden.size ? found.filter(entry => !hidden.has(entry.id)) : found;
       if (sequence !== searchSequence) return;
       if (name === "items") { const known = new Set((model.items || []).map(item => item.id)); model.items = [...(model.items || []), ...result.filter(item => !known.has(item.id))]; }
@@ -109,6 +114,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     model.log = `${model.log}${time} ${message}\n`.slice(-6000);
     tools.update();
   }
+
 
   function updateInventory() {
     if (dragging) return;

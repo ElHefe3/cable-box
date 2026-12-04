@@ -166,14 +166,18 @@ function itemList(items, displayStatus, boxes = [], { selecting = false, picked 
 // One tap shortcuts: counts that filter the list, and Identify waiting when the server has a webhook.
 function quickBar(items, displayStatus, filters, webhook, connection, selecting) {
   if (selecting) return [];
-  const waiting = items.filter(item => displayStatus(item) === "job_queued" && !item.outbox_only).length;
+  // Each count is exactly what the chip shows when tapped.
+  const count = (key, value) => items.filter(item => key === "status" ? displayStatus(item) === value : key === "disposition" ? item.disposition === value : !item.box_id).length;
   const chips = [
-    ["To review", "status", "needs_review", items.filter(item => displayStatus(item) === "needs_review").length],
-    ["Waiting", "status", "job_queued", waiting],
-    ["Undecided", "disposition", "undecided", items.filter(item => item.disposition === "undecided" && displayStatus(item) !== "job_queued" && !["identifying", "queued", "uploading", "failed"].includes(displayStatus(item))).length],
-    ["Sell", "disposition", "sell", items.filter(item => item.disposition === "sell").length],
-    ["Recycle", "disposition", "recycle", items.filter(item => item.disposition === "recycle").length],
-  ].filter(([, key, value, count]) => count || filters[key] === value);
+    ["To review", "status", "needs_review"],
+    ["Waiting", "status", "job_queued"],
+    ["No decision", "disposition", "undecided"],
+    ["Keep", "disposition", "keep"],
+    ["Sell", "disposition", "sell"],
+    ["Recycle", "disposition", "recycle"],
+    ["No box", "boxId", "none"],
+  ].map(([label, key, value]) => [label, key, value, count(key, value)])
+    .filter(([, key, value, count]) => count || filters[key] === value);
   const nodes = [];
   if (chips.length) {
     const strip = element("div", "quick-chips"); strip.setAttribute("role", "group"); strip.setAttribute("aria-label", "Show only");
@@ -183,7 +187,7 @@ function quickBar(items, displayStatus, filters, webhook, connection, selecting)
       chip.type = "button"; chip.dataset.quick = `${key}:${value}`; chip.dataset.focus = `quick-${value}`; chip.setAttribute("aria-pressed", String(on));
       strip.append(chip);
     }
-    nodes.push(strip);
+    const host = element("div", "quick-chips-host"); host.append(strip); nodes.push(host);
   }
   return nodes;
 }
@@ -255,9 +259,9 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       const controls = element("div", "item-filters"); controls.id = "item-filters"; controls.hidden = !filtersOpen;
       const selected = [];
       for (const [key, label, options] of [
-        ["boxId", "Box", [["", "All boxes"], ...(boxes || []).map(box => [box.id, box.label])]],
-        ["disposition", "Disposition", [["", "All dispositions"], ["undecided", "Undecided"], ["keep", "Keep"], ["sell", "Sell"], ["donate", "Donate"], ["recycle", "Recycle"], ["discard", "Discard"]]],
-        ["status", "Status", [["", "All statuses"], ["queued", "Queued"], ["uploading", "Uploading"], ["failed", "Failed"], ["draft", "Draft"], ["job_queued", "Waiting for identification"], ["identifying", "Identifying"], ["needs_review", "Needs review"], ["confirmed", "Reviewed"]]],
+        ["boxId", "Box", [["", "All boxes"], ["none", "Not in a box"], ...(boxes || []).map(box => [box.id, box.label])]],
+        ["disposition", "Decision", [["", "Any decision"], ["undecided", "No decision yet"], ["decided", "Decided (any)"], ["keep", "Keep"], ["sell", "Sell"], ["donate", "Donate"], ["recycle", "Recycle"], ["discard", "Discard"]]],
+        ["status", "Status", [["", "All statuses"], ["queued", "Queued"], ["uploading", "Uploading"], ["failed", "Failed"], ["draft", "Draft"], ["job_queued", "Waiting for identification"], ["identifying", "Identifying"], ["needs_review", "To review (identified, not confirmed)"], ["confirmed", "Reviewed"]]],
       ]) {
         const field = element("div", "cables-field"), caption = element("label", "", label), select = element("select");
         select.id = `filter-${key}`; select.dataset.filter = key; caption.htmlFor = select.id;
