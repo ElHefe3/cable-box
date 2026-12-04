@@ -1,9 +1,11 @@
+import { makeThumb } from "./thumbs.mjs";
+
 /**
  * Provisional screen data. Replace these definitions here when the generated
  * contract types are available.
  * @typedef {"undecided" | "keep" | "sell" | "donate" | "recycle" | "discard"} Disposition
  * @typedef {"draft" | "identifying" | "needs_review" | "confirmed"} ItemStatus
- * @typedef {{id: string, url: string}} Photo
+ * @typedef {{id: string, url: string, thumb?: string}} Photo
  * @typedef {object} Item
  * @property {string} id
  * @property {Photo[]} photos
@@ -119,13 +121,39 @@ export function createTauriAdapter(invoke) {
     const url = URL.createObjectURL(new Blob([bytes], { type: photo.content_type }));
     photoUrls.set(key, url); return url;
   };
-  const forgetPhotos = (itemId) => { for (const [key, url] of photoUrls) if (key === itemId || key.startsWith(`${itemId}:`)) { URL.revokeObjectURL(url); photoUrls.delete(key); } };
+  const forgetPhotos = (itemId) => { for (const [key, url] of photoUrls) if (key === itemId || key.startsWith(`${itemId}:`)) { URL.revokeObjectURL(url); photoUrls.delete(key); } const own = photoState.get(itemId); if (own?.thumb) URL.revokeObjectURL(own.thumb); photoState.delete(itemId); };
+  // What the list shows for an item's first photo: the original at once, then a small copy that replaces it.
+  // `previews` start with the file the person just took, so a new item has a picture before anything is uploaded.
+  const photoState = new Map(), photoListeners = new Set(), thumbTried = new Set(), loading = new Map();
+  const setPhoto = (id, patch) => { const next = { ...photoState.get(id), ...patch }; photoState.set(id, next); for (const listener of photoListeners) listener(id, next); };
+  const makeSmall = async (id, blob) => {
+    if (thumbTried.has(id)) return; thumbTried.add(id);
+    const small = await makeThumb(blob); if (small) setPhoto(id, { thumb: URL.createObjectURL(small) });
+  };
+  let active = 0; const waiting = [];
+  const slot = async () => { if (active >= 3) await new Promise(resolve => waiting.push(resolve)); active++; };
+  const release = () => { active--; waiting.shift()?.(); };
+  const loadPhoto = (id) => {
+    if (photoState.get(id)?.thumb || (photoState.get(id)?.url && thumbTried.has(id))) return Promise.resolve();
+    if (loading.has(id)) return loading.get(id);
+    const job = (async () => {
+      await slot();
+      try {
+        let state = photoState.get(id);
+        if (!state?.url) { setPhoto(id, { url: await photoUrl(id, "fetch_photo", { itemId: id }) }); state = photoState.get(id); }
+        if (!state.thumb) await makeSmall(id, await (await fetch(state.url)).blob());
+      } catch { thumbTried.add(id); /* A missing photo does not hide the item. */ }
+      finally { release(); loading.delete(id); }
+    })();
+    loading.set(id, job); return job;
+  };
   let displayedItems = new Map();
   const attempts = new WeakMap();
   const mapItem = (item, photos = []) => ({ id: item.id, name: item.name, notes: item.notes,
     kind: item.kind ?? null, fields: item.fields ?? [], box_id: item.box_id, disposition: item.disposition,
     created_at: item.created_at, photos, status: item.status === "identification_failed" ? "identification_failed" : item.status === "confirmed" || (item.result && item.disposition && item.disposition !== "undecided") ? "confirmed" : ["queued", "claimed"].includes(item.job_status) ? "identifying" : item.result ? "needs_review" : !item.job_status && item.status === "draft" ? "draft" : "identifying",
-    job_status: item.job_status ?? null, job_error: item.job_error ?? null, job_prompt: item.job_prompt ?? null });
+    job_status: item.job_status ?? null, job_error: item.job_error ?? null, job_prompt: item.job_prompt ?? null,
+    has_photo: (item.photo_count ?? 1) > 0 });
   const mapBox = ({ id, label, description, code, item_ids, created_at }) =>
     ({ id, label, description, code, item_ids, created_at });
   async function serverCall(args) {
@@ -145,16 +173,29 @@ export function createTauriAdapter(invoke) {
     },
     async unpair() { await invoke("unpair"); serverItems = []; displayedItems.clear(); for (const url of photoUrls.values()) URL.revokeObjectURL(url); photoUrls.clear(); },
     appInfo: async () => invoke("app_info"),
-    listOutbox: async () => invoke("list_outbox"),
+    async listOutbox() {
+      const records = await invoke("list_outbox");
+      // Once a photo is uploaded its item has the server's id; it keeps the picture already on this phone.
+      for (const record of records) if (record.server_id && photoState.has(record.id) && !photoState.has(record.server_id)) setPhoto(record.server_id, photoState.get(record.id));
+      return records;
+    },
+    photoOf: (id) => photoState.get(id) ?? null,
+    onPhoto(listener) { photoListeners.add(listener); return () => photoListeners.delete(listener); },
+    /** Loads the original, then makes the small copy, for the items on screen. Three at a time. */
+    ensurePhotos: (ids) => Promise.all(ids.map(loadPhoto)),
     // Tauri cannot send raw request bodies on Android (the WebView cannot read them), so the
     // photo travels as base64 text in a normal command. Verified on a real phone.
     async savePhoto(file) {
       const bytes = new Uint8Array(await file.arrayBuffer());
-      return invoke("save_photo", {
+      const record = await invoke("save_photo", {
         name: file.name || "photo",
         contentType: file.type || "application/octet-stream",
         dataBase64: bytesToBase64(bytes),
       });
+      // Show the original now; the small copy replaces it as soon as it is made.
+      setPhoto(record.id, { url: URL.createObjectURL(file) });
+      void makeSmall(record.id, file);
+      return record;
     },
     async addItemPhoto(itemId, file) {
       let keys = attempts.get(file);
@@ -172,6 +213,9 @@ export function createTauriAdapter(invoke) {
       const source = serverItems.find(item => item.id === itemId);
       const item = displayedItems.get(itemId);
       if (!source || !item) throw new Error('Item not found.');
+      if (!item.photos.some(photo => photo.id === itemId) && item.has_photo !== false) {
+        try { const url = await photoUrl(itemId, "fetch_photo", { itemId }); setPhoto(itemId, { url }); item.photos = [{ id: itemId, url, thumb: photoState.get(itemId)?.thumb }, ...item.photos]; } catch { /* No photo yet. */ }
+      }
       const existing = new Set(item.photos.map(photo => photo.id));
       const extras = await Promise.all((source.extra_photo_ids || []).filter(id => !existing.has(id)).map(async photoId => {
         try { return { id: photoId, url: await photoUrl(`${itemId}:${photoId}`, 'fetch_extra_photo', { itemId, photoId }) }; }
@@ -185,14 +229,18 @@ export function createTauriAdapter(invoke) {
       const params = new URLSearchParams();
       for (const [key, value] of [["q", filters.q], ["box_id", filters.boxId], ["disposition", filters.disposition], ["status", filters.status], ["limit", filters.limit]]) if (value) params.set(key, value);
       const response = params.size ? await serverCall({ method: "GET", path: `/items?${params}` }) : await invoke("fetch_items");
-      const sources = response.items;
+      const sources = [...response.items];
+      // The server sends the newest 200 at a time; keep asking until it has no more (and stop if a server ignores offset).
+      while (!params.size && response.items.length >= 200 && sources.length < 5000) {
+        const more = (await serverCall({ method: "GET", path: `/items?limit=200&offset=${sources.length}` })).items.filter(item => !sources.some(own => own.id === item.id));
+        if (!more.length) break; sources.push(...more); response.items = more;
+      }
       serverItems = params.size ? [...serverItems.filter(old => !sources.some(item => item.id === old.id)), ...sources] : sources;
-      const items = await Promise.all(sources.map(async (item) => {
-        let photos = [];
-        try { photos = [{ id: item.id, url: await photoUrl(item.id, "fetch_photo", { itemId: item.id }) }]; }
-        catch { /* Missing photos do not hide inventory. */ }
-        return mapItem(item, photos);
-      }));
+      // Photos load as items scroll into view (ensurePhotos), not all at once here.
+      const items = sources.map((item) => {
+        const state = photoState.get(item.id);
+        return mapItem(item, state?.url || state?.thumb ? [{ id: item.id, url: state.url, thumb: state.thumb }] : []);
+      });
       // Keep the extra photos already loaded for an item, so an open screen does not lose them.
       for (const item of items) { const before = displayedItems.get(item.id); if (before) item.photos = [...item.photos, ...before.photos.filter(photo => photo.id !== item.id && !item.photos.some(own => own.id === photo.id))]; }
       if (!params.size) displayedItems.clear();
@@ -289,6 +337,7 @@ export function itemFromOutbox(record) {
     status: "draft",
     disposition: "undecided",
     outbox_only: true,
+    has_photo: true,
   };
 }
 

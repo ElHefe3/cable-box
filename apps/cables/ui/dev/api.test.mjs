@@ -119,7 +119,7 @@ test("native outbox records can project local drafts without inventing a job", (
   const record = { id: "local-photo", created_at: 1795770000, state: "uploaded" };
   const item = itemFromOutbox(record);
   assert.deepEqual(item, {
-    id: "local-photo", created_at: "2026-11-27T09:00:00.000Z", photos: [], status: "draft", disposition: "undecided", outbox_only: true,
+    id: "local-photo", created_at: "2026-11-27T09:00:00.000Z", photos: [], status: "draft", disposition: "undecided", outbox_only: true, has_photo: true,
   });
   assert.equal(itemDisplayStatus(item, record), "uploaded");
 });
@@ -143,7 +143,13 @@ test("native server inventory and pairing are adapted without exposing credentia
   });
   const items = await native.listItems();
   assert.equal(items[0].status, "needs_review");
-  assert.ok(items[0].photos[0].url.startsWith("blob:"));
+  // Photos are not fetched with the list; they load for the rows on screen.
+  assert.deepEqual(items[0].photos, []);
+  assert.equal(calls.some(([command]) => command === "fetch_photo"), false);
+  await native.ensurePhotos(["one", "two"]);
+  assert.ok(native.photoOf("one").url.startsWith("blob:"));
+  assert.equal(native.photoOf("two")?.url, undefined);
+  assert.ok((await native.listItems())[0].photos[0].url.startsWith("blob:"));
   assert.equal(items[1].status, "draft");
   assert.deepEqual(items[1].photos, []);
   const mapped = await native.getIdentification("one");

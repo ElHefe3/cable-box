@@ -2,7 +2,8 @@ import "./components/status.mjs";
 import { itemFromOutbox, NotImplementedError } from "./api.mjs";
 import { filterItems } from "./screens/items.mjs";
 import { startNavigation } from "./navigation.mjs";
-import { inventoryScreen, overlayScreens, screenTitles } from "./screens/inventory.mjs";
+import { inventoryScreen, overlayScreens, screenTitles, PAGE_SIZE } from "./screens/inventory.mjs";
+import { mountLoaders } from "./loading.mjs";
 import { createReview } from "./screens/review.mjs";
 import { mountReview } from "./screens/review-view.mjs";
 import { createBoxes, mountBoxes } from "./screens/boxes.mjs";
@@ -45,7 +46,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
     log: "",
     captureIllustration,
     offline,
-    filters: {}, filtersOpen: false, searches: { items: "", boxes: "" },
+    filters: {}, filtersOpen: false, searches: { items: "", boxes: "" }, visible: PAGE_SIZE,
     selecting: false, selected: new Set(), notice: "",
   };
   const connected = () => navigator.onLine && !offline && model.connection === "connected";
@@ -116,6 +117,41 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   }
 
 
+  // ---- Photos and paging for the Items list ----
+  // Photos load for the rows that are on the page, and a small copy replaces each original when it is ready.
+  const showPhoto = (item, state) => { if (state?.url || state?.thumb) item.photos = [{ id: item.id, url: state.url, thumb: state.thumb }, ...(item.photos || []).filter(photo => photo.id !== item.id)]; };
+  function hydratePhotos() { for (const item of model.items || []) if (!item.photos?.[0]) showPhoto(item, api.photoOf?.(item.id)); }
+  function paintPhoto(id, state) {
+    const item = model.items?.find(entry => entry.id === id); if (item) showPhoto(item, state);
+    const url = state.thumb || state.url; if (!url) return;
+    for (const node of main.querySelectorAll(`[data-photo-for="${id}"]`)) {
+      const image = document.createElement("img"); image.className = node.className.replace(/\s*\S+--empty/, ""); image.alt = ""; image.src = url; image.dataset.photo = id; image.decoding = "async";
+      if (!state.thumb) image.dataset.needsThumb = ""; node.replaceWith(image);
+    }
+    for (const image of main.querySelectorAll(`img[data-photo="${id}"]`)) { if (image.src !== url) image.src = url; if (state.thumb) image.removeAttribute("data-needs-thumb"); }
+  }
+  api.onPhoto?.(paintPhoto);
+  let moreWatcher;
+  function afterInventory() {
+    void mountLoaders(main);
+    hydratePhotos();
+    const wanted = [...main.querySelectorAll("[data-photo-for], img[data-needs-thumb]")].map(node => node.dataset.photoFor || node.dataset.photo);
+    if (wanted.length) void api.ensurePhotos?.([...new Set(wanted)]);
+    moreWatcher?.disconnect();
+    const marker = main.querySelector("[data-load-more]");
+    if (!marker || typeof IntersectionObserver === "undefined") return;
+    // Two screens ahead of the bottom, so the next page is already there when the person arrives.
+    const scrolls = getComputedStyle(main).overflowY !== "visible";
+    moreWatcher = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      moreWatcher.disconnect();
+      if (dragging) { setTimeout(afterInventory, 300); return; }
+      model.visible += PAGE_SIZE; updateInventory();
+    }, { root: scrolls ? main : null, rootMargin: "0px 0px 200% 0px" });
+    moreWatcher.observe(marker);
+  }
+  const firstPage = () => { model.visible = PAGE_SIZE; main.scrollTop = 0; };
+
   function updateInventory() {
     if (dragging) return;
     const focused = main.contains(document.activeElement) && document.activeElement.dataset.focus;
@@ -126,6 +162,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       if (item) photosFor(current, item).mount(main.firstElementChild);
     }
     main.scrollTop = scroll;
+    afterInventory();
     if (focused) {
       const control = Array.from(main.querySelectorAll("[data-focus]"))
         .find((element) => element.dataset.focus === focused);
@@ -297,6 +334,7 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
       } else if (!showingTools) {
         reviewVisit = undefined; manualVisit = undefined; model.identification = null;
         main.replaceChildren(inventoryScreen(frame, model));
+        afterInventory();
         if (frame.name === 'item') { const item = model.items?.find(entry => entry.id === frame.id); if (item) photosFor(frame, item).mount(main.firstElementChild); }
         if (frame.name === "item" && frame.id) api.getIdentification(frame.id).then(result => {
           if (current?.key === frame.key) { model.identification = result; updateInventory(); }
@@ -367,26 +405,27 @@ export function start(api, { offline = false, mockConnected = false, captureIllu
   }
 
   main.addEventListener("change", event => {
-    if (event.target.dataset.filter) { model.filters[event.target.dataset.filter] = event.target.value; model.itemResults = null; updateInventory(); void search(); }
+    if (event.target.dataset.filter) { model.filters[event.target.dataset.filter] = event.target.value; model.itemResults = null; firstPage(); updateInventory(); void search(); }
   });
   main.addEventListener("input", event => {
     if (!event.target.dataset.search) return;
     model.searches[event.target.dataset.search] = event.target.value.slice(0, 300);
     event.target.parentElement.querySelector("[data-clear-search]").hidden = !event.target.value;
-    ++searchSequence;
+    ++searchSequence; firstPage();
     clearTimeout(searchTimer); searchTimer = setTimeout(search, 300);
   });
   main.addEventListener("click", event => {
     if (event.target.closest("[data-toggle-filters]")) { model.filtersOpen = !model.filtersOpen; updateInventory(); main.querySelector("[data-toggle-filters]")?.focus(); }
-    if (event.target.closest("[data-clear-search]")) { model.searches[current.name] = ""; clearTimeout(searchTimer); updateInventory(); main.querySelector("[data-search]")?.focus(); void search(); }
+    if (event.target.closest("[data-clear-search]")) { model.searches[current.name] = ""; clearTimeout(searchTimer); firstPage(); updateInventory(); main.querySelector("[data-search]")?.focus(); void search(); }
     if (event.target.closest("[data-refresh]")) void refresh();
     const quick = event.target.closest("[data-quick]");
     if (quick) {
       const [key, value] = quick.dataset.quick.split(":");
-      model.filters[key] = model.filters[key] === value ? "" : value; model.itemResults = null; updateInventory(); void search();
+      model.filters[key] = model.filters[key] === value ? "" : value; model.itemResults = null; firstPage(); updateInventory(); void search();
       main.querySelector(`[data-quick="${quick.dataset.quick}"]`)?.focus();
     }
     if (event.target.closest("[data-select-all]")) {
+      model.visible = Infinity; updateInventory(); // every match, not only the pages loaded so far
       for (const row of main.querySelectorAll(".cables-row[data-deletable][data-id]")) model.selected.add(row.dataset.id);
       updateInventory();
     }

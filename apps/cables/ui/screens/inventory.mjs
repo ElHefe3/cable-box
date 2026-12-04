@@ -57,11 +57,15 @@ function route(name, label, { id, className = "cables-button" } = {}) {
 }
 
 function photo(item, className, alt = "") {
-  const url = item.photos?.[0]?.url;
-  if (!url) return null;
+  const first = item.photos?.[0];
+  const url = first?.thumb || first?.url;
+  // Not loaded yet: a placeholder that main.js fills in when the photo arrives (see data-photo-for).
+  if (!url) { if (!item.has_photo) return null; const empty = element(className.includes("thumb") ? "span" : "div", `${className} ${className}--empty`); empty.dataset.photoFor = item.id; empty.setAttribute("aria-hidden", "true"); return empty; }
   const image = element("img", className);
   image.src = url;
   image.alt = alt;
+  image.dataset.photo = item.id; // swapped in place when the small copy is ready
+  if (className === "thumb") { image.loading = "lazy"; image.decoding = "async"; if (!first.thumb) image.dataset.needsThumb = ""; }
   return image;
 }
 
@@ -163,6 +167,16 @@ function itemList(items, displayStatus, boxes = [], { selecting = false, picked 
   return swipeable(ul, selecting);
 }
 
+export const PAGE_SIZE = 30;
+
+// The rest of the list loads as the person scrolls: when this marker comes within two screens, main.js shows the next page.
+function loadMore(remaining) {
+  const marker = element("div", "load-more"); marker.dataset.loadMore = ""; marker.setAttribute("role", "status");
+  const art = element("span", "load-more__art"); art.dataset.loader = ""; art.setAttribute("aria-hidden", "true");
+  marker.append(art, element("span", "", `Loading ${remaining} more…`));
+  return marker;
+}
+
 // One tap shortcuts: counts that filter the list, and Identify waiting when the server has a webhook.
 function quickBar(items, displayStatus, filters, webhook, connection, selecting) {
   if (selecting) return [];
@@ -224,7 +238,7 @@ function card(title, message) {
   return panel;
 }
 
-export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly, filters = {}, identification, connection, offline, webhook, lastUpdated, filtersOpen = false, searches = {}, itemResults, boxResults, searchOffline, selecting = false, selected: picked = new Set(), notice = "" }) {
+export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError, localOnly, filters = {}, identification, connection, offline, webhook, lastUpdated, filtersOpen = false, visible = PAGE_SIZE, searches = {}, itemResults, boxResults, searchOffline, selecting = false, selected: picked = new Set(), notice = "" }) {
   const content = element("div", name === "items" ? "stack items-list" : "stack");
   const outboxById = new Map(outbox?.map((record) => [record.id, record]));
   const displayStatus = (item) => itemDisplayStatus(item, outboxById.get(item.id));
@@ -276,9 +290,10 @@ export function inventoryScreen({ name, id }, { items, boxes, outbox, itemsError
       content.append(...quickBar(items || [], displayStatus, filters, webhook, connection, selecting));
       if (selected.length) content.append(element("p", "cables-muted filter-summary", selected.join(", ")));
       if (items?.length || searches.items || filters.status || filters.disposition || filters.boxId) {
-        content.append(count, filtered.length ? itemList(filtered, displayStatus, boxes, { selecting, picked }) : card("No matching items", query ? `No results for \u201c${searches.items}\u201d. Clear search to see more.` : "Change the filters or clear search to see more items."));
+        content.append(count, filtered.length ? itemList(filtered.slice(0, visible), displayStatus, boxes, { selecting, picked }) : card("No matching items", query ? `No results for \u201c${searches.items}\u201d. Clear search to see more.` : "Change the filters or clear search to see more items."));
+        if (filtered.length > visible) content.append(loadMore(filtered.length - visible));
       } else if (itemsError) { /* The error above remains visible. */ }
-      else if (!items) content.append(card("Loading items", "Checking for saved photos."));
+      else if (!items) { const loading = card("Loading items", "Checking for saved photos."); const art = element("span", "load-more__art"); art.dataset.loader = ""; art.setAttribute("aria-hidden", "true"); loading.prepend(art); content.append(loading); }
       else content.append(card(localOnly ? "No photos on this phone" : "No items yet", "Take a photo to add an item."));
     }
   } else if (name === "boxes") {
