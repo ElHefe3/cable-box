@@ -2,10 +2,11 @@ class ItemsController < ApplicationController
   before_action :require_device!, only: %i[create update destroy retry resubmit identify]
 
   # Text search is literal (no LIKE patterns) and covers the owner's fields and the agent's result.
-  # Filters (all combine): q, box_id (or "none"), disposition (or "decided"), status. Newest first, at most `limit` (default 200, max 500).
+  # Filters (all combine): q, box_id (or "none"), disposition (or "decided"), status. Newest first, at most `limit` (default 200, max 500), starting after `offset`.
   def index
     limit = params.fetch(:limit, 200).to_i.clamp(1, 500)
-    items = Item.includes(:job, :extra_photos).left_joins(:job).order(created_at: :desc).limit(limit)
+    # offset lets the phone read past the first page: newest first, so offset 200 is the next 200.
+    items = Item.includes(:job, :extra_photos).left_joins(:job).order(created_at: :desc, id: :desc).limit(limit).offset(params.fetch(:offset, 0).to_i.clamp(0, 100_000))
     # box_id=none means not in any box; disposition=decided means anything but undecided.
     items = items.where(box_id: params[:box_id] == "none" ? nil : params[:box_id]) if params[:box_id].present?
     if params[:disposition] == "decided"
