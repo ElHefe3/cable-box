@@ -68,6 +68,16 @@ class SearchTest < ActionDispatch::IntegrationTest
     assert_equal [ loose_keep ], ids("/items", box_id: "none", disposition: "decided")
   end
 
+  test "items can be read a page at a time with limit and offset, with no repeats and no gaps" do
+    made = 5.times.map { |n| make_item(name: "Page #{n}") }
+    first = ids("/items", limit: 2)
+    second = ids("/items", limit: 2, offset: 2)
+    third = ids("/items", limit: 2, offset: 4)
+    assert_equal [ 2, 2, 1 ], [ first.size, second.size, third.size ]
+    assert_equal made.sort, (first + second + third).sort
+    assert_equal [], ids("/items", limit: 2, offset: 5)
+  end
+
   test "boxes are found by label, description or code" do
     post "/boxes", params: { label: "Desk cables", description: "USB and HDMI" }.to_json, headers: device.merge(JSON_HEADERS)
     desk = response.parsed_body

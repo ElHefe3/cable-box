@@ -93,6 +93,7 @@ paths:
         - { name: disposition, in: query, required: false, description: "decided means anything but undecided", schema: { enum: [undecided, decided, keep, sell, donate, recycle, discard] } }
         - { name: status, in: query, required: false, schema: { type: string } }
         - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 500, default: 200 } }
+        - { name: offset, in: query, required: false, description: "Skip this many items (newest first), to read the next page", schema: { type: integer, minimum: 0, default: 0 } }
       responses:
         "200":
           description: Items

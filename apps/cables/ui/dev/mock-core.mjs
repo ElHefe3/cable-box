@@ -13,7 +13,7 @@ const samples = [
   ["confirmed", "HDMI cable", "uploaded", "keep"],
 ];
 
-export const fixtureNames = ["all", ...samples.map(([status]) => status), "empty", "offline", "identification_failed", "review_keep", "review_prior", "review_human", "review_dark", "review_laptop", "review_unknown", "review_no_reason", "review_offline"];
+export const fixtureNames = ["all", "many", ...samples.map(([status]) => status), "empty", "offline", "identification_failed", "review_keep", "review_prior", "review_human", "review_dark", "review_laptop", "review_unknown", "review_no_reason", "review_offline"];
 
 /** @returns {import("../api.mjs").CableApi} */
 export function createMockAdapter(requestedFixture = "all", {
@@ -86,6 +86,14 @@ export function createMockAdapter(requestedFixture = "all", {
       ...(status === "uploading" ? { uploading: true } : {}),
     }];
   });
+  // Many items, for scrolling and paging: 120 confirmed items, a quarter of each decision, every third one in the box.
+  if (fixture === "many") {
+    const decisions = ["keep", "sell", "recycle", "undecided"];
+    for (let n = 1; n <= 120; n++) items.push({
+      id: `00000000-0000-4000-8000-9${String(n).padStart(11, "0")}`, name: `Cable ${n}`, status: "confirmed", disposition: decisions[n % 4],
+      created_at: new Date(Date.parse(fixtureDate) - n * 60000).toISOString(), photos: [{ id: `p${n}`, url: photoUrl }], box_id: n % 3 === 0 ? boxId : null, has_photo: true,
+    });
+  }
   if (fixture === 'identification_failed' && items.length) Object.assign(items[0], { status: 'identification_failed', job_status: 'failed', job_error: 'No agent finished the job.' });
   if (reviewFixture && items.length) {
     const item = items[0], result = results.get(item.id);
@@ -108,6 +116,14 @@ export function createMockAdapter(requestedFixture = "all", {
       case "unpair": pairedUrl = null; return;
       case "app_info":
         return { data_dir: "mock://cables", outbox_count: records.length };
+      case "fetch_photo": {
+        // A real picture, so the small copy can be made from it. The id is in the colour, so each item's differs.
+        const canvas = document.createElement("canvas"); canvas.width = 1200; canvas.height = 800;
+        const context = canvas.getContext("2d"); context.fillStyle = `hsl(${(parseInt(String(args.itemId).slice(-3), 10) || 0) * 7 % 360} 60% 50%)`; context.fillRect(0, 0, 1200, 800);
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+        const bytes = new Uint8Array(await blob.arrayBuffer()); let binary = ""; for (const byte of bytes) binary += String.fromCharCode(byte);
+        return { data_base64: btoa(binary), content_type: "image/png" };
+      }
       case "list_outbox":
         return structuredClone(records);
       case "save_photo": {
